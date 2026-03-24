@@ -941,6 +941,46 @@ extern "C" {
     ) -> c_int;
 }
 
+#[cfg(feature = "silentpayments")]
+pub mod silentpayments {
+    use super::*;
+
+    pub mod sender {
+        use super::*;
+        extern "C" {
+            #[cfg_attr(
+                not(rust_secp_no_symbol_renaming),
+                link_name = "rustsecp256k1_v0_14_silentpayments_sender_create_outputs"
+            )]
+            pub fn create_outputs(
+                ctx: *const Context,
+                generated_outputs: *mut *mut XOnlyPublicKey,
+                recipients: *mut *const Recipient,
+                n_recipients: size_t,
+                outpoint_smallest36: *const c_uchar,
+                keypairs: *const *const Keypair,
+                n_keypairs: size_t,
+                seckeys: *const *const c_uchar,
+                n_seckeys: size_t,
+            ) -> c_int;
+        }
+
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub struct Recipient {
+            scan_pubkey: PublicKey,
+            spend_pubkey: PublicKey,
+            index: size_t,
+        }
+
+        impl Recipient {
+            pub fn new(scan_pubkey: PublicKey, spend_pubkey: PublicKey, index: size_t) -> Self {
+                Self { scan_pubkey, spend_pubkey, index }
+            }
+        }
+    }
+}
+
 #[cfg(not(secp256k1_fuzz))]
 extern "C" {
     // Contexts
