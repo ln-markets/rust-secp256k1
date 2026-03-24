@@ -34,8 +34,8 @@ while (( "$#" )); do
         ;;
     *)
         if [ -z "$SECP_REV" ]; then
-            echo "Using secp256k1 revision $SECP_REV."
             SECP_REV="$1"
+            echo "Using secp256k1 revision $SECP_REV."
         else
             echo "WARNING: ignoring unknown command-line argument $1"
         fi
@@ -74,14 +74,21 @@ if [ "$SECP_VENDOR_CP_NOT_CLONE" == "yes" ]; then
     cp -r "$SECP_VENDOR_SECP_REPO" "$DIR"
     chmod -R +w "$DIR" # cp preserves write perms, which if missing will cause patch to fail
 else
-    git clone "$SECP_VENDOR_SECP_REPO" "$DIR"
+    mkdir "$DIR"
+    pushd "$DIR" > /dev/null
+    git init
+    git remote add origin "$SECP_VENDOR_SECP_REPO"
+    if [ -n "$SECP_REV" ]; then
+        git fetch --depth 1 origin $SECP_REV
+    else
+      git fetch --depth 1 origin
+    fi
+    git switch --detach FETCH_HEAD
+    popd
 fi
 
 # Check out specified revision
 pushd "$DIR" > /dev/null
-if [ -n "$SECP_REV" ]; then
-    git checkout "$SECP_REV"
-fi
 SOURCE_REV=$(git rev-parse HEAD || echo "[unknown revision from $SECP_VENDOR_SECP_REPO]")
 rm -rf .git/ || true
 popd
@@ -118,11 +125,13 @@ find "$DIR" \
 cd "$SECP_SYS"
 # Update the `links = ` in the manifest file.
 sed -i -r "s/^links = \".*\"$/links = \"rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}\"/" Cargo.toml
+# Update the documentation in the README.md file.
+sed -i -r "s/rustsecp256k1_v[0-9]+_[0-9]+_([0-9]+_){0,1}([^\"(]*)/rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}_\2/g" README.md
 # Update the extern references in the Rust FFI source files.
 find "./src/" \
     -name "*.rs" \
     -type f \
-    -print0 | xargs -0 sed -i -r "s/rustsecp256k1_v[0-9]+_[0-9]+_[0-9]+_(.*)([\"\(])/rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}_\1\2/g"
+    -print0 | xargs -0 sed -i -r "s/rustsecp256k1_v[0-9]+_[0-9]+_([0-9]+_){0,1}([^\"(]*)/rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}_\2/g"
 
 popd > /dev/null
 
