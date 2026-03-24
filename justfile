@@ -20,3 +20,4 @@ alias ulf := update-lock-files
 
 # Update the recent and minimal dependencies.
 @update-lock-files: (rbmt "lock")
+    cargo update --manifest-path {{justfile_directory()}}/no_std_test/Cargo.toml --workspace
