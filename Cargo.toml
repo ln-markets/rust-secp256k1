@@ -66,6 +66,10 @@ required-features = ["getrandom"]
 name = "musig"
 required-features = ["getrandom"]
 
+[[example]]
+name = "silent_payments"
+required-features = ["silent_payments", "std"]
+
 [workspace]
 members = ["secp256k1-sys"]
 exclude = ["no_std_test", "avr_test"]
