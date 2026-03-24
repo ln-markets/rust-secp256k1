@@ -35,6 +35,8 @@ struct PublicStructs {
     j: NonZeroScalar,
     #[cfg(feature = "silent_payments")]
     k: silent_payments::sender::Recipient,
+    #[cfg(feature = "silent_payments")]
+    l: silent_payments::recipient::Label,
 }
 
 /// A struct that includes all public error types.
@@ -42,6 +44,12 @@ struct PublicStructs {
 struct Errors {
     #[cfg(feature = "silent_payments")]
     a: silent_payments::sender::CreateOutputError,
+    #[cfg(feature = "silent_payments")]
+    b: silent_payments::recipient::LabelCreateError,
+    #[cfg(feature = "silent_payments")]
+    c: silent_payments::recipient::LabelParseError,
+    #[cfg(feature = "silent_payments")]
+    d: silent_payments::recipient::LabeledSpendPubkeyCreateError,
 }
 
 /// A struct that includes all "secret" structures.

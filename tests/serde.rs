@@ -6,6 +6,8 @@ extern crate serde_json;
 
 use core::fmt;
 
+#[cfg(feature = "silent_payments")]
+use secp256k1::silent_payments::recipient::Label;
 use secp256k1::{
     ecdh, ecdsa, musig, schnorr, Keypair, NonZeroScalar, Parity, PublicKey, Scalar, SecretKey,
     XOnlyPublicKey,
@@ -256,6 +258,18 @@ fn postcard_musig() {
     assert_eq!(postcard_serialize(&partial_sig), MUSIG_PARTIAL_SIG_BYTES);
 }
 
+#[cfg(feature = "silent_payments")]
+#[test]
+fn postcard_label() {
+    let label = Label::parse(&PK_BYTES).expect("failed to parse label");
+
+    assert_eq!(postcard_serialize(&label), &PK_BYTES as &[u8]);
+
+    let de: Label = postcard::from_bytes(&PK_BYTES).unwrap();
+
+    assert_eq!(de, label);
+}
+
 #[test]
 fn json_secret_key() {
     let sk = secret_key();
@@ -268,6 +282,17 @@ fn json_public_key() {
     let pk = PublicKey::from_slice(&PK_BYTES).expect("failed to create pk from slice");
 
     json_round_trip(&pk, "\"0218845781f631c48f1c9709e23092067d06837f30aa0cd0544ac887fe91ddd166\"");
+}
+
+#[cfg(feature = "silent_payments")]
+#[test]
+fn json_silent_payments_label() {
+    let label = Label::parse(&PK_BYTES).expect("failed to create label from slice");
+
+    json_round_trip(
+        &label,
+        "\"0218845781f631c48f1c9709e23092067d06837f30aa0cd0544ac887fe91ddd166\"",
+    );
 }
 
 #[test]
@@ -394,4 +419,6 @@ fn trailing_bytes_rejected() {
     check::<NonZeroScalar>(&SK_BYTES);
     check::<PublicKey>(&PK_BYTES);
     check::<XOnlyPublicKey>(&XONLY_PK_BYTES);
+    #[cfg(feature = "silent_payments")]
+    check::<Label>(&PK_BYTES);
 }
