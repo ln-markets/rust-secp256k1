@@ -16,6 +16,7 @@
 //! the elliptic-curve operations required for the protocol. For any wallet software already using
 //! this crate, this API should provide all the functions needed for a Silent Payments
 //! implementation without requiring any further elliptic-curve operations from the wallet.
+pub mod recipient;
 pub mod sender;
 
 /// Maximum number of Silent Payment recipients per group (i.e. recipients sharing the same scan
