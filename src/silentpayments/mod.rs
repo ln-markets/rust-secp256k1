@@ -16,6 +16,9 @@
 //! the elliptic-curve operations required for the protocol. For any wallet software already using
 //! this crate, this API should provide all the functions needed for a Silent Payments
 //! implementation without requiring any further elliptic-curve operations from the wallet.
+//!
+//! This module requires the `std` feature, which is used to contain panics from user-provided
+//! label lookup closures at the FFI boundary during scanning.
 pub mod recipient;
 pub mod sender;
 
