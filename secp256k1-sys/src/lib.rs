@@ -23,6 +23,9 @@ pub mod types;
 #[cfg(feature = "recovery")]
 pub mod recovery;
 
+#[cfg(feature = "silent_payments")]
+pub mod silent_payments;
+
 use core::ptr::NonNull;
 use core::{ptr, slice};
 

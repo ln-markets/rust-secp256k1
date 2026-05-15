@@ -126,6 +126,7 @@
 //! * `lowmemory` - optimize the library for low-memory environments.
 //! * `serde` - implements serialization and deserialization for types in this crate using `serde`.
 //!   **Important**: `serde` encoding is **not** the same as consensus encoding!
+//! * `silent_payments` - enables Silent Payments full scanning API as specified in BIP-0352.
 //!
 //! ## Randomness
 //!
@@ -193,6 +194,8 @@ pub mod ellswift;
 pub mod musig;
 pub mod scalar;
 pub mod schnorr;
+#[cfg(feature = "silent_payments")]
+pub mod silent_payments;
 
 use core::marker::PhantomData;
 use core::ptr::NonNull;

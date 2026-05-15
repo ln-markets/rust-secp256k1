@@ -3,6 +3,8 @@
 #![allow(dead_code)]
 #![allow(unused_imports)]
 
+#[cfg(feature = "silent_payments")]
+use secp256k1::silent_payments;
 use secp256k1::{
     ecdh, ecdsa, ellswift, schnorr, Keypair, Message, NonZeroScalar, Parity, PublicKey, Scalar,
     SecretKey, XOnlyPublicKey,
@@ -31,6 +33,15 @@ struct PublicStructs {
     h: Scalar,
     i: schnorr::Signature,
     j: NonZeroScalar,
+    #[cfg(feature = "silent_payments")]
+    k: silent_payments::sender::Recipient,
+}
+
+/// A struct that includes all public error types.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Errors {
+    #[cfg(feature = "silent_payments")]
+    a: silent_payments::sender::CreateOutputError,
 }
 
 /// A struct that includes all "secret" structures.

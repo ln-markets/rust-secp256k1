@@ -20,6 +20,7 @@ std = ["alloc", "hex/std", "secp256k1-sys/std", "getrandom/std", "rand?/std", "r
 alloc = ["hex/alloc", "secp256k1-sys/alloc"]
 recovery = ["secp256k1-sys/recovery"]
 lowmemory = ["secp256k1-sys/lowmemory"]
+silent_payments = ["secp256k1-sys/silent_payments", "alloc"]
 arbitrary = ["dep:arbitrary"]
 
 [dependencies]
