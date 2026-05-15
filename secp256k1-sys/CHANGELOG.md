@@ -1,3 +1,19 @@
+# 0.14.2 - 202x-xx-xx
+
+* Add silent payment bindings and related types, gated behind `silentpayments` feature [#909](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/909):
+    - `silentpayments::sender::create_outputs` (function)
+    - `silentpayments::recipient::label_parse` (function)
+    - `silentpayments::recipient::label_create` (function)
+    - `silentpayments::recipient::create_labeled_spend_pubkey` (function)
+    - `silentpayments::recipient::prevouts_summary_create` (function)
+    - `silentpayments::recipient::scan_outputs` (function)
+    - `silentpayments::recipient::Recipient` (struct)
+    - `silentpayments::recipient::FoundOutput` (struct)
+    - `silentpayments::recipient::PrevoutsSummary` (struct)
+    - `silentpayments::recipient::LabelLookup` (type alias)
+    - `silentpayments::recipient::LABEL_SIZE` (const)
+    - `silentpayments::recipient::PREVOUTS_SUMMARY_SIZE` (const)
+
 # 0.14.1 - 2026-08-28
 
 Metadata-only release; no code changes.
