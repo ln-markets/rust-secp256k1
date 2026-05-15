@@ -10,8 +10,8 @@
 #include "../../../include/secp256k1_ecdh.h"
 
 typedef struct {
-    const rustsecp256k1_v0_14_context *ctx;
-    rustsecp256k1_v0_14_pubkey point;
+    const rustsecp256k1_v0_15_context *ctx;
+    rustsecp256k1_v0_15_pubkey point;
     unsigned char scalar[32];
 } bench_ecdh_data;
 
@@ -29,7 +29,7 @@ static void bench_ecdh_setup(void* arg) {
     for (i = 0; i < 32; i++) {
         data->scalar[i] = i + 1;
     }
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(data->ctx, &data->point, point, sizeof(point)) == 1);
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(data->ctx, &data->point, point, sizeof(point)) == 1);
 }
 
 static void bench_ecdh(void* arg, int iters) {
@@ -38,7 +38,7 @@ static void bench_ecdh(void* arg, int iters) {
     bench_ecdh_data *data = (bench_ecdh_data*)arg;
 
     for (i = 0; i < iters; i++) {
-        CHECK(rustsecp256k1_v0_14_ecdh(data->ctx, res, &data->point, data->scalar, NULL, NULL) == 1);
+        CHECK(rustsecp256k1_v0_15_ecdh(data->ctx, res, &data->point, data->scalar, NULL, NULL) == 1);
     }
 }
 
@@ -46,7 +46,7 @@ static void run_ecdh_bench(int iters, int argc, char** argv) {
     bench_ecdh_data data;
     int d = argc == 1;
 
-    data.ctx = rustsecp256k1_v0_14_context_static;
+    data.ctx = rustsecp256k1_v0_15_context_static;
 
     if (d || have_flag(argc, argv, "ecdh")) run_benchmark("ecdh", bench_ecdh, bench_ecdh_setup, NULL, &data, 10, iters);
 }

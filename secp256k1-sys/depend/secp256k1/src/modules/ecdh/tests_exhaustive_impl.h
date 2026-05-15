@@ -9,17 +9,17 @@
 #include "../../../include/secp256k1_ecdh.h"
 #include "main_impl.h"
 
-static void test_exhaustive_ecdh(const rustsecp256k1_v0_14_context *ctx, const rustsecp256k1_v0_14_ge *group) {
+static void test_exhaustive_ecdh(const rustsecp256k1_v0_15_context *ctx, const rustsecp256k1_v0_15_ge *group) {
     int i, j;
     unsigned char seckeys[EXHAUSTIVE_TEST_ORDER - 1][32];
-    rustsecp256k1_v0_14_pubkey pubkeys[EXHAUSTIVE_TEST_ORDER - 1];
+    rustsecp256k1_v0_15_pubkey pubkeys[EXHAUSTIVE_TEST_ORDER - 1];
 
     /* Construct key pairs (32-byte secret key, public key object) for the entire group. */
     for (i = 1; i < EXHAUSTIVE_TEST_ORDER; i++) {
-        rustsecp256k1_v0_14_scalar scalar;
-        rustsecp256k1_v0_14_scalar_set_int(&scalar, i);
-        rustsecp256k1_v0_14_scalar_get_b32(seckeys[i - 1], &scalar);
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_create(ctx, &pubkeys[i - 1], seckeys[i - 1]));
+        rustsecp256k1_v0_15_scalar scalar;
+        rustsecp256k1_v0_15_scalar_set_int(&scalar, i);
+        rustsecp256k1_v0_15_scalar_get_b32(seckeys[i - 1], &scalar);
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_create(ctx, &pubkeys[i - 1], seckeys[i - 1]));
     }
 
     /* Loop over key combinations. */
@@ -29,25 +29,25 @@ static void test_exhaustive_ecdh(const rustsecp256k1_v0_14_context *ctx, const r
             unsigned char ecdh_result_ji[32];
 
             /* Calculate ECDH(i*G, j) and ECDH(j*G, i) using API function and verify that the results match. */
-            CHECK(rustsecp256k1_v0_14_ecdh(ctx, ecdh_result_ij, &pubkeys[i - 1], seckeys[j - 1], NULL, NULL));
-            CHECK(rustsecp256k1_v0_14_ecdh(ctx, ecdh_result_ji, &pubkeys[j - 1], seckeys[i - 1], NULL, NULL));
-            CHECK(rustsecp256k1_v0_14_memcmp_var(ecdh_result_ij, ecdh_result_ji, 32) == 0);
+            CHECK(rustsecp256k1_v0_15_ecdh(ctx, ecdh_result_ij, &pubkeys[i - 1], seckeys[j - 1], NULL, NULL));
+            CHECK(rustsecp256k1_v0_15_ecdh(ctx, ecdh_result_ji, &pubkeys[j - 1], seckeys[i - 1], NULL, NULL));
+            CHECK(rustsecp256k1_v0_15_memcmp_var(ecdh_result_ij, ecdh_result_ji, 32) == 0);
 
             /* Recalculate the expected ECDH result manually by invoking the default ECDH hash
              * function on the precomputed group element (group[i * j]) coordinates, and verify
              * that it matches the previously calculated public API results. */
             {
-                rustsecp256k1_v0_14_ge ecdh_ge_expected = group[(i * j) % EXHAUSTIVE_TEST_ORDER];
+                rustsecp256k1_v0_15_ge ecdh_ge_expected = group[(i * j) % EXHAUSTIVE_TEST_ORDER];
                 unsigned char ecdh_result_expected[32];
                 unsigned char x[32];
                 unsigned char y[32];
 
-                rustsecp256k1_v0_14_fe_normalize_var(&ecdh_ge_expected.x);
-                rustsecp256k1_v0_14_fe_normalize_var(&ecdh_ge_expected.y);
-                rustsecp256k1_v0_14_fe_get_b32(x, &ecdh_ge_expected.x);
-                rustsecp256k1_v0_14_fe_get_b32(y, &ecdh_ge_expected.y);
-                CHECK(rustsecp256k1_v0_14_ecdh_hash_function_default(ecdh_result_expected, x, y, NULL));
-                CHECK(rustsecp256k1_v0_14_memcmp_var(ecdh_result_ij, ecdh_result_expected, 32) == 0);
+                rustsecp256k1_v0_15_fe_normalize_var(&ecdh_ge_expected.x);
+                rustsecp256k1_v0_15_fe_normalize_var(&ecdh_ge_expected.y);
+                rustsecp256k1_v0_15_fe_get_b32(x, &ecdh_ge_expected.x);
+                rustsecp256k1_v0_15_fe_get_b32(y, &ecdh_ge_expected.y);
+                CHECK(rustsecp256k1_v0_15_ecdh_hash_function_default(ecdh_result_expected, x, y, NULL));
+                CHECK(rustsecp256k1_v0_15_memcmp_var(ecdh_result_ij, ecdh_result_expected, 32) == 0);
             }
         }
     }

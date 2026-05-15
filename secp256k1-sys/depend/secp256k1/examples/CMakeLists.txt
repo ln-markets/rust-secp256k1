@@ -10,7 +10,7 @@ function(add_example name)
   )
   add_test(NAME secp256k1.example.${name} COMMAND ${target_name})
   set_tests_properties(secp256k1.example.${name} PROPERTIES
-    LABELS rustsecp256k1_v0_14_example
+    LABELS rustsecp256k1_v0_15_example
   )
 endfunction()
 

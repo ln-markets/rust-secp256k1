@@ -85,7 +85,7 @@ static unsigned char carol_address[2][33] = {
  *  Recipients not using labels can ignore these steps and simply pass `NULL`
  *  for the label_lookup and label_context arguments:
  *
- *      rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(..., NULL, NULL);
+ *      rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(..., NULL, NULL);
  */
 
 struct label_cache_entry {
@@ -115,14 +115,14 @@ const unsigned char* label_lookup(
 int main(void) {
     unsigned char randomize[32];
     unsigned char serialized_xonly[32];
-    rustsecp256k1_v0_14_xonly_pubkey tx_inputs[N_INPUTS];
-    const rustsecp256k1_v0_14_xonly_pubkey *tx_input_ptrs[N_INPUTS];
-    rustsecp256k1_v0_14_xonly_pubkey tx_outputs[N_OUTPUTS];
-    rustsecp256k1_v0_14_xonly_pubkey *tx_output_ptrs[N_OUTPUTS];
-    rustsecp256k1_v0_14_silentpayments_found_output found_outputs[N_OUTPUTS];
-    rustsecp256k1_v0_14_silentpayments_found_output *found_output_ptrs[N_OUTPUTS];
-    rustsecp256k1_v0_14_silentpayments_prevouts_summary prevouts_summary;
-    rustsecp256k1_v0_14_pubkey unlabeled_spend_pubkey;
+    rustsecp256k1_v0_15_xonly_pubkey tx_inputs[N_INPUTS];
+    const rustsecp256k1_v0_15_xonly_pubkey *tx_input_ptrs[N_INPUTS];
+    rustsecp256k1_v0_15_xonly_pubkey tx_outputs[N_OUTPUTS];
+    rustsecp256k1_v0_15_xonly_pubkey *tx_output_ptrs[N_OUTPUTS];
+    rustsecp256k1_v0_15_silentpayments_found_output found_outputs[N_OUTPUTS];
+    rustsecp256k1_v0_15_silentpayments_found_output *found_output_ptrs[N_OUTPUTS];
+    rustsecp256k1_v0_15_silentpayments_prevouts_summary prevouts_summary;
+    rustsecp256k1_v0_15_pubkey unlabeled_spend_pubkey;
     struct labels_cache bob_labels_cache;
     unsigned char bob_address[2][33];
     int ret;
@@ -130,15 +130,15 @@ int main(void) {
     uint32_t n_found_outputs;
 
     /* Before we can call actual API functions, we need to create a "context" */
-    rustsecp256k1_v0_14_context* ctx = rustsecp256k1_v0_14_context_create(SECP256K1_CONTEXT_NONE);
+    rustsecp256k1_v0_15_context* ctx = rustsecp256k1_v0_15_context_create(SECP256K1_CONTEXT_NONE);
     if (!fill_random(randomize, sizeof(randomize))) {
         printf("Failed to generate randomness\n");
         return EXIT_FAILURE;
     }
     /* Randomizing the context is recommended to protect against side-channel
-     * leakage. See `rustsecp256k1_v0_14_context_randomize` in secp256k1.h for more
+     * leakage. See `rustsecp256k1_v0_15_context_randomize` in secp256k1.h for more
      * information about it. This should never fail. */
-    ret = rustsecp256k1_v0_14_context_randomize(ctx, randomize);
+    ret = rustsecp256k1_v0_15_context_randomize(ctx, randomize);
     assert(ret);
 
     /* Set up the pointer arrays. These will be used for sending and scanning. */
@@ -153,14 +153,14 @@ int main(void) {
     /*** Create a labeled Silent Payments address (Bob) ***/
     {
         size_t len = 33;
-        rustsecp256k1_v0_14_silentpayments_label label;
-        rustsecp256k1_v0_14_pubkey labeled_spend_pubkey;
+        rustsecp256k1_v0_15_silentpayments_label label;
+        rustsecp256k1_v0_15_pubkey labeled_spend_pubkey;
         /* Per BIP-352, the label integer value m = 0 is reserved for the receiver's own
          * change, so only values m >= 1 must be used for publishing addresses. */
         uint32_t m = 1;
 
         /* Load Bob's spend public key */
-        ret = rustsecp256k1_v0_14_ec_pubkey_parse(ctx,
+        ret = rustsecp256k1_v0_15_ec_pubkey_parse(ctx,
             &unlabeled_spend_pubkey,
             bob_scan_and_spend_pubkeys[1],
             33
@@ -171,7 +171,7 @@ int main(void) {
          * Bob MUST keep track of all of the labels he has used by adding them
          * to the labels cache. Otherwise, he will not find outputs sent to his
          * labeled addresses when scanning. */
-        ret = rustsecp256k1_v0_14_silentpayments_recipient_label_create(ctx,
+        ret = rustsecp256k1_v0_15_silentpayments_recipient_label_create(ctx,
             &label,
             bob_labels_cache.entries[0].label_tweak,
             bob_scan_key,
@@ -181,19 +181,19 @@ int main(void) {
             printf("Something went wrong, event with negligible probability happened.\n");
             return EXIT_FAILURE;
         }
-        ret = rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(ctx, bob_labels_cache.entries[0].label, &label);
+        ret = rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(ctx, bob_labels_cache.entries[0].label, &label);
         assert(ret);
         bob_labels_cache.entries_used = 1;
         /* Now that the labels cache has been updated, Bob creates his labeled
          * Silent Payments address and publishes it.
          */
-        ret = rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(ctx, &labeled_spend_pubkey, &unlabeled_spend_pubkey, &label);
+        ret = rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(ctx, &labeled_spend_pubkey, &unlabeled_spend_pubkey, &label);
         if (!ret) {
             printf("Something went wrong, event with negligible probability happened.\n");
             return EXIT_FAILURE;
         }
         memcpy(bob_address[0], bob_scan_and_spend_pubkeys[0], 33);
-        ret = rustsecp256k1_v0_14_ec_pubkey_serialize(ctx,
+        ret = rustsecp256k1_v0_15_ec_pubkey_serialize(ctx,
             bob_address[1],
             &len,
             &labeled_spend_pubkey,
@@ -203,10 +203,10 @@ int main(void) {
     }
     /*** Sending (Alice) ***/
     {
-        rustsecp256k1_v0_14_keypair sender_keypairs[N_INPUTS];
-        const rustsecp256k1_v0_14_keypair *sender_keypair_ptrs[N_INPUTS];
-        rustsecp256k1_v0_14_silentpayments_recipient recipients[N_OUTPUTS];
-        const rustsecp256k1_v0_14_silentpayments_recipient *recipient_ptrs[N_OUTPUTS];
+        rustsecp256k1_v0_15_keypair sender_keypairs[N_INPUTS];
+        const rustsecp256k1_v0_15_keypair *sender_keypair_ptrs[N_INPUTS];
+        rustsecp256k1_v0_15_silentpayments_recipient recipients[N_OUTPUTS];
+        const rustsecp256k1_v0_15_silentpayments_recipient *recipient_ptrs[N_OUTPUTS];
         /* 2D array for holding multiple public key pairs. The second index, i.e., [2],
          * is to represent the spend and scan public keys. */
         unsigned char (*sp_addresses[N_OUTPUTS])[2][33];
@@ -235,9 +235,9 @@ int main(void) {
             }
             /* Try to create a keypair with a valid context, it should only fail
              * if the secret key is zero or out of range. */
-            if (rustsecp256k1_v0_14_keypair_create(ctx, &sender_keypairs[i], seckey)) {
+            if (rustsecp256k1_v0_15_keypair_create(ctx, &sender_keypairs[i], seckey)) {
                 sender_keypair_ptrs[i] = &sender_keypairs[i];
-                ret = rustsecp256k1_v0_14_keypair_xonly_pub(
+                ret = rustsecp256k1_v0_15_keypair_xonly_pub(
                     ctx,
                     &tx_inputs[i],
                     NULL,
@@ -263,12 +263,12 @@ int main(void) {
         sp_addresses[1] = &bob_address;
         sp_addresses[2] = &carol_address;
         for (i = 0; i < N_OUTPUTS; i++) {
-            ret = rustsecp256k1_v0_14_ec_pubkey_parse(ctx,
+            ret = rustsecp256k1_v0_15_ec_pubkey_parse(ctx,
                 &recipients[i].scan_pubkey,
                 (*(sp_addresses[i]))[0],
                 33
             );
-            ret &= rustsecp256k1_v0_14_ec_pubkey_parse(ctx,
+            ret &= rustsecp256k1_v0_15_ec_pubkey_parse(ctx,
                 &recipients[i].spend_pubkey,
                 (*(sp_addresses[i]))[1],
                 33
@@ -287,7 +287,7 @@ int main(void) {
             recipients[i].index = i;
             recipient_ptrs[i] = &recipients[i];
         }
-        ret = rustsecp256k1_v0_14_silentpayments_sender_create_outputs(ctx,
+        ret = rustsecp256k1_v0_15_silentpayments_sender_create_outputs(ctx,
             tx_output_ptrs,
             recipient_ptrs, N_OUTPUTS,
             smallest_outpoint,
@@ -301,7 +301,7 @@ int main(void) {
         printf("Alice created the following outputs for Bob and Carol:\n");
         for (i = 0; i < N_OUTPUTS; i++) {
             printf("    ");
-            ret = rustsecp256k1_v0_14_xonly_pubkey_serialize(ctx,
+            ret = rustsecp256k1_v0_15_xonly_pubkey_serialize(ctx,
                 serialized_xonly,
                 &tx_outputs[i]
             );
@@ -330,10 +330,10 @@ int main(void) {
              * Since Bob has access to the full transaction, scanning is simple:
              *
              *     1. Collect the relevant prevouts from the transaction and call
-             *        `rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create`
-             *     2. Call `rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs`
+             *        `rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create`
+             *     2. Call `rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs`
              */
-            ret = rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(ctx,
+            ret = rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(ctx,
                 &prevouts_summary,
                 smallest_outpoint,
                 tx_input_ptrs, N_INPUTS,
@@ -349,9 +349,9 @@ int main(void) {
 
             /* Scan the transaction */
             n_found_outputs = 0;
-            ret = rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(ctx,
+            ret = rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(ctx,
                 found_output_ptrs, &n_found_outputs,
-                (const rustsecp256k1_v0_14_xonly_pubkey**)tx_output_ptrs, N_OUTPUTS,
+                (const rustsecp256k1_v0_15_xonly_pubkey**)tx_output_ptrs, N_OUTPUTS,
                 bob_scan_key,
                 &prevouts_summary,
                 &unlabeled_spend_pubkey,
@@ -362,15 +362,15 @@ int main(void) {
                 return EXIT_SUCCESS;
             }
             if (n_found_outputs > 0) {
-                rustsecp256k1_v0_14_keypair kp;
-                rustsecp256k1_v0_14_xonly_pubkey xonly_output;
+                rustsecp256k1_v0_15_keypair kp;
+                rustsecp256k1_v0_15_xonly_pubkey xonly_output;
                 unsigned char full_seckey[32];
 
                 printf("\n");
                 printf("Bob found the following outputs: \n");
                 for (i = 0; i < n_found_outputs; i++) {
                     printf("    ");
-                    ret = rustsecp256k1_v0_14_xonly_pubkey_serialize(ctx,
+                    ret = rustsecp256k1_v0_15_xonly_pubkey_serialize(ctx,
                         serialized_xonly,
                         &found_outputs[i].output
                     );
@@ -382,7 +382,7 @@ int main(void) {
                      *
                      * This is done by adding the tweak from the transaction to Bob's spend key.
                      * If the output was sent to a labeled address, the label tweak has already
-                     * been added to the tweak in `rustsecp256k1_v0_14_silentpayments_found_output`.
+                     * been added to the tweak in `rustsecp256k1_v0_15_silentpayments_found_output`.
                      *
                      * To verify that we are able to sign for this output, it is sufficient to
                      * check that the public key generated from `full_seckey` matches the output
@@ -390,9 +390,9 @@ int main(void) {
                      * see `examples/schnorr.c`.
                      */
                     memcpy(&full_seckey, &bob_spend_key, 32);
-                    ret = rustsecp256k1_v0_14_ec_seckey_tweak_add(ctx, full_seckey, found_outputs[i].tweak);
-                    ret &= rustsecp256k1_v0_14_keypair_create(ctx, &kp, full_seckey);
-                    ret &= rustsecp256k1_v0_14_keypair_xonly_pub(
+                    ret = rustsecp256k1_v0_15_ec_seckey_tweak_add(ctx, full_seckey, found_outputs[i].tweak);
+                    ret &= rustsecp256k1_v0_15_keypair_create(ctx, &kp, full_seckey);
+                    ret &= rustsecp256k1_v0_15_keypair_xonly_pub(
                         ctx,
                         &xonly_output,
                         NULL,
@@ -406,7 +406,7 @@ int main(void) {
                      * scanning function completed without errors and indicated found outputs.
                      */
                     assert(ret);
-                    assert(rustsecp256k1_v0_14_xonly_pubkey_cmp(ctx, &xonly_output, &found_outputs[i].output) == 0);
+                    assert(rustsecp256k1_v0_15_xonly_pubkey_cmp(ctx, &xonly_output, &found_outputs[i].output) == 0);
                     secure_erase(full_seckey, sizeof(full_seckey));
                 }
             } else {
@@ -418,7 +418,7 @@ int main(void) {
             /* TODO: switch this part to light client scanning once it is supported */
 
             /* Load Carol's spend public key. */
-            ret = rustsecp256k1_v0_14_ec_pubkey_parse(ctx,
+            ret = rustsecp256k1_v0_15_ec_pubkey_parse(ctx,
                 &unlabeled_spend_pubkey,
                 carol_address[1],
                 33
@@ -426,9 +426,9 @@ int main(void) {
             assert(ret);
 
             n_found_outputs = 0;
-            ret = rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(ctx,
+            ret = rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(ctx,
                 found_output_ptrs, &n_found_outputs,
-                (const rustsecp256k1_v0_14_xonly_pubkey**)tx_output_ptrs, N_OUTPUTS,
+                (const rustsecp256k1_v0_15_xonly_pubkey**)tx_output_ptrs, N_OUTPUTS,
                 carol_scan_key,
                 &prevouts_summary,
                 &unlabeled_spend_pubkey,
@@ -446,7 +446,7 @@ int main(void) {
                 printf("Carol found the following outputs: \n");
                 for (i = 0; i < n_found_outputs; i++) {
                     printf("    ");
-                    ret = rustsecp256k1_v0_14_xonly_pubkey_serialize(ctx,
+                    ret = rustsecp256k1_v0_15_xonly_pubkey_serialize(ctx,
                         serialized_xonly,
                         &found_outputs[i].output
                     );
@@ -460,6 +460,6 @@ int main(void) {
     }
 
     /* This will clear everything from the context and free the memory */
-    rustsecp256k1_v0_14_context_destroy(ctx);
+    rustsecp256k1_v0_15_context_destroy(ctx);
     return EXIT_SUCCESS;
 }

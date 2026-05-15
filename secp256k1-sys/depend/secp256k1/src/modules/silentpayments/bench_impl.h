@@ -21,15 +21,15 @@
 #define SP_BENCH_MAX_OUTPUTS MAX_P2TR_OUTPUTS_PER_BLOCK
 
 typedef struct {
-    rustsecp256k1_v0_14_context *ctx;
-    rustsecp256k1_v0_14_pubkey spend_pubkey;
+    rustsecp256k1_v0_15_context *ctx;
+    rustsecp256k1_v0_15_pubkey spend_pubkey;
     unsigned char scan_key[32];
-    rustsecp256k1_v0_14_xonly_pubkey *tx_outputs;
-    rustsecp256k1_v0_14_xonly_pubkey **tx_outputs_ptrs;
-    rustsecp256k1_v0_14_xonly_pubkey tx_inputs[SP_BENCH_MAX_INPUTS];
-    const rustsecp256k1_v0_14_xonly_pubkey *tx_inputs_ptrs[SP_BENCH_MAX_INPUTS];
-    rustsecp256k1_v0_14_silentpayments_found_output *found_outputs;
-    rustsecp256k1_v0_14_silentpayments_found_output **found_outputs_ptrs;
+    rustsecp256k1_v0_15_xonly_pubkey *tx_outputs;
+    rustsecp256k1_v0_15_xonly_pubkey **tx_outputs_ptrs;
+    rustsecp256k1_v0_15_xonly_pubkey tx_inputs[SP_BENCH_MAX_INPUTS];
+    const rustsecp256k1_v0_15_xonly_pubkey *tx_inputs_ptrs[SP_BENCH_MAX_INPUTS];
+    rustsecp256k1_v0_15_silentpayments_found_output *found_outputs;
+    rustsecp256k1_v0_15_silentpayments_found_output **found_outputs_ptrs;
     unsigned char smallest_outpoint[36];
     unsigned char label[33];
     unsigned char label_tweak[32];
@@ -39,7 +39,7 @@ typedef struct {
 
 const unsigned char* label_lookup(const unsigned char* key, const void* cache_ptr) {
     bench_silentpayments_data *data = (bench_silentpayments_data*)cache_ptr;
-    if (rustsecp256k1_v0_14_memcmp_var(key, data->label, 33) == 0) {
+    if (rustsecp256k1_v0_15_memcmp_var(key, data->label, 33) == 0) {
         return data->label_tweak;
     }
     return NULL;
@@ -67,48 +67,48 @@ static void bench_silentpayments_scan_setup(void* arg) {
         0xd4,0x7e,0xae,0x26,0x3d,0x7b,0xc0,0x31
     };
     unsigned char scalar[32];
-    rustsecp256k1_v0_14_keypair input_keypair;
+    rustsecp256k1_v0_15_keypair input_keypair;
     size_t pubkeylen = 33;
 
     for (i = 0; i < 32; i++) {
         scalar[i] = i + 1;
     }
     /* Create the first input public key for the full scan from the scalar. */
-    CHECK(rustsecp256k1_v0_14_keypair_create(data->ctx, &input_keypair, scalar));
-    CHECK(rustsecp256k1_v0_14_keypair_xonly_pub(data->ctx, &data->tx_inputs[0], NULL, &input_keypair));
+    CHECK(rustsecp256k1_v0_15_keypair_create(data->ctx, &input_keypair, scalar));
+    CHECK(rustsecp256k1_v0_15_keypair_xonly_pub(data->ctx, &data->tx_inputs[0], NULL, &input_keypair));
     data->tx_inputs_ptrs[0] = &data->tx_inputs[0];
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(data->ctx, &data->spend_pubkey, spend_pubkey, pubkeylen));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(data->ctx, &data->spend_pubkey, spend_pubkey, pubkeylen));
     memcpy(data->scan_key, scan_key, 32);
     memcpy(data->smallest_outpoint, smallest_outpoint, 36);
 
     /* prepare transaction outputs for the "worst-case scanning attack",
      * can be used for typical scanning scenarios as well */
     {
-        rustsecp256k1_v0_14_silentpayments_recipient *recipients = malloc(sizeof(rustsecp256k1_v0_14_silentpayments_recipient) * data->num_outputs);
-        const rustsecp256k1_v0_14_silentpayments_recipient **recipients_ptrs = malloc(sizeof(rustsecp256k1_v0_14_silentpayments_recipient*) * data->num_outputs);
-        const rustsecp256k1_v0_14_keypair *keypairs_ptrs[SP_BENCH_MAX_INPUTS];
-        rustsecp256k1_v0_14_pubkey scan_pubkey, other_scan_pubkey;
+        rustsecp256k1_v0_15_silentpayments_recipient *recipients = malloc(sizeof(rustsecp256k1_v0_15_silentpayments_recipient) * data->num_outputs);
+        const rustsecp256k1_v0_15_silentpayments_recipient **recipients_ptrs = malloc(sizeof(rustsecp256k1_v0_15_silentpayments_recipient*) * data->num_outputs);
+        const rustsecp256k1_v0_15_keypair *keypairs_ptrs[SP_BENCH_MAX_INPUTS];
+        rustsecp256k1_v0_15_pubkey scan_pubkey, other_scan_pubkey;
         unsigned char other_scan_seckey[32] = {99};
-        rustsecp256k1_v0_14_silentpayments_label label;
-        rustsecp256k1_v0_14_pubkey labeled_spend_pubkey;
+        rustsecp256k1_v0_15_silentpayments_label label;
+        rustsecp256k1_v0_15_pubkey labeled_spend_pubkey;
         int index_first_k;
 
         CHECK(data->num_outputs <= SP_BENCH_MAX_OUTPUTS);
         CHECK(data->num_matches <= data->num_outputs);
         index_first_k = data->num_outputs - data->num_matches;
 
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_create(data->ctx, &scan_pubkey, data->scan_key));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_create(data->ctx, &other_scan_pubkey, other_scan_seckey));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_create(data->ctx, &scan_pubkey, data->scan_key));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_create(data->ctx, &other_scan_pubkey, other_scan_seckey));
 
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_create(data->ctx, &label, data->label_tweak, data->scan_key, 0));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(data->ctx, data->label, &label));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(data->ctx,
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_create(data->ctx, &label, data->label_tweak, data->scan_key, 0));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(data->ctx, data->label, &label));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(data->ctx,
             &labeled_spend_pubkey, &data->spend_pubkey, &label));
 
-        data->tx_outputs = malloc(sizeof(rustsecp256k1_v0_14_xonly_pubkey) * data->num_outputs);
-        data->tx_outputs_ptrs = malloc(sizeof(rustsecp256k1_v0_14_xonly_pubkey*) * data->num_outputs);
-        data->found_outputs = malloc(sizeof(rustsecp256k1_v0_14_silentpayments_found_output) * data->num_outputs);
-        data->found_outputs_ptrs = malloc(sizeof(rustsecp256k1_v0_14_silentpayments_found_output*) * data->num_outputs);
+        data->tx_outputs = malloc(sizeof(rustsecp256k1_v0_15_xonly_pubkey) * data->num_outputs);
+        data->tx_outputs_ptrs = malloc(sizeof(rustsecp256k1_v0_15_xonly_pubkey*) * data->num_outputs);
+        data->found_outputs = malloc(sizeof(rustsecp256k1_v0_15_silentpayments_found_output) * data->num_outputs);
+        data->found_outputs_ptrs = malloc(sizeof(rustsecp256k1_v0_15_silentpayments_found_output*) * data->num_outputs);
 
         keypairs_ptrs[0] = &input_keypair;
         for (i = 0; i < data->num_outputs; i++) {
@@ -122,12 +122,12 @@ static void bench_silentpayments_scan_setup(void* arg) {
                 tweak[31] = 1;
                 /* tweak non-match scan pubkey in order to create single-recipient groups
                  * (we want to avoid running into the recipient group protocol limit) */
-                CHECK(rustsecp256k1_v0_14_ec_pubkey_tweak_add(data->ctx, &other_scan_pubkey, tweak));
+                CHECK(rustsecp256k1_v0_15_ec_pubkey_tweak_add(data->ctx, &other_scan_pubkey, tweak));
                 recipients[i].scan_pubkey = other_scan_pubkey;
             }
             recipients[i].index = i;
         }
-        CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(data->ctx, data->tx_outputs_ptrs, recipients_ptrs,
+        CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(data->ctx, data->tx_outputs_ptrs, recipients_ptrs,
             data->num_outputs, data->smallest_outpoint, keypairs_ptrs, SP_BENCH_MAX_INPUTS, NULL, 0));
 
         for (i = 0; i < data->num_outputs; i++) {
@@ -136,7 +136,7 @@ static void bench_silentpayments_scan_setup(void* arg) {
         /* reverse outputs within k group to simulate worst-case */
         for (i = 0; i < data->num_matches / 2; i++) {
             int pos = index_first_k + i;
-            rustsecp256k1_v0_14_xonly_pubkey *tmp = data->tx_outputs_ptrs[pos];
+            rustsecp256k1_v0_15_xonly_pubkey *tmp = data->tx_outputs_ptrs[pos];
             data->tx_outputs_ptrs[pos] = data->tx_outputs_ptrs[data->num_outputs - i - 1];
             data->tx_outputs_ptrs[data->num_outputs - i - 1] = tmp;
         }
@@ -158,20 +158,20 @@ static void bench_silentpayments_scan_teardown(void* arg, int iters) {
 
 static void bench_silentpayments_scan(void* arg, int iters) {
     bench_silentpayments_data *data = (bench_silentpayments_data*)arg;
-    rustsecp256k1_v0_14_silentpayments_prevouts_summary prevouts_summary;
+    rustsecp256k1_v0_15_silentpayments_prevouts_summary prevouts_summary;
     uint32_t n_found = 0;
     int i;
-    const rustsecp256k1_v0_14_silentpayments_label_lookup label_lookup_fn = label_lookup;
+    const rustsecp256k1_v0_15_silentpayments_label_lookup label_lookup_fn = label_lookup;
     const void *label_context = data;
 
     CHECK(data->num_outputs <= SP_BENCH_MAX_OUTPUTS);
 
     for (i = 0; i < iters; i++) {
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(data->ctx, &prevouts_summary,
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(data->ctx, &prevouts_summary,
             data->smallest_outpoint, data->tx_inputs_ptrs, SP_BENCH_MAX_INPUTS, NULL, 0));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(data->ctx,
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(data->ctx,
             data->found_outputs_ptrs, &n_found,
-            (const rustsecp256k1_v0_14_xonly_pubkey**)data->tx_outputs_ptrs, data->num_outputs,
+            (const rustsecp256k1_v0_15_xonly_pubkey**)data->tx_outputs_ptrs, data->num_outputs,
             data->scan_key, &prevouts_summary, &data->spend_pubkey,
             label_lookup_fn, label_context)
         );
@@ -183,7 +183,7 @@ static void run_silentpayments_bench(int iters, int argc, char** argv) {
     bench_silentpayments_data data;
     int d = argc == 1;
 
-    data.ctx = rustsecp256k1_v0_14_context_create(SECP256K1_CONTEXT_NONE);
+    data.ctx = rustsecp256k1_v0_15_context_create(SECP256K1_CONTEXT_NONE);
 
     if (d || have_flag(argc, argv, "silentpayments") || have_flag(argc, argv, "silentpayments_scan_nomatch")) {
         const int num_outputs_bench[] = {2, 5, 10, 100, 1000, 2323, MAX_P2TR_OUTPUTS_PER_BLOCK};
@@ -221,7 +221,7 @@ static void run_silentpayments_bench(int iters, int argc, char** argv) {
         }
     }
 
-    rustsecp256k1_v0_14_context_destroy(data.ctx);
+    rustsecp256k1_v0_15_context_destroy(data.ctx);
 }
 
 #endif /* SECP256K1_MODULE_SILENTPAYMENTS_BENCH_H */

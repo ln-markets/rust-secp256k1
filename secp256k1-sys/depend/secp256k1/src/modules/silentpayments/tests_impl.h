@@ -104,7 +104,7 @@ const unsigned char* label_lookup(const unsigned char* key, const void* cache_pt
     }
     cache = (const struct labels_cache*)cache_ptr;
     for (i = 0; i < cache->entries_used; i++) {
-        if (rustsecp256k1_v0_14_memcmp_var(cache->entries[i].label, key, 33) == 0) {
+        if (rustsecp256k1_v0_15_memcmp_var(cache->entries[i].label, key, 33) == 0) {
             return cache->entries[i].label_tweak;
         }
     }
@@ -113,23 +113,23 @@ const unsigned char* label_lookup(const unsigned char* key, const void* cache_pt
 
 static void test_recipient_sort_helper(unsigned char (*sp_addresses[3])[2][33], unsigned char (*sp_outputs[3])[32]) {
     unsigned char const *seckey_ptrs[1];
-    rustsecp256k1_v0_14_silentpayments_recipient recipients[3];
-    const rustsecp256k1_v0_14_silentpayments_recipient *recipient_ptrs[3];
-    rustsecp256k1_v0_14_xonly_pubkey generated_outputs[3];
-    rustsecp256k1_v0_14_xonly_pubkey *generated_output_ptrs[3];
+    rustsecp256k1_v0_15_silentpayments_recipient recipients[3];
+    const rustsecp256k1_v0_15_silentpayments_recipient *recipient_ptrs[3];
+    rustsecp256k1_v0_15_xonly_pubkey generated_outputs[3];
+    rustsecp256k1_v0_15_xonly_pubkey *generated_output_ptrs[3];
     unsigned char xonly_ser[32];
     size_t i;
     int ret;
 
     seckey_ptrs[0] = ALICE_SECKEY;
     for (i = 0; i < 3; i++) {
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &recipients[i].scan_pubkey, (*sp_addresses[i])[0], 33));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &recipients[i].spend_pubkey,(*sp_addresses[i])[1], 33));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &recipients[i].scan_pubkey, (*sp_addresses[i])[0], 33));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &recipients[i].spend_pubkey,(*sp_addresses[i])[1], 33));
         recipients[i].index = i;
         recipient_ptrs[i] = &recipients[i];
         generated_output_ptrs[i] = &generated_outputs[i];
     }
-    ret = rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX,
+    ret = rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX,
         generated_output_ptrs,
         recipient_ptrs, 3,
         SMALLEST_OUTPOINT,
@@ -138,8 +138,8 @@ static void test_recipient_sort_helper(unsigned char (*sp_addresses[3])[2][33], 
     );
     CHECK(ret == 1);
     for (i = 0; i < 3; i++) {
-        rustsecp256k1_v0_14_xonly_pubkey_serialize(CTX, xonly_ser, &generated_outputs[i]);
-        CHECK(rustsecp256k1_v0_14_memcmp_var(xonly_ser, (*sp_outputs[i]), 32) == 0);
+        rustsecp256k1_v0_15_xonly_pubkey_serialize(CTX, xonly_ser, &generated_outputs[i]);
+        CHECK(rustsecp256k1_v0_15_memcmp_var(xonly_ser, (*sp_outputs[i]), 32) == 0);
     }
 }
 
@@ -182,116 +182,116 @@ static void test_recipient_sort(void) {
 static void test_send_api(void) {
     unsigned char (*sp_addresses[2])[2][33];
     unsigned char const *p[1];
-    rustsecp256k1_v0_14_keypair const *t[1];
-    rustsecp256k1_v0_14_silentpayments_recipient r[2];
-    const rustsecp256k1_v0_14_silentpayments_recipient *rp[2];
-    rustsecp256k1_v0_14_xonly_pubkey o[2];
-    rustsecp256k1_v0_14_xonly_pubkey *op[2];
-    rustsecp256k1_v0_14_keypair taproot;
+    rustsecp256k1_v0_15_keypair const *t[1];
+    rustsecp256k1_v0_15_silentpayments_recipient r[2];
+    const rustsecp256k1_v0_15_silentpayments_recipient *rp[2];
+    rustsecp256k1_v0_15_xonly_pubkey o[2];
+    rustsecp256k1_v0_15_xonly_pubkey *op[2];
+    rustsecp256k1_v0_15_keypair taproot;
     size_t i;
 
     /* Set up Bob and Carol as the recipients */
     sp_addresses[0] = &BOB_ADDRESS;
     sp_addresses[1] = &CAROL_ADDRESS;
     for (i = 0; i < 2; i++) {
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &r[i].scan_pubkey, (*sp_addresses[i])[0], 33));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &r[i].spend_pubkey,(*sp_addresses[i])[1], 33));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &r[i].scan_pubkey, (*sp_addresses[i])[0], 33));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &r[i].spend_pubkey,(*sp_addresses[i])[1], 33));
         /* Set the index value incorrectly */
         r[i].index = 0;
         rp[i] = &r[i];
         op[i] = &o[i];
     }
     /* Set up a taproot key and a plain key for Alice */
-    CHECK(rustsecp256k1_v0_14_keypair_create(CTX, &taproot, ALICE_SECKEY));
+    CHECK(rustsecp256k1_v0_15_keypair_create(CTX, &taproot, ALICE_SECKEY));
     t[0] = &taproot;
     p[0] = ALICE_SECKEY;
 
     /* Fails if the index is set incorrectly */
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
 
     /* Set the index correctly for the next tests */
     for (i = 0; i < 2; i++) {
         r[i].index = i;
     }
-    CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
+    CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
 
     /* Check that NULL in "array of pointers" arguments is not allowed */
     for (i = 0; i < 2; i++) {
-        rustsecp256k1_v0_14_xonly_pubkey *original_ptr_xpk = op[i];
-        const rustsecp256k1_v0_14_silentpayments_recipient *original_ptr_rec = rp[i];
+        rustsecp256k1_v0_15_xonly_pubkey *original_ptr_xpk = op[i];
+        const rustsecp256k1_v0_15_silentpayments_recipient *original_ptr_rec = rp[i];
 
         op[i] = NULL;
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
         op[i] = original_ptr_xpk;
 
         rp[i] = NULL;
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
         rp[i] = original_ptr_rec;
     }
     {
-        rustsecp256k1_v0_14_keypair const *original_ptr = t[0];
+        rustsecp256k1_v0_15_keypair const *original_ptr = t[0];
         t[0] = NULL;
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 1, NULL, 0));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 1, NULL, 0));
         t[0] = original_ptr;
     }
     {
         unsigned char const *original_ptr = p[0];
         p[0] = NULL;
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
         p[0] = original_ptr;
     }
 
     /* Check that null arguments are handled */
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, NULL, rp, 2, SMALLEST_OUTPOINT, t, 1, p, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, NULL, 2, SMALLEST_OUTPOINT, t, 1, p, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, NULL, t, 1, p, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 1, p, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 1, NULL, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, NULL, rp, 2, SMALLEST_OUTPOINT, t, 1, p, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, NULL, 2, SMALLEST_OUTPOINT, t, 1, p, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, NULL, t, 1, p, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 1, p, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 1, NULL, 1));
 
     /* Check correct context is used */
-    CHECK_ILLEGAL(STATIC_CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(STATIC_CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
+    CHECK_ILLEGAL(STATIC_CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(STATIC_CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
 
     /* Check that array arguments are verified */
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, NULL, 0));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 0, SMALLEST_OUTPOINT, NULL, 0, p, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 0, p, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 1, p, 0));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, NULL, 0));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 0, SMALLEST_OUTPOINT, NULL, 0, p, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 0, p, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 1, p, 0));
 
     /* Create malformed keys for Alice by using a key that will overflow */
-    CHECK(rustsecp256k1_v0_14_ec_seckey_verify(CTX, rustsecp256k1_v0_14_group_order_bytes) == 0);
-    p[0] = rustsecp256k1_v0_14_group_order_bytes;
-    CHECK(rustsecp256k1_v0_14_keypair_create(CTX, &taproot, ALICE_SECKEY));
+    CHECK(rustsecp256k1_v0_15_ec_seckey_verify(CTX, rustsecp256k1_v0_15_group_order_bytes) == 0);
+    p[0] = rustsecp256k1_v0_15_group_order_bytes;
+    CHECK(rustsecp256k1_v0_15_keypair_create(CTX, &taproot, ALICE_SECKEY));
     /* Malleate the keypair object so that the secret key is all zeros. We need to keep
      * public key as is since it is loaded first and would hit an ARG_CHECK if invalid.
      */
     memset(&taproot.data[0], 0, 32);
     /* Check that an invalid plain secret key is caught */
-    CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
+    CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
     /* Check that an invalid keypair is caught */
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 1, NULL, 0));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, t, 1, NULL, 0));
     /* Create malformed keys for Alice by using a zero'd seckey */
     p[0] = MALFORMED_SECKEY;
-    CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
+    CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
     p[0] = ALICE_SECKEY;
     /* Create malformed recipients by setting all of the public key bytes to zero.
      * Realistically, this would never happen since a bad public key would get caught when
      * trying to parse the public key with _ec_pubkey_parse
      */
     {
-         rustsecp256k1_v0_14_pubkey tmp = r[1].spend_pubkey;
+         rustsecp256k1_v0_15_pubkey tmp = r[1].spend_pubkey;
          memset(&r[1].spend_pubkey, 0, sizeof(r[1].spend_pubkey));
-         CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
+         CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1));
          r[1].spend_pubkey = tmp;
     }
     {
-        rustsecp256k1_v0_14_pubkey tmp = r[1].scan_pubkey;
+        rustsecp256k1_v0_15_pubkey tmp = r[1].scan_pubkey;
         int32_t ecount = 0;
 
         memset(&r[1].scan_pubkey, 0, sizeof(r[1].scan_pubkey));
-        rustsecp256k1_v0_14_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
-        CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
+        rustsecp256k1_v0_15_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
+        CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
         CHECK(ecount == 2);
-        rustsecp256k1_v0_14_context_set_illegal_callback(CTX, NULL, NULL);
+        rustsecp256k1_v0_15_context_set_illegal_callback(CTX, NULL, NULL);
         r[1].scan_pubkey = tmp;
     }
     {
@@ -301,24 +301,24 @@ static void test_send_api(void) {
                 0x71, 0x79, 0x04, 0x9c, 0x01, 0x47, 0x00, 0xfe,
                 0x52, 0xef, 0x5f, 0x53, 0x76, 0x39, 0xec, 0xe0
         };
-        rustsecp256k1_v0_14_pubkey neg_spend_pubkey;
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_create(CTX, &neg_spend_pubkey, malformed_spend_key));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_negate(CTX, &neg_spend_pubkey));
+        rustsecp256k1_v0_15_pubkey neg_spend_pubkey;
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_create(CTX, &neg_spend_pubkey, malformed_spend_key));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_negate(CTX, &neg_spend_pubkey));
         r[0].spend_pubkey = neg_spend_pubkey;
         for (i = 0; i < 2; i++) {
             r[i].index = i;
             rp[i] = &r[i];
         }
-        CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
+        CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, op, rp, 2, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
     }
 
     /* check that sending API respects the per-group recipient limit (K_max) */
     {
         const size_t total_recipients = 10 * SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT;
-        rustsecp256k1_v0_14_silentpayments_recipient *recipients = checked_malloc(&CTX->error_callback, sizeof(*recipients) * total_recipients);
-        const rustsecp256k1_v0_14_silentpayments_recipient **recipients_ptrs = checked_malloc(&CTX->error_callback, sizeof(*recipients_ptrs) * total_recipients);
-        rustsecp256k1_v0_14_xonly_pubkey *outputs = checked_malloc(&CTX->error_callback, sizeof(*outputs) * total_recipients);
-        rustsecp256k1_v0_14_xonly_pubkey **outputs_ptrs = checked_malloc(&CTX->error_callback, sizeof(*outputs_ptrs) * total_recipients);
+        rustsecp256k1_v0_15_silentpayments_recipient *recipients = checked_malloc(&CTX->error_callback, sizeof(*recipients) * total_recipients);
+        const rustsecp256k1_v0_15_silentpayments_recipient **recipients_ptrs = checked_malloc(&CTX->error_callback, sizeof(*recipients_ptrs) * total_recipients);
+        rustsecp256k1_v0_15_xonly_pubkey *outputs = checked_malloc(&CTX->error_callback, sizeof(*outputs) * total_recipients);
+        rustsecp256k1_v0_15_xonly_pubkey **outputs_ptrs = checked_malloc(&CTX->error_callback, sizeof(*outputs_ptrs) * total_recipients);
         size_t test_num_recipients;
 
         for (i = 0; i < total_recipients; i++) {
@@ -334,12 +334,12 @@ static void test_send_api(void) {
 
         /* one group with the number of recipients being just on the limit => succeeds */
         test_num_recipients = SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT;
-        CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, outputs_ptrs, recipients_ptrs,
+        CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, outputs_ptrs, recipients_ptrs,
             test_num_recipients, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 1);
 
         /* one group with the number of recipients exceeding the limit => fails */
         test_num_recipients = SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT + 1;
-        CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, outputs_ptrs, recipients_ptrs,
+        CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, outputs_ptrs, recipients_ptrs,
             test_num_recipients, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
 
         /* multiple groups with each being just on the limit => succeeds */
@@ -347,11 +347,11 @@ static void test_send_api(void) {
             /* create recipient blocks of K_max size, each with different tweak values */
             uint32_t tweak_value = i / SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT;
             unsigned char tweak[32] = {0};
-            rustsecp256k1_v0_14_write_be32(&tweak[28], tweak_value);
-            CHECK(rustsecp256k1_v0_14_ec_pubkey_tweak_add(CTX, &recipients[i].scan_pubkey, tweak) == 1);
+            rustsecp256k1_v0_15_write_be32(&tweak[28], tweak_value);
+            CHECK(rustsecp256k1_v0_15_ec_pubkey_tweak_add(CTX, &recipients[i].scan_pubkey, tweak) == 1);
         }
         test_num_recipients = total_recipients;
-        CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, outputs_ptrs, recipients_ptrs,
+        CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, outputs_ptrs, recipients_ptrs,
             test_num_recipients, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 1);
 
         /* multiple groups, one of them exceeding the limit => fails */
@@ -361,7 +361,7 @@ static void test_send_api(void) {
         recipients[SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT].scan_pubkey =
             recipients[SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT-1].scan_pubkey;
         test_num_recipients = total_recipients;
-        CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX, outputs_ptrs, recipients_ptrs,
+        CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX, outputs_ptrs, recipients_ptrs,
             test_num_recipients, SMALLEST_OUTPOINT, NULL, 0, p, 1) == 0);
 
         free(outputs_ptrs);
@@ -372,8 +372,8 @@ static void test_send_api(void) {
 }
 
 static void test_label_api(void) {
-    rustsecp256k1_v0_14_silentpayments_label l;
-    rustsecp256k1_v0_14_pubkey s, ls, e;   /* spend pk, labeled spend pk, expected labeled spend pk */
+    rustsecp256k1_v0_15_silentpayments_label l;
+    rustsecp256k1_v0_15_pubkey s, ls, e;   /* spend pk, labeled spend pk, expected labeled spend pk */
     unsigned char lt[32];        /* label tweak */
     unsigned char label_ser[33]; /* serialized label */
     const unsigned char expected[33] = {
@@ -385,137 +385,137 @@ static void test_label_api(void) {
     };
 
     /* Create a label and labeled spend public key, verify we get the expected result */
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &s, BOB_ADDRESS[1], 33));
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_create(CTX, &l, lt, ALICE_SECKEY, 1));
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &l));
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &e, expected, 33));
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_cmp(CTX, &ls, &e) == 0);
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &s, BOB_ADDRESS[1], 33));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_create(CTX, &l, lt, ALICE_SECKEY, 1));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &l));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &e, expected, 33));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_cmp(CTX, &ls, &e) == 0);
 
     /* Check label (de)serialization round-trip */
     {
-        rustsecp256k1_v0_14_silentpayments_label parsed_label;
+        rustsecp256k1_v0_15_silentpayments_label parsed_label;
         unsigned char parsed_label_ser[33];
         static const unsigned char invalid_label_ser[33] = {0};
 
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, label_ser, &l));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_parse(CTX, &parsed_label, label_ser));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, parsed_label_ser, &parsed_label));
-        CHECK(rustsecp256k1_v0_14_memcmp_var(label_ser, parsed_label_ser, 33) == 0);
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, label_ser, &l));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_parse(CTX, &parsed_label, label_ser));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, parsed_label_ser, &parsed_label));
+        CHECK(rustsecp256k1_v0_15_memcmp_var(label_ser, parsed_label_ser, 33) == 0);
 
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_parse(CTX, &parsed_label, invalid_label_ser) == 0);
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, parsed_label_ser, &parsed_label));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_parse(CTX, &parsed_label, invalid_label_ser) == 0);
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, parsed_label_ser, &parsed_label));
     }
 
     /* Check null values are handled */
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_label_create(CTX, NULL, lt, ALICE_SECKEY, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_label_create(CTX, &l, NULL, ALICE_SECKEY, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_label_create(CTX, &l, lt, NULL, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_label_parse(CTX, NULL, expected));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_label_parse(CTX, &l, NULL));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, NULL, &l));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, label_ser, NULL));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(CTX, NULL, &s, &l));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, NULL, &l));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, NULL));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_label_create(CTX, NULL, lt, ALICE_SECKEY, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_label_create(CTX, &l, NULL, ALICE_SECKEY, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_label_create(CTX, &l, lt, NULL, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_label_parse(CTX, NULL, expected));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_label_parse(CTX, &l, NULL));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, NULL, &l));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, label_ser, NULL));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(CTX, NULL, &s, &l));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, NULL, &l));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, NULL));
     /* Check that creating a label with an invalid scan key fails */
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_create(CTX, &l, lt, MALFORMED_SECKEY, 1) == 0);
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_create(CTX, &l, lt, rustsecp256k1_v0_14_group_order_bytes, 1) == 0);
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_create(CTX, &l, lt, MALFORMED_SECKEY, 1) == 0);
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_create(CTX, &l, lt, rustsecp256k1_v0_15_group_order_bytes, 1) == 0);
     /* Check for malformed spend public key and label, i.e., any single pubkey is malformed or the public
      * keys are valid but sum up to zero.
      */
     {
-        rustsecp256k1_v0_14_pubkey neg_spend_pubkey = s;
+        rustsecp256k1_v0_15_pubkey neg_spend_pubkey = s;
         unsigned char neg_spend_label_ser[33];
         size_t serlen = 33;
-        rustsecp256k1_v0_14_silentpayments_label neg_spend_label;
+        rustsecp256k1_v0_15_silentpayments_label neg_spend_label;
 
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_negate(CTX, &neg_spend_pubkey));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_serialize(CTX, neg_spend_label_ser, &serlen, &neg_spend_pubkey, SECP256K1_EC_COMPRESSED));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_parse(CTX, &neg_spend_label, neg_spend_label_ser));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_negate(CTX, &neg_spend_pubkey));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_serialize(CTX, neg_spend_label_ser, &serlen, &neg_spend_pubkey, SECP256K1_EC_COMPRESSED));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_parse(CTX, &neg_spend_label, neg_spend_label_ser));
 
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &neg_spend_label) == 0);
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &neg_spend_label) == 0);
         /* Also test with a malformed spend public key. */
         memset(&s, 0, sizeof(s));
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &neg_spend_label));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &neg_spend_label));
         /* Reset s back to a valid public key for the next test. */
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &s, BOB_ADDRESS[1], 33));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &s, BOB_ADDRESS[1], 33));
         memset(&l, 0, sizeof(l));
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &l));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &l));
         /* Reset l back to a valid public key for the next test */
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_create(CTX, &l, lt, ALICE_SECKEY, 1));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_create(CTX, &l, lt, ALICE_SECKEY, 1));
         memset(&s, 0, sizeof(s));
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &l));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(CTX, &ls, &s, &l));
     }
 }
 
 static void test_recipient_api(void) {
-    rustsecp256k1_v0_14_silentpayments_prevouts_summary ps; /* prevouts_summary */
-    rustsecp256k1_v0_14_silentpayments_found_output f;      /* a silent payment found output */
-    rustsecp256k1_v0_14_silentpayments_found_output *fp[1]; /* array of pointers to found outputs */
-    rustsecp256k1_v0_14_xonly_pubkey t;                     /* taproot x-only public key */
-    rustsecp256k1_v0_14_xonly_pubkey malformed_t;           /* malformed x-only public key */
-    rustsecp256k1_v0_14_xonly_pubkey const *tp[1];          /* array of pointers to xonly pks */
-    rustsecp256k1_v0_14_pubkey p;                           /* plain public key */
-    rustsecp256k1_v0_14_pubkey malformed_p;                 /* malformed public key */
-    rustsecp256k1_v0_14_pubkey const *pp[1];                /* array of pointers to plain pks */
+    rustsecp256k1_v0_15_silentpayments_prevouts_summary ps; /* prevouts_summary */
+    rustsecp256k1_v0_15_silentpayments_found_output f;      /* a silent payment found output */
+    rustsecp256k1_v0_15_silentpayments_found_output *fp[1]; /* array of pointers to found outputs */
+    rustsecp256k1_v0_15_xonly_pubkey t;                     /* taproot x-only public key */
+    rustsecp256k1_v0_15_xonly_pubkey malformed_t;           /* malformed x-only public key */
+    rustsecp256k1_v0_15_xonly_pubkey const *tp[1];          /* array of pointers to xonly pks */
+    rustsecp256k1_v0_15_pubkey p;                           /* plain public key */
+    rustsecp256k1_v0_15_pubkey malformed_p;                 /* malformed public key */
+    rustsecp256k1_v0_15_pubkey const *pp[1];                /* array of pointers to plain pks */
     uint32_t n_f;                                 /* number of found outputs */
 
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &p, BOB_ADDRESS[0], 33));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &p, BOB_ADDRESS[0], 33));
     memset(&malformed_p, 0, sizeof(malformed_p));
     memset(&malformed_t, 0, sizeof(malformed_t));
-    CHECK(rustsecp256k1_v0_14_xonly_pubkey_parse(CTX, &t, &BOB_ADDRESS[0][1]));
+    CHECK(rustsecp256k1_v0_15_xonly_pubkey_parse(CTX, &t, &BOB_ADDRESS[0][1]));
     tp[0] = &t;
     pp[0] = &p;
     fp[0] = &f;
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
     /* Reusing a prevouts_summary after a failure must not leave the old object valid. */
     {
-        rustsecp256k1_v0_14_pubkey neg_p = p;
-        rustsecp256k1_v0_14_pubkey const *pp_sum_zero[2];
+        rustsecp256k1_v0_15_pubkey neg_p = p;
+        rustsecp256k1_v0_15_pubkey const *pp_sum_zero[2];
 
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_negate(CTX, &neg_p));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_negate(CTX, &neg_p));
         pp_sum_zero[0] = &p;
         pp_sum_zero[1] = &neg_p;
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, NULL, 0, pp_sum_zero, 2) == 0);
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, NULL, 0, pp_sum_zero, 2) == 0);
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
     }
     /* Check that malformed input public keys are caught. Input public keys summing to zero is tested later,
      * in the BIP0352 test vectors.
      */
     pp[0] = &malformed_p;
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
     pp[0] = &p;
     /* Check that malformed x-only input public keys are caught. */
     tp[0] = &malformed_t;
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
     tp[0] = &t;
 
     /* Check that NULL in "array of pointers" arguments is not allowed */
     {
-        rustsecp256k1_v0_14_xonly_pubkey const *original_ptr = tp[0];
+        rustsecp256k1_v0_15_xonly_pubkey const *original_ptr = tp[0];
         tp[0] = NULL;
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
         tp[0] = original_ptr;
     }
     {
-        rustsecp256k1_v0_14_pubkey const *original_ptr = pp[0];
+        rustsecp256k1_v0_15_pubkey const *original_ptr = pp[0];
         pp[0] = NULL;
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
         pp[0] = original_ptr;
     }
 
     /* Check null values are handled */
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, NULL, SMALLEST_OUTPOINT, tp, 1, pp, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, NULL, tp, 1, pp, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, NULL, 1, pp, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, NULL, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, NULL, SMALLEST_OUTPOINT, tp, 1, pp, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, NULL, tp, 1, pp, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, NULL, 1, pp, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, NULL, 1));
 
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 0, pp, 1));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 0));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, NULL, 0, pp, 0));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, NULL, 0, NULL, 0));
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 0, pp, 1));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 0));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, NULL, 0, pp, 0));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, NULL, 0, NULL, 0));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &ps, SMALLEST_OUTPOINT, tp, 1, pp, 1));
 
     /* check the _recipient_scan_outputs cornercase where internal tweaking would fail;
        this is the case if the recipient spend public key is P = -(create_output_tweak(shared_secret, k))*G */
@@ -526,10 +526,10 @@ static void test_recipient_api(void) {
             0xae, 0xa0, 0x45, 0x07, 0x63, 0xf1, 0xf6, 0x22,
             0xfa, 0x87, 0xc2, 0x4c, 0x7d, 0x80, 0x58, 0x62,
         };
-        rustsecp256k1_v0_14_pubkey neg_spend_pubkey;
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_create(CTX, &neg_spend_pubkey, output_tweak));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_negate(CTX, &neg_spend_pubkey));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &neg_spend_pubkey, &label_lookup, &labels_cache) == 0);
+        rustsecp256k1_v0_15_pubkey neg_spend_pubkey;
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_create(CTX, &neg_spend_pubkey, output_tweak));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_negate(CTX, &neg_spend_pubkey));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &neg_spend_pubkey, &label_lookup, &labels_cache) == 0);
     }
     /* check the _recipients_scan_outputs cornercase where the output_tweak is the negation of the label_tweak */
     {
@@ -540,101 +540,101 @@ static void test_recipient_api(void) {
             0xfa, 0x87, 0xc2, 0x4c, 0x7d, 0x80, 0x58, 0x62,
         };
         static const unsigned char zero[32] = {0};
-        rustsecp256k1_v0_14_pubkey spk, neg_label_pubkey;
-        rustsecp256k1_v0_14_xonly_pubkey output_xonly;
-        rustsecp256k1_v0_14_xonly_pubkey const *output_xonly_ptrs[1];
+        rustsecp256k1_v0_15_pubkey spk, neg_label_pubkey;
+        rustsecp256k1_v0_15_xonly_pubkey output_xonly;
+        rustsecp256k1_v0_15_xonly_pubkey const *output_xonly_ptrs[1];
         size_t len = 33;
         uint32_t found;
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &spk, BOB_ADDRESS[0], 33));
-        CHECK(rustsecp256k1_v0_14_xonly_pubkey_from_pubkey(CTX, &output_xonly, NULL, &spk));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &spk, BOB_ADDRESS[0], 33));
+        CHECK(rustsecp256k1_v0_15_xonly_pubkey_from_pubkey(CTX, &output_xonly, NULL, &spk));
         output_xonly_ptrs[0] = &output_xonly;
-        CHECK(rustsecp256k1_v0_14_ec_seckey_negate(CTX, output_tweak));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_create(CTX, &neg_label_pubkey, output_tweak));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_serialize(CTX, labels_cache.entries[0].label, &len, &neg_label_pubkey, SECP256K1_EC_COMPRESSED));
+        CHECK(rustsecp256k1_v0_15_ec_seckey_negate(CTX, output_tweak));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_create(CTX, &neg_label_pubkey, output_tweak));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_serialize(CTX, labels_cache.entries[0].label, &len, &neg_label_pubkey, SECP256K1_EC_COMPRESSED));
         memcpy(labels_cache.entries[0].label_tweak, output_tweak, 32);
         labels_cache.entries_used = 1;
         found = 0;
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &found, output_xonly_ptrs, 1, ALICE_SECKEY, &ps, &spk, &label_lookup, &labels_cache));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &found, output_xonly_ptrs, 1, ALICE_SECKEY, &ps, &spk, &label_lookup, &labels_cache));
         CHECK(found == 1);
-        CHECK(rustsecp256k1_v0_14_memcmp_var(fp[0]->tweak, zero, 32) == 0);
+        CHECK(rustsecp256k1_v0_15_memcmp_var(fp[0]->tweak, zero, 32) == 0);
         CHECK(fp[0]->found_with_label == 1);
         {
             unsigned char found_label_ser[33];
-            CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, found_label_ser, &fp[0]->label));
-            CHECK(rustsecp256k1_v0_14_memcmp_var(found_label_ser, labels_cache.entries[0].label, 33) == 0);
+            CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, found_label_ser, &fp[0]->label));
+            CHECK(rustsecp256k1_v0_15_memcmp_var(found_label_ser, labels_cache.entries[0].label, 33) == 0);
         }
     }
 
     n_f = 0;
     labels_cache.entries_used = 0;
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, &label_lookup, NULL));
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, &label_lookup, NULL));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
 
     /* Check that NULL in "array of pointers" arguments is not allowed */
     {
-        rustsecp256k1_v0_14_silentpayments_found_output *original_ptr = fp[0];
+        rustsecp256k1_v0_15_silentpayments_found_output *original_ptr = fp[0];
         fp[0] = NULL;
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
         fp[0] = original_ptr;
     }
     {
-        rustsecp256k1_v0_14_xonly_pubkey const *original_ptr = tp[0];
+        rustsecp256k1_v0_15_xonly_pubkey const *original_ptr = tp[0];
         tp[0] = NULL;
-        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
+        CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
         tp[0] = original_ptr;
     }
 
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, NULL, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, NULL, tp, 1, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, NULL, 1, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, NULL, &ps, &p, &label_lookup, &labels_cache));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, NULL, &p, &label_lookup, &labels_cache));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, NULL, &label_lookup, &labels_cache));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 0, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, &labels_cache));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, NULL, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, NULL, tp, 1, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, NULL, 1, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, NULL, &ps, &p, &label_lookup, &labels_cache));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, NULL, &p, &label_lookup, &labels_cache));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, NULL, &label_lookup, &labels_cache));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 0, ALICE_SECKEY, &ps, &p, &label_lookup, &labels_cache));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, &labels_cache));
 
     /* Check that malformed secret key, public keys, and prevouts_summary arguments are handled */
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &malformed_p, NULL, NULL));
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, MALFORMED_SECKEY, &ps, &p, NULL, NULL) == 0);
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &malformed_p, NULL, NULL));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, MALFORMED_SECKEY, &ps, &p, NULL, NULL) == 0);
     memset(&ps, 0, sizeof(ps));
-    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
+    CHECK_ILLEGAL(CTX, rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX, fp, &n_f, tp, 1, ALICE_SECKEY, &ps, &p, NULL, NULL));
 }
 
 static void test_recipient_scan_label_precedes_direct_match(void) {
     static const unsigned char sender_seckey[32] = { 1 };
     static const unsigned char scan_seckey[32] = { 2 };
     static const unsigned char spend_seckey[32] = { 3 };
-    rustsecp256k1_v0_14_pubkey sender_pubkey, scan_pubkey, unlabeled_spend_pubkey, labeled_spend_pubkey;
-    const rustsecp256k1_v0_14_pubkey *prevout_pubkeys[1];
+    rustsecp256k1_v0_15_pubkey sender_pubkey, scan_pubkey, unlabeled_spend_pubkey, labeled_spend_pubkey;
+    const rustsecp256k1_v0_15_pubkey *prevout_pubkeys[1];
     const unsigned char *sender_seckeys[1];
-    rustsecp256k1_v0_14_silentpayments_prevouts_summary prevouts_summary;
-    rustsecp256k1_v0_14_silentpayments_label label;
-    rustsecp256k1_v0_14_silentpayments_recipient recipient;
-    const rustsecp256k1_v0_14_silentpayments_recipient *recipients[1];
-    rustsecp256k1_v0_14_xonly_pubkey labeled_output, direct_output;
-    rustsecp256k1_v0_14_xonly_pubkey *generated_outputs[1];
-    const rustsecp256k1_v0_14_xonly_pubkey *tx_outputs[2];
-    rustsecp256k1_v0_14_silentpayments_found_output found_output[2];
-    rustsecp256k1_v0_14_silentpayments_found_output *found_outputs[2];
+    rustsecp256k1_v0_15_silentpayments_prevouts_summary prevouts_summary;
+    rustsecp256k1_v0_15_silentpayments_label label;
+    rustsecp256k1_v0_15_silentpayments_recipient recipient;
+    const rustsecp256k1_v0_15_silentpayments_recipient *recipients[1];
+    rustsecp256k1_v0_15_xonly_pubkey labeled_output, direct_output;
+    rustsecp256k1_v0_15_xonly_pubkey *generated_outputs[1];
+    const rustsecp256k1_v0_15_xonly_pubkey *tx_outputs[2];
+    rustsecp256k1_v0_15_silentpayments_found_output found_output[2];
+    rustsecp256k1_v0_15_silentpayments_found_output *found_outputs[2];
     struct labels_cache cache;
     unsigned char found_label[33];
     uint32_t n_found_outputs;
 
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_create(CTX, &sender_pubkey, sender_seckey));
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_create(CTX, &scan_pubkey, scan_seckey));
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_create(CTX, &unlabeled_spend_pubkey, spend_seckey));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_create(CTX, &sender_pubkey, sender_seckey));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_create(CTX, &scan_pubkey, scan_seckey));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_create(CTX, &unlabeled_spend_pubkey, spend_seckey));
     prevout_pubkeys[0] = &sender_pubkey;
     sender_seckeys[0] = sender_seckey;
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(
         CTX, &prevouts_summary, SMALLEST_OUTPOINT, NULL, 0, prevout_pubkeys, 1));
 
     memset(&cache, 0, sizeof(cache));
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_create(
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_create(
         CTX, &label, cache.entries[0].label_tweak, scan_seckey, 1));
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, cache.entries[0].label, &label));
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, cache.entries[0].label, &label));
     cache.entries_used = 1;
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey(
         CTX, &labeled_spend_pubkey, &unlabeled_spend_pubkey, &label));
 
     recipient.scan_pubkey = scan_pubkey;
@@ -643,35 +643,35 @@ static void test_recipient_scan_label_precedes_direct_match(void) {
     recipients[0] = &recipient;
     /* Produce two k = 0 outputs, with the labeled output first. */
     generated_outputs[0] = &labeled_output;
-    CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(
+    CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(
         CTX, generated_outputs, recipients, 1, SMALLEST_OUTPOINT, NULL, 0, sender_seckeys, 1));
     recipient.spend_pubkey = unlabeled_spend_pubkey;
     generated_outputs[0] = &direct_output;
-    CHECK(rustsecp256k1_v0_14_silentpayments_sender_create_outputs(
+    CHECK(rustsecp256k1_v0_15_silentpayments_sender_create_outputs(
         CTX, generated_outputs, recipients, 1, SMALLEST_OUTPOINT, NULL, 0, sender_seckeys, 1));
-    CHECK(rustsecp256k1_v0_14_xonly_pubkey_cmp(CTX, &labeled_output, &direct_output) != 0);
+    CHECK(rustsecp256k1_v0_15_xonly_pubkey_cmp(CTX, &labeled_output, &direct_output) != 0);
 
     tx_outputs[0] = &labeled_output;
     tx_outputs[1] = &direct_output;
     found_outputs[0] = &found_output[0];
     found_outputs[1] = &found_output[1];
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(
         CTX, found_outputs, &n_found_outputs, tx_outputs, 2, scan_seckey, &prevouts_summary,
         &unlabeled_spend_pubkey, label_lookup, &cache));
     CHECK(n_found_outputs == 1);
-    CHECK(rustsecp256k1_v0_14_xonly_pubkey_cmp(CTX, &found_output[0].output, &labeled_output) == 0);
+    CHECK(rustsecp256k1_v0_15_xonly_pubkey_cmp(CTX, &found_output[0].output, &labeled_output) == 0);
     CHECK(found_output[0].found_with_label);
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, found_label, &found_output[0].label));
-    CHECK(rustsecp256k1_v0_14_memcmp_var(found_label, cache.entries[0].label, sizeof(found_label)) == 0);
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, found_label, &found_output[0].label));
+    CHECK(rustsecp256k1_v0_15_memcmp_var(found_label, cache.entries[0].label, sizeof(found_label)) == 0);
 }
 
 void run_silentpayments_test_vector_send(const struct bip352_test_vector *test) {
-    static rustsecp256k1_v0_14_silentpayments_recipient recipients[MAX_OUTPUTS_PER_TEST_CASE];
-    static const rustsecp256k1_v0_14_silentpayments_recipient *recipient_ptrs[MAX_OUTPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_xonly_pubkey generated_outputs[MAX_OUTPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_xonly_pubkey *generated_output_ptrs[MAX_OUTPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_keypair keypairs[MAX_INPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_keypair const *keypair_ptrs[MAX_INPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_silentpayments_recipient recipients[MAX_OUTPUTS_PER_TEST_CASE];
+    static const rustsecp256k1_v0_15_silentpayments_recipient *recipient_ptrs[MAX_OUTPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_xonly_pubkey generated_outputs[MAX_OUTPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_xonly_pubkey *generated_output_ptrs[MAX_OUTPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_keypair keypairs[MAX_INPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_keypair const *keypair_ptrs[MAX_INPUTS_PER_TEST_CASE];
     static unsigned char const *seckeys[MAX_INPUTS_PER_TEST_CASE];
     unsigned char created_output[32];
     size_t i, j, k;
@@ -681,9 +681,9 @@ void run_silentpayments_test_vector_send(const struct bip352_test_vector *test) 
     j = 0; /* index to expand given recipient entries (with possible repeated entries) to full list */
     for (i = 0; i < test->num_recipient_entries; i++) {
         size_t c;
-        rustsecp256k1_v0_14_pubkey scan_pubkey, spend_pubkey;
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &scan_pubkey, test->recipient_pubkeys[i].scan_pubkey, 33));
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &spend_pubkey, test->recipient_pubkeys[i].spend_pubkey, 33));
+        rustsecp256k1_v0_15_pubkey scan_pubkey, spend_pubkey;
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &scan_pubkey, test->recipient_pubkeys[i].scan_pubkey, 33));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &spend_pubkey, test->recipient_pubkeys[i].spend_pubkey, 33));
         for (c = 0; c < test->recipient_pubkeys[i].count; c++) {
             recipients[j].scan_pubkey = scan_pubkey;
             recipients[j].spend_pubkey = spend_pubkey;
@@ -698,13 +698,13 @@ void run_silentpayments_test_vector_send(const struct bip352_test_vector *test) 
         seckeys[i] = test->plain_seckeys[i];
     }
     for (i = 0; i < test->num_taproot_inputs; i++) {
-        CHECK(rustsecp256k1_v0_14_keypair_create(CTX, &keypairs[i], test->taproot_seckeys[i]));
+        CHECK(rustsecp256k1_v0_15_keypair_create(CTX, &keypairs[i], test->taproot_seckeys[i]));
         keypair_ptrs[i] = &keypairs[i];
     }
     {
         int32_t ecount = 0;
-        rustsecp256k1_v0_14_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
-        ret = rustsecp256k1_v0_14_silentpayments_sender_create_outputs(CTX,
+        rustsecp256k1_v0_15_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
+        ret = rustsecp256k1_v0_15_silentpayments_sender_create_outputs(CTX,
             generated_output_ptrs,
             recipient_ptrs,
             test->num_outputs,
@@ -712,7 +712,7 @@ void run_silentpayments_test_vector_send(const struct bip352_test_vector *test) 
             test->num_taproot_inputs > 0 ? keypair_ptrs : NULL, test->num_taproot_inputs,
             test->num_plain_inputs > 0 ? seckeys : NULL, test->num_plain_inputs
         );
-        rustsecp256k1_v0_14_context_set_illegal_callback(CTX, NULL, NULL);
+        rustsecp256k1_v0_15_context_set_illegal_callback(CTX, NULL, NULL);
         /* We expect exactly one ARG_CHECK if the number of input keys was 0. */
         CHECK(ecount == ((test->num_taproot_inputs + test->num_plain_inputs) == 0));
     }
@@ -728,10 +728,10 @@ void run_silentpayments_test_vector_send(const struct bip352_test_vector *test) 
     for (i = 0; i < test->num_output_sets; i++) {
         size_t n_matches = 0;
         for (j = 0; j < test->num_outputs; j++) {
-            CHECK(rustsecp256k1_v0_14_xonly_pubkey_serialize(CTX, created_output, &generated_outputs[j]));
+            CHECK(rustsecp256k1_v0_15_xonly_pubkey_serialize(CTX, created_output, &generated_outputs[j]));
             /* Loop over both lists to ensure tests don't fail due to different orderings of outputs */
             for (k = 0; k < test->num_recipient_outputs; k++) {
-                if (rustsecp256k1_v0_14_memcmp_var(created_output, test->recipient_outputs[i][k], 32) == 0) {
+                if (rustsecp256k1_v0_15_memcmp_var(created_output, test->recipient_outputs[i][k], 32) == 0) {
                     n_matches++;
                     break;
                 }
@@ -746,42 +746,42 @@ void run_silentpayments_test_vector_send(const struct bip352_test_vector *test) 
 }
 
 void run_silentpayments_test_vector_receive(const struct bip352_test_vector *test, const struct bip352_receive_subtest *subtest) {
-    static rustsecp256k1_v0_14_pubkey pubkeys_objs[MAX_INPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_xonly_pubkey xonly_pubkeys_objs[MAX_INPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_xonly_pubkey tx_output_objs[MAX_OUTPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_silentpayments_found_output found_output_objs[MAX_OUTPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_pubkey const *pubkeys[MAX_INPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_xonly_pubkey const *xonly_pubkeys[MAX_INPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_xonly_pubkey const *tx_outputs[MAX_OUTPUTS_PER_TEST_CASE];
-    static rustsecp256k1_v0_14_silentpayments_found_output *found_outputs[MAX_OUTPUTS_PER_TEST_CASE];
-    rustsecp256k1_v0_14_pubkey recipient_scan_pubkey;
-    rustsecp256k1_v0_14_pubkey recipient_spend_pubkey;
-    rustsecp256k1_v0_14_silentpayments_label label;
+    static rustsecp256k1_v0_15_pubkey pubkeys_objs[MAX_INPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_xonly_pubkey xonly_pubkeys_objs[MAX_INPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_xonly_pubkey tx_output_objs[MAX_OUTPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_silentpayments_found_output found_output_objs[MAX_OUTPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_pubkey const *pubkeys[MAX_INPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_xonly_pubkey const *xonly_pubkeys[MAX_INPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_xonly_pubkey const *tx_outputs[MAX_OUTPUTS_PER_TEST_CASE];
+    static rustsecp256k1_v0_15_silentpayments_found_output *found_outputs[MAX_OUTPUTS_PER_TEST_CASE];
+    rustsecp256k1_v0_15_pubkey recipient_scan_pubkey;
+    rustsecp256k1_v0_15_pubkey recipient_spend_pubkey;
+    rustsecp256k1_v0_15_silentpayments_label label;
     size_t i,j;
     int ret;
     uint32_t n_found = 0;
     unsigned char found_output[32];
-    rustsecp256k1_v0_14_silentpayments_prevouts_summary prevouts_summary;
+    rustsecp256k1_v0_15_silentpayments_prevouts_summary prevouts_summary;
 
 
     /* prepare the inputs */
     for (i = 0; i < test->num_plain_inputs; i++) {
-        CHECK(rustsecp256k1_v0_14_ec_pubkey_parse(CTX, &pubkeys_objs[i], test->plain_pubkeys[i], 33));
+        CHECK(rustsecp256k1_v0_15_ec_pubkey_parse(CTX, &pubkeys_objs[i], test->plain_pubkeys[i], 33));
         pubkeys[i] = &pubkeys_objs[i];
     }
     for (i = 0; i < test->num_taproot_inputs; i++) {
-        CHECK(rustsecp256k1_v0_14_xonly_pubkey_parse(CTX, &xonly_pubkeys_objs[i], test->xonly_pubkeys[i]));
+        CHECK(rustsecp256k1_v0_15_xonly_pubkey_parse(CTX, &xonly_pubkeys_objs[i], test->xonly_pubkeys[i]));
         xonly_pubkeys[i] = &xonly_pubkeys_objs[i];
     }
     {
         int32_t ecount = 0;
-        rustsecp256k1_v0_14_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
-        ret = rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(CTX, &prevouts_summary,
+        rustsecp256k1_v0_15_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
+        ret = rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create(CTX, &prevouts_summary,
             test->outpoint_smallest,
             test->num_taproot_inputs > 0 ? xonly_pubkeys : NULL, test->num_taproot_inputs,
             test->num_plain_inputs > 0 ? pubkeys : NULL, test->num_plain_inputs
         );
-        rustsecp256k1_v0_14_context_set_illegal_callback(CTX, NULL, NULL);
+        rustsecp256k1_v0_15_context_set_illegal_callback(CTX, NULL, NULL);
         /* We expect exactly one ARG_CHECK if the number of input keys was 0. */
         CHECK(ecount == ((test->num_taproot_inputs + test->num_plain_inputs) == 0));
     }
@@ -794,25 +794,25 @@ void run_silentpayments_test_vector_receive(const struct bip352_test_vector *tes
     }
     /* prepare the outputs */
     for (i = 0; i < subtest->num_to_scan_outputs; i++) {
-        CHECK(rustsecp256k1_v0_14_xonly_pubkey_parse(CTX, &tx_output_objs[i], subtest->to_scan_outputs[i]));
+        CHECK(rustsecp256k1_v0_15_xonly_pubkey_parse(CTX, &tx_output_objs[i], subtest->to_scan_outputs[i]));
         tx_outputs[i] = &tx_output_objs[i];
         found_outputs[i] = &found_output_objs[i];
     }
 
     /* scan / spend pubkeys are not in the given data of the recipient part, so let's compute them */
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_create(CTX, &recipient_scan_pubkey, subtest->scan_seckey));
-    CHECK(rustsecp256k1_v0_14_ec_pubkey_create(CTX, &recipient_spend_pubkey, subtest->spend_seckey));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_create(CTX, &recipient_scan_pubkey, subtest->scan_seckey));
+    CHECK(rustsecp256k1_v0_15_ec_pubkey_create(CTX, &recipient_spend_pubkey, subtest->spend_seckey));
 
     /* create labels cache */
     labels_cache.entries_used = 0;
     for (i = 0; i < subtest->num_labels; i++) {
         unsigned int m = subtest->label_integers[i];
         struct label_cache_entry *cache_entry = &labels_cache.entries[labels_cache.entries_used];
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_create(CTX, &label, cache_entry->label_tweak, subtest->scan_seckey, m));
-        CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, cache_entry->label, &label));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_create(CTX, &label, cache_entry->label_tweak, subtest->scan_seckey, m));
+        CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, cache_entry->label, &label));
         labels_cache.entries_used++;
     }
-    CHECK(rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(CTX,
+    CHECK(rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs(CTX,
         found_outputs, &n_found,
         tx_outputs, subtest->num_to_scan_outputs,
         subtest->scan_seckey,
@@ -840,24 +840,24 @@ void run_silentpayments_test_vector_receive(const struct bip352_test_vector *tes
         };
         for (i = 0; i < n_found; i++) {
             unsigned char full_seckey[32];
-            rustsecp256k1_v0_14_keypair keypair;
+            rustsecp256k1_v0_15_keypair keypair;
             unsigned char signature[64];
             memcpy(&full_seckey, subtest->spend_seckey, 32);
-            CHECK(rustsecp256k1_v0_14_ec_seckey_tweak_add(CTX, full_seckey, found_outputs[i]->tweak));
-            CHECK(rustsecp256k1_v0_14_keypair_create(CTX, &keypair, full_seckey));
-            CHECK(rustsecp256k1_v0_14_schnorrsig_sign32(CTX, signature, MSG32, &keypair, AUX32));
+            CHECK(rustsecp256k1_v0_15_ec_seckey_tweak_add(CTX, full_seckey, found_outputs[i]->tweak));
+            CHECK(rustsecp256k1_v0_15_keypair_create(CTX, &keypair, full_seckey));
+            CHECK(rustsecp256k1_v0_15_schnorrsig_sign32(CTX, signature, MSG32, &keypair, AUX32));
             memcpy(found_signatures[i], signature, 64);
         }
 #endif
 
         for (i = 0; i < n_found; i++) {
             int match = 0;
-            CHECK(rustsecp256k1_v0_14_xonly_pubkey_serialize(CTX, found_output, &found_outputs[i]->output));
+            CHECK(rustsecp256k1_v0_15_xonly_pubkey_serialize(CTX, found_output, &found_outputs[i]->output));
             for (j = 0; j < subtest->num_found_output_pubkeys; j++) {
-                if (rustsecp256k1_v0_14_memcmp_var(&found_output, subtest->found_output_pubkeys[j], 32) == 0) {
-                    CHECK(rustsecp256k1_v0_14_memcmp_var(found_outputs[i]->tweak, subtest->found_seckey_tweaks[j], 32) == 0);
+                if (rustsecp256k1_v0_15_memcmp_var(&found_output, subtest->found_output_pubkeys[j], 32) == 0) {
+                    CHECK(rustsecp256k1_v0_15_memcmp_var(found_outputs[i]->tweak, subtest->found_seckey_tweaks[j], 32) == 0);
 #ifdef ENABLE_MODULE_SCHNORRSIG
-                    CHECK(rustsecp256k1_v0_14_memcmp_var(found_signatures[i], subtest->found_signatures[j], 64) == 0);
+                    CHECK(rustsecp256k1_v0_15_memcmp_var(found_signatures[i], subtest->found_signatures[j], 64) == 0);
 #endif
                     match = 1;
                     break;
@@ -875,7 +875,7 @@ void run_silentpayments_test_vector_receive(const struct bip352_test_vector *tes
                  * of these have been applied for each individual output, so that's the best we can do) */
                 unsigned char found_label_ser[33];
                 const unsigned char *found_label_tweak;
-                CHECK(rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(CTX, found_label_ser, &found_outputs[i]->label));
+                CHECK(rustsecp256k1_v0_15_silentpayments_recipient_label_serialize(CTX, found_label_ser, &found_outputs[i]->label));
                 found_label_tweak = label_lookup(found_label_ser, &labels_cache);
                 CHECK(found_label_tweak != NULL);
             }
@@ -885,23 +885,23 @@ void run_silentpayments_test_vector_receive(const struct bip352_test_vector *tes
 }
 
 static void silentpayments_sha256_tag_test(void) {
-    rustsecp256k1_v0_14_sha256 sha;
+    rustsecp256k1_v0_15_sha256 sha;
     {
         /* "BIP0352/Inputs" */
         static const unsigned char tag[] = {'B','I','P','0','3','5','2','/','I','n','p','u','t','s'};
-        rustsecp256k1_v0_14_silentpayments_sha256_init_inputs(&sha);
+        rustsecp256k1_v0_15_silentpayments_sha256_init_inputs(&sha);
         test_sha256_tag_midstate(&CTX->hash_ctx, &sha, tag, sizeof(tag));
     }
     {
         /* "BIP0352/SharedSecret" */
         static const unsigned char tag[] = {'B','I','P','0','3','5','2','/','S','h','a','r','e','d', 'S','e','c','r','e','t'};
-        rustsecp256k1_v0_14_silentpayments_sha256_init_sharedsecret(&sha);
+        rustsecp256k1_v0_15_silentpayments_sha256_init_sharedsecret(&sha);
         test_sha256_tag_midstate(&CTX->hash_ctx, &sha, tag, sizeof(tag));
     }
     {
         /* "BIP0352/Label" */
         static const unsigned char tag[] = {'B','I','P','0','3','5','2','/','L','a','b','e','l'};
-        rustsecp256k1_v0_14_silentpayments_sha256_init_label(&sha);
+        rustsecp256k1_v0_15_silentpayments_sha256_init_label(&sha);
         test_sha256_tag_midstate(&CTX->hash_ctx, &sha, tag, sizeof(tag));
     }
 }

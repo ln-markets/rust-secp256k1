@@ -15,7 +15,7 @@ Provides low-level bindings to the C FFI exposed by [libsecp256k1](https://githu
 
 The default build process is to build using the vendored `libsecp256k1` sources in the `depend`
 directory. These sources are prefixed with a special rust-secp256k1-sys-specific prefix
-`rustsecp256k1_v0_14_`.
+`rustsecp256k1_v0_15_`.
 
 This prefix ensures that no symbol collision can happen:
 

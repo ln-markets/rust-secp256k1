@@ -7,8 +7,8 @@
 typedef struct {
   uint64_t lo;
   uint64_t hi;
-} rustsecp256k1_v0_14_uint128;
+} rustsecp256k1_v0_15_uint128;
 
-typedef rustsecp256k1_v0_14_uint128 rustsecp256k1_v0_14_int128;
+typedef rustsecp256k1_v0_15_uint128 rustsecp256k1_v0_15_int128;
 
 #endif

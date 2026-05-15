@@ -5,7 +5,7 @@ use super::*;
 extern "C" {
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_silentpayments_sender_create_outputs"
+        link_name = "rustsecp256k1_v0_15_silentpayments_sender_create_outputs"
     )]
     pub fn secp256k1_silentpayments_sender_create_outputs(
         ctx: *const Context,
@@ -41,7 +41,7 @@ impl Recipient {
 extern "C" {
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_silentpayments_recipient_label_parse"
+        link_name = "rustsecp256k1_v0_15_silentpayments_recipient_label_parse"
     )]
     pub fn secp256k1_silentpayments_recipient_label_parse(
         ctx: *const Context,
@@ -51,7 +51,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_silentpayments_recipient_label_serialize"
+        link_name = "rustsecp256k1_v0_15_silentpayments_recipient_label_serialize"
     )]
     pub fn secp256k1_silentpayments_recipient_label_serialize(
         ctx: *const Context,
@@ -61,7 +61,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_silentpayments_recipient_label_create"
+        link_name = "rustsecp256k1_v0_15_silentpayments_recipient_label_create"
     )]
     pub fn secp256k1_silentpayments_recipient_label_create(
         ctx: *const Context,
@@ -73,7 +73,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey"
+        link_name = "rustsecp256k1_v0_15_silentpayments_recipient_create_labeled_spend_pubkey"
     )]
     pub fn secp256k1_silentpayments_recipient_create_labeled_spend_pubkey(
         ctx: *const Context,
@@ -84,7 +84,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create"
+        link_name = "rustsecp256k1_v0_15_silentpayments_recipient_prevouts_summary_create"
     )]
     pub fn secp256k1_silentpayments_recipient_prevouts_summary_create(
         ctx: *const Context,
@@ -98,7 +98,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs"
+        link_name = "rustsecp256k1_v0_15_silentpayments_recipient_scan_outputs"
     )]
     pub fn secp256k1_silentpayments_recipient_scan_outputs(
         ctx: *const Context,
