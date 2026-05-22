@@ -3,8 +3,7 @@
 
   <p>
     <a href="https://crates.io/crates/secp256k1"><img alt="Crate Info" src="https://img.shields.io/crates/v/secp256k1.svg"/></a>
-    <a href="https://github.com/rust-bitcoin/rust-secp256k1/blob/master/LICENSE"><img alt="CC0 1.0 Universal Licensed" src="https://img.shields.io/badge/license-CC0--1.0-blue.svg"/></a>
-    <a href="https://github.com/rust-bitcoin/rust-secp256k1/actions?query=workflow%3AContinuous%20integration"><img alt="CI Status" src="https://github.com/rust-bitcoin/rust-secp256k1/workflows/Continuous%20integration/badge.svg"></a>
+    <a href="https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/src/branch/master/LICENSE"><img alt="CC0 1.0 Universal Licensed" src="https://img.shields.io/badge/license-CC0--1.0-blue.svg"/></a>
     <a href="https://docs.rs/secp256k1"><img alt="API Docs" src="https://img.shields.io/badge/docs.rs-secp256k1-green"/></a>
     <a href="https://releases.rs/docs/1.63.0/"><img alt="Rustc Version 1.63.0+" src="https://img.shields.io/badge/rustc-1.63.0.0%2B-lightgrey.svg"/></a>
   </p>
@@ -58,4 +57,3 @@ use a trivially-broken but fuzzer-accessible signature scheme, compile with
 Note that `cargo hfuzz` does **not** set this config flag automatically. In 0.27.0
 and earlier versions, we used the `--cfg=fuzzing` which honggfuzz does set, but we
 changed this because there was no way to override it.
-
