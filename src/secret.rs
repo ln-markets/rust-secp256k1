@@ -131,9 +131,8 @@ impl Keypair {
     /// ```
     /// # #[cfg(feature = "std")] {
     /// # use std::str::FromStr;
-    /// use secp256k1::{Keypair, Secp256k1, SecretKey};
+    /// use secp256k1::{Keypair, SecretKey};
     ///
-    /// let secp = Secp256k1::new();
     /// let key = SecretKey::from_str("0000000000000000000000000000000000000000000000000000000000000001").unwrap();
     /// let key = Keypair::from_secret_key(&key);
     /// // Here we explicitly display the secret value:
@@ -149,7 +148,9 @@ impl Keypair {
     /// # }
     /// ```
     #[inline]
-    pub fn display_secret(&self) -> DisplaySecret { DisplaySecret { secret: self.secret_bytes() } }
+    pub fn display_secret(&self) -> DisplaySecret {
+        DisplaySecret { secret: self.to_secret_bytes() }
+    }
 }
 
 impl SharedSecret {
@@ -185,5 +186,7 @@ impl SharedSecret {
     /// # }
     /// ```
     #[inline]
-    pub fn display_secret(&self) -> DisplaySecret { DisplaySecret { secret: self.secret_bytes() } }
+    pub fn display_secret(&self) -> DisplaySecret {
+        DisplaySecret { secret: self.to_secret_bytes() }
+    }
 }

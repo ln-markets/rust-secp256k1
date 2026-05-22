@@ -1196,7 +1196,7 @@ impl Session {
                         self.as_ptr(),
                     )
                 },
-                Some(&keypair.secret_bytes()),
+                Some(&keypair.to_secret_bytes()),
             );
 
             assert_eq!(res, 1);
