@@ -24,7 +24,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 cc = "1.0.28"
 
 [dev-dependencies]
-libc = "0.2"
+libc = "0.2.154"
 
 [features]
 default = ["std"]
