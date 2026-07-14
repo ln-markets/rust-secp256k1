@@ -344,6 +344,14 @@ fn sign_grind_with_check(
 /// a signature that is less than 71 - `bytes_to_grind` bytes. The number
 /// of signing operation performed by this function is exponential in the
 /// number of bytes grinded.
+///
+/// If a high value is passed for `bytes_to_grind`, the function can hang indefinitely due to
+/// ballooning computational complexity. As such, you should not pass an unbounded or
+/// attacker-controlled value for `bytes_to_grind`. If possible, you should use a const.
+///
+/// # Panics
+///
+/// If `bytes_to_grind` is greater than 71.
 pub fn sign_grind_r(msg: impl Into<Message>, sk: &SecretKey, bytes_to_grind: usize) -> Signature {
     assert!(bytes_to_grind <= 71);
     let len_check = |s: &ffi::Signature| der_length_check(s, 71 - bytes_to_grind);
