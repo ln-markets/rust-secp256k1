@@ -6,7 +6,7 @@ edition = "2021"
 
 # Nightly toolchain required for `-Z build-std` feature used in CI
 [package.metadata.rbmt.toolchains]
-nightly = "nightly-2024-08-04"
+nightly = "nightly-2026-08-04"
 
 [features]
 alloc = ["secp256k1/alloc", "wee_alloc"]
