@@ -515,6 +515,7 @@ fn test_random_32_bytes() -> [u8; 32] {
 
     let mut ret = [0; 32];
     for i in 0..8 {
+        #[allow(deprecated)]
         let prev = RNG
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |rng| {
                 Some(rng.wrapping_mul(PRIME_1).wrapping_add(PRIME_2))
