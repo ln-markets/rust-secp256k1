@@ -379,7 +379,6 @@ impl KeyAggCache {
     ///
     /// # Arguments
     ///
-    /// * `secp` - Secp256k1 context object initialized for verification
     /// * `pubkeys` - Input array of public keys to combine. The order is important; a
     ///   different order will result in a different combined public key.
     ///
@@ -474,7 +473,6 @@ impl KeyAggCache {
     ///
     /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for verification
     /// * `tweak`: tweak of type [`Scalar`] with which to tweak the aggregated key.
     ///
     /// # Errors
@@ -535,7 +533,6 @@ impl KeyAggCache {
     ///
     /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for verification
     /// * `tweak`: tweak of type [`SecretKey`] with which to tweak the aggregated key.
     ///
     /// # Errors
@@ -611,7 +608,6 @@ impl KeyAggCache {
     ///
     /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call to this
     ///   function must have a UNIQUE `session_secrand`.
     /// * `pub_key`: [`PublicKey`] of the signer creating the nonce.
@@ -1079,7 +1075,6 @@ impl Session {
     ///
     /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `key_agg_cache`: [`KeyAggCache`] to be used for this session.
     /// * `agg_nonce`: [`AggregatedNonce`], the aggregate nonce.
     /// * `msg`: message that will be signed later on.
@@ -1157,7 +1152,6 @@ impl Session {
     ///
     /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `sec_nonce`: [`SecretNonce`] to be used for this session that has never
     ///   been used before. For mis-use resistance, this API takes a mutable reference
     ///   to `sec_nonce` and sets it to zero even if the partial signing fails.
@@ -1211,7 +1205,6 @@ impl Session {
     ///
     /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
     ///   the creation of this session.
     /// * `partial_sig`: [`PartialSignature`] sent by the signer associated with
