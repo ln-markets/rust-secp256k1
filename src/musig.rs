@@ -101,7 +101,7 @@ impl SessionSecretRand {
     fn as_mut_ptr(&mut self) -> *mut u8 { self.0.as_mut_ptr() }
 }
 
-///  Cached data related to a key aggregation.
+/// Cached data related to a key aggregation.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KeyAggCache {
     data: ffi::MusigKeyAggCache,
@@ -375,7 +375,7 @@ impl KeyAggCache {
     ///
     /// # Returns
     ///
-    ///  A [`KeyAggCache`] the can be used [`KeyAggCache::nonce_gen`] and [`Session::new`].
+    /// A [`KeyAggCache`] the can be used [`KeyAggCache::nonce_gen`] and [`Session::new`].
     ///
     /// # Arguments
     ///
@@ -478,7 +478,7 @@ impl KeyAggCache {
     /// # Errors
     ///
     /// If resulting public key would be invalid (only when the tweak is the negation of the corresponding
-    /// secret key). For uniformly random 32-byte arrays(for example, in BIP 32 derivation) the chance of
+    /// secret key). For uniformly random 32-byte arrays (for example, in BIP 32 derivation) the chance of
     /// being invalid is negligible (around 1 in 2^128).
     ///
     /// # Examples
@@ -538,7 +538,7 @@ impl KeyAggCache {
     /// # Errors
     ///
     /// If resulting public key would be invalid (only when the tweak is the negation of the corresponding
-    /// secret key). For uniformly random 32-byte arrays(for example, in BIP341 taproot tweaks) the chance of
+    /// secret key). For uniformly random 32-byte arrays (for example, in BIP341 taproot tweaks) the chance of
     /// being invalid is negligible (around 1 in 2^128)
     ///
     /// # Examples
@@ -943,10 +943,10 @@ impl AggregatedNonce {
     /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     /// # }
     /// ```
+    ///
     /// # Panics
     ///
     /// Panics if an empty slice of nonces is provided.
-    ///
     pub fn new(nonces: &[&PublicNonce]) -> Self {
         if nonces.is_empty() {
             panic!("Cannot aggregate an empty slice of nonces");
