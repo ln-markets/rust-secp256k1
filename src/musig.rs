@@ -146,7 +146,7 @@ impl fmt::Display for InvalidTweakErr {
 /// MuSig2 nonces can be precomputed without knowing the aggregate public key, the message to sign.
 /// Refer to libsecp256k1 documentation for additional considerations.
 ///
-/// # Arguments:
+/// # Arguments
 ///
 /// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call to this
 ///   function must have a UNIQUE `session_secrand`.
@@ -159,7 +159,7 @@ impl fmt::Display for InvalidTweakErr {
 ///
 /// Remember that nonce reuse will immediately leak the secret key!
 ///
-/// Example:
+/// # Examples
 ///
 /// ```rust
 /// # #[cfg(feature = "std")]
@@ -335,7 +335,7 @@ impl PartialSignature {
 
     /// Deserialize a PartialSignature from bytes.
     ///
-    /// # Errors:
+    /// # Errors
     ///
     /// - MalformedArg: If the signature [`PartialSignature`] is out of curve order.
     pub fn from_byte_array(data: &[u8; PART_SIG_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
@@ -377,13 +377,13 @@ impl KeyAggCache {
     ///
     ///  A [`KeyAggCache`] the can be used [`KeyAggCache::nonce_gen`] and [`Session::new`].
     ///
-    /// # Args:
+    /// # Arguments
     ///
     /// * `secp` - Secp256k1 context object initialized for verification
     /// * `pubkeys` - Input array of public keys to combine. The order is important; a
     ///   different order will result in a different combined public key.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "std")]
@@ -472,18 +472,18 @@ impl KeyAggCache {
     /// This is useful for deriving child keys from an aggregate public key via BIP32.
     /// This function is required if you want to _sign_ for a tweaked aggregate key.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for verification
     /// * `tweak`: tweak of type [`Scalar`] with which to tweak the aggregated key.
     ///
-    /// # Errors:
+    /// # Errors
     ///
     /// If resulting public key would be invalid (only when the tweak is the negation of the corresponding
     /// secret key). For uniformly random 32-byte arrays(for example, in BIP 32 derivation) the chance of
     /// being invalid is negligible (around 1 in 2^128).
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
@@ -533,18 +533,18 @@ impl KeyAggCache {
     /// This is useful in creating taproot outputs.
     /// This function is required if you want to _sign_ for a tweaked aggregate key.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for verification
     /// * `tweak`: tweak of type [`SecretKey`] with which to tweak the aggregated key.
     ///
-    /// # Errors:
+    /// # Errors
     ///
     /// If resulting public key would be invalid (only when the tweak is the negation of the corresponding
     /// secret key). For uniformly random 32-byte arrays(for example, in BIP341 taproot tweaks) the chance of
     /// being invalid is negligible (around 1 in 2^128)
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
@@ -605,11 +605,11 @@ impl KeyAggCache {
     ///
     /// Remember that nonce reuse will immediately leak the secret key!
     ///
-    /// # Returns:
+    /// # Returns
     ///
     /// A pair of ([`SecretNonce`], [`PublicNonce`]) that can be later used signing and aggregation.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call to this
@@ -618,7 +618,7 @@ impl KeyAggCache {
     /// * `msg`: message that will be signed later on.
     /// * `extra_rand`: Additional randomness for mis-use resistance.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "std")]
@@ -692,7 +692,7 @@ impl SecretNonce {
 
     /// Function to return a copy of the internal array. See WARNING before using this function.
     ///
-    /// # Warning:
+    /// # Warning
     ///
     /// Storing and re-creating this structure may lead to nonce reuse, which will leak
     /// your secret key in two signing sessions, even if neither session is completed.
@@ -701,7 +701,7 @@ impl SecretNonce {
     /// See <https://blockstream.com/2019/02/18/musig-a-new-multisignature-standard/>
     /// for more details about these risks.
     ///
-    /// # Warning:
+    /// # Warning
     ///
     /// The underlying library, libsecp256k1, does not guarantee the byte format will be consistent
     /// across versions or platforms. Special care should be taken to ensure the returned bytes are
@@ -818,7 +818,7 @@ impl PublicNonce {
 
     /// Deserialize a PublicNonce from a portable byte representation.
     ///
-    /// # Errors:
+    /// # Errors
     ///
     /// - MalformedArg: If the [`PublicNonce`] is 132 bytes, but out of curve order.
     pub fn from_byte_array(data: &[u8; PUBNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
@@ -920,7 +920,7 @@ impl AggregatedNonce {
     /// receiving all nonces, combining the nonces with this function and then
     /// sending only the combined nonce back to the signers.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "std")]
@@ -1005,7 +1005,7 @@ impl AggregatedNonce {
 
     /// Deserialize a AggregatedNonce from byte slice.
     ///
-    /// # Errors:
+    /// # Errors
     ///
     /// - MalformedArg: If the byte slice is 66 bytes, but the [`AggregatedNonce`] is invalid.
     pub fn from_byte_array(data: &[u8; AGGNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
@@ -1073,18 +1073,18 @@ impl Session {
     /// Takes the public nonces of all signers and computes a session that is
     /// required for signing and verification of partial signatures.
     ///
-    /// # Returns:
+    /// # Returns
     ///
     /// A [`Session`] that can be later used for signing.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `key_agg_cache`: [`KeyAggCache`] to be used for this session.
     /// * `agg_nonce`: [`AggregatedNonce`], the aggregate nonce.
     /// * `msg`: message that will be signed later on.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "std")]
@@ -1151,11 +1151,11 @@ impl Session {
     ///
     /// Remember that nonce reuse will immediately leak the secret key!
     ///
-    /// # Returns:
+    /// # Returns
     ///
     /// A [`PartialSignature`] that can be later be aggregated into a [`schnorr::Signature`].
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `sec_nonce`: [`SecretNonce`] to be used for this session that has never
@@ -1205,11 +1205,11 @@ impl Session {
     /// problem will be caught. But this function allows determining the specific party
     /// who produced an invalid signature, so that signing can be restarted without them.
     ///
-    /// # Returns:
+    /// # Returns
     ///
     /// true if the partial signature successfully verifies, otherwise returns false.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
@@ -1221,7 +1221,7 @@ impl Session {
     /// * `pub_key`: The [`XOnlyPublicKey`] of the signer associated with the given
     ///   `partial_sig` and `pub_nonce`.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
@@ -1297,14 +1297,16 @@ impl Session {
 
     /// Aggregate partial signatures for this session into a single [`schnorr::Signature`].
     ///
-    /// # Returns:
+    /// # Returns
     ///
     /// A single [`schnorr::Signature`]. Note that this does *NOT* mean that the signature verifies with respect to the
     /// aggregate public key.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
     /// * `partial_sigs`: Array of [`PartialSignature`] to be aggregated.
+    ///
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "rand-std")] {
