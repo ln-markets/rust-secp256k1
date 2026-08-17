@@ -30,7 +30,7 @@ pub const PUBNONCE_SERIALIZED_SIZE: usize = 66;
 /// aggregated into the final signature.
 pub const PART_SIG_SERIALIZED_SIZE: usize = 32;
 
-/// Musig parsing errors
+/// Musig parsing errors.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, PartialOrd, Ord, Hash)]
 pub enum ParseError {
     /// Parse Argument is malformed. This might occur if the point is on the secp order,
@@ -56,7 +56,7 @@ pub struct SessionSecretRand([u8; 32]);
 impl_non_secure_erase!(SessionSecretRand, 0, [0u8; 32]);
 
 impl SessionSecretRand {
-    /// Creates a new [`SessionSecretRand`] with random bytes from the given rng
+    /// Creates a new [`SessionSecretRand`] with random bytes from the given rng.
     #[cfg(feature = "rand")]
     pub fn from_rng<R: rand::Rng + ?Sized>(rng: &mut R) -> Self {
         let session_secrand = crate::random_32_bytes(rng);
@@ -155,7 +155,7 @@ impl fmt::Display for InvalidTweakErr {
 /// * `pub_key`: [`PublicKey`] that we will use to create partial signature. The secnonce
 ///   output of this function cannot be used to sign for any other public key.
 /// * `msg`: Optional message that will be signed later on. Provide this for maximal misuse resistance.
-/// * `extra_rand`: Additional randomness for mis-use resistance. Provide this for maximal misuse resistance
+/// * `extra_rand`: Additional randomness for mis-use resistance. Provide this for maximal misuse resistance.
 ///
 /// Remember that nonce reuse will immediately leak the secret key!
 ///
@@ -337,7 +337,7 @@ impl PartialSignature {
     ///
     /// # Errors:
     ///
-    /// - MalformedArg: If the signature [`PartialSignature`] is out of curve order
+    /// - MalformedArg: If the signature [`PartialSignature`] is out of curve order.
     pub fn from_byte_array(data: &[u8; PART_SIG_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut partial_sig = MaybeUninit::<ffi::MusigPartialSignature>::uninit();
         unsafe {
@@ -354,10 +354,10 @@ impl PartialSignature {
         }
     }
 
-    /// Get a const pointer to the inner PartialSignature
+    /// Get a const pointer to the inner PartialSignature.
     pub fn as_ptr(&self) -> *const ffi::MusigPartialSignature { &self.0 }
 
-    /// Get a mut pointer to the inner PartialSignature
+    /// Get a mut pointer to the inner PartialSignature.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigPartialSignature { &mut self.0 }
 }
 
@@ -381,7 +381,7 @@ impl KeyAggCache {
     ///
     /// * `secp` - Secp256k1 context object initialized for verification
     /// * `pubkeys` - Input array of public keys to combine. The order is important; a
-    ///   different order will result in a different combined public key
+    ///   different order will result in a different combined public key.
     ///
     /// Example:
     ///
@@ -441,7 +441,7 @@ impl KeyAggCache {
         }
     }
 
-    /// Obtains the aggregate public key for this [`KeyAggCache`]
+    /// Obtains the aggregate public key for this [`KeyAggCache`].
     pub fn agg_pk(&self) -> XOnlyPublicKey { self.aggregated_xonly_public_key }
 
     /// Obtains the aggregate public key for this [`KeyAggCache`] as a full [`PublicKey`].
@@ -475,7 +475,7 @@ impl KeyAggCache {
     /// # Arguments:
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for verification
-    /// * `tweak`: tweak of type [`Scalar`] with which to tweak the aggregated key
+    /// * `tweak`: tweak of type [`Scalar`] with which to tweak the aggregated key.
     ///
     /// # Errors:
     ///
@@ -536,7 +536,7 @@ impl KeyAggCache {
     /// # Arguments:
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for verification
-    /// * `tweak`: tweak of type [`SecretKey`] with which to tweak the aggregated key
+    /// * `tweak`: tweak of type [`SecretKey`] with which to tweak the aggregated key.
     ///
     /// # Errors:
     ///
@@ -587,7 +587,7 @@ impl KeyAggCache {
         }
     }
 
-    /// Starts a signing session by generating a nonce
+    /// Starts a signing session by generating a nonce.
     ///
     /// This function outputs a secret nonce that will be required for signing and a
     /// corresponding public nonce that is intended to be sent to other signers.
@@ -607,7 +607,7 @@ impl KeyAggCache {
     ///
     /// # Returns:
     ///
-    /// A pair of ([`SecretNonce`], [`PublicNonce`]) that can be later used signing and aggregation
+    /// A pair of ([`SecretNonce`], [`PublicNonce`]) that can be later used signing and aggregation.
     ///
     /// # Arguments:
     ///
@@ -616,7 +616,7 @@ impl KeyAggCache {
     ///   function must have a UNIQUE `session_secrand`.
     /// * `pub_key`: [`PublicKey`] of the signer creating the nonce.
     /// * `msg`: message that will be signed later on.
-    /// * `extra_rand`: Additional randomness for mis-use resistance
+    /// * `extra_rand`: Additional randomness for mis-use resistance.
     ///
     /// Example:
     ///
@@ -653,10 +653,10 @@ impl KeyAggCache {
         new_nonce_pair(session_secrand, Some(self), None, pub_key, Some(msg), extra_rand)
     }
 
-    /// Get a const pointer to the inner KeyAggCache
+    /// Get a const pointer to the inner KeyAggCache.
     pub fn as_ptr(&self) -> *const ffi::MusigKeyAggCache { &self.data }
 
-    /// Get a mut pointer to the inner KeyAggCache
+    /// Get a mut pointer to the inner KeyAggCache.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigKeyAggCache { &mut self.data }
 }
 
@@ -684,10 +684,10 @@ impl CPtr for SecretNonce {
 }
 
 impl SecretNonce {
-    /// Get a const pointer to the inner KeyAggCache
+    /// Get a const pointer to the inner KeyAggCache.
     pub fn as_ptr(&self) -> *const ffi::MusigSecNonce { &self.0 }
 
-    /// Get a mut pointer to the inner KeyAggCache
+    /// Get a mut pointer to the inner KeyAggCache.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSecNonce { &mut self.0 }
 
     /// Function to return a copy of the internal array. See WARNING before using this function.
@@ -798,7 +798,7 @@ impl<'de> serde::Deserialize<'de> for PublicNonce {
 }
 
 impl PublicNonce {
-    /// Serialize a PublicNonce
+    /// Serialize a PublicNonce.
     pub fn serialize(&self) -> [u8; PUBNONCE_SERIALIZED_SIZE] {
         let mut data = [0; PUBNONCE_SERIALIZED_SIZE];
         unsafe {
@@ -816,11 +816,11 @@ impl PublicNonce {
         }
     }
 
-    /// Deserialize a PublicNonce from a portable byte representation
+    /// Deserialize a PublicNonce from a portable byte representation.
     ///
     /// # Errors:
     ///
-    /// - MalformedArg: If the [`PublicNonce`] is 132 bytes, but out of curve order
+    /// - MalformedArg: If the [`PublicNonce`] is 132 bytes, but out of curve order.
     pub fn from_byte_array(data: &[u8; PUBNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut pub_nonce = MaybeUninit::<ffi::MusigPubNonce>::uninit();
         unsafe {
@@ -837,10 +837,10 @@ impl PublicNonce {
         }
     }
 
-    /// Get a const pointer to the inner PublicNonce
+    /// Get a const pointer to the inner PublicNonce.
     pub fn as_ptr(&self) -> *const ffi::MusigPubNonce { &self.0 }
 
-    /// Get a mut pointer to the inner PublicNonce
+    /// Get a mut pointer to the inner PublicNonce.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigPubNonce { &mut self.0 }
 }
 
@@ -913,7 +913,7 @@ impl<'de> serde::Deserialize<'de> for AggregatedNonce {
 }
 
 impl AggregatedNonce {
-    /// Combine received public nonces into a single aggregated nonce
+    /// Combine received public nonces into a single aggregated nonce.
     ///
     /// This is useful to reduce the communication between signers, because instead
     /// of everyone sending nonces to everyone else, there can be one party
@@ -1003,11 +1003,11 @@ impl AggregatedNonce {
         }
     }
 
-    /// Deserialize a AggregatedNonce from byte slice
+    /// Deserialize a AggregatedNonce from byte slice.
     ///
     /// # Errors:
     ///
-    /// - MalformedArg: If the byte slice is 66 bytes, but the [`AggregatedNonce`] is invalid
+    /// - MalformedArg: If the byte slice is 66 bytes, but the [`AggregatedNonce`] is invalid.
     pub fn from_byte_array(data: &[u8; AGGNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut aggnonce = MaybeUninit::<ffi::MusigAggNonce>::uninit();
         unsafe {
@@ -1024,10 +1024,10 @@ impl AggregatedNonce {
         }
     }
 
-    /// Get a const pointer to the inner AggregatedNonce
+    /// Get a const pointer to the inner AggregatedNonce.
     pub fn as_ptr(&self) -> *const ffi::MusigAggNonce { &self.0 }
 
-    /// Get a mut pointer to the inner AggregatedNonce
+    /// Get a mut pointer to the inner AggregatedNonce.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigAggNonce { &mut self.0 }
 }
 
@@ -1080,8 +1080,8 @@ impl Session {
     /// # Arguments:
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for signing
-    /// * `key_agg_cache`: [`KeyAggCache`] to be used for this session
-    /// * `agg_nonce`: [`AggregatedNonce`], the aggregate nonce
+    /// * `key_agg_cache`: [`KeyAggCache`] to be used for this session.
+    /// * `agg_nonce`: [`AggregatedNonce`], the aggregate nonce.
     /// * `msg`: message that will be signed later on.
     ///
     /// Example:
@@ -1153,7 +1153,7 @@ impl Session {
     ///
     /// # Returns:
     ///
-    /// A [`PartialSignature`] that can be later be aggregated into a [`schnorr::Signature`]
+    /// A [`PartialSignature`] that can be later be aggregated into a [`schnorr::Signature`].
     ///
     /// # Arguments:
     ///
@@ -1161,13 +1161,13 @@ impl Session {
     /// * `sec_nonce`: [`SecretNonce`] to be used for this session that has never
     ///   been used before. For mis-use resistance, this API takes a mutable reference
     ///   to `sec_nonce` and sets it to zero even if the partial signing fails.
-    /// * `key_pair`: The [`Keypair`] to sign the message
+    /// * `key_pair`: The [`Keypair`] to sign the message.
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
-    ///   the creation of this session
+    ///   the creation of this session.
     ///
     /// # Errors:
     ///
-    /// - If the provided [`SecretNonce`] has already been used for signing
+    /// - If the provided [`SecretNonce`] has already been used for signing.
     ///
     pub fn partial_sign(
         &self,
@@ -1197,7 +1197,7 @@ impl Session {
         }
     }
 
-    /// Checks that an individual partial signature verifies
+    /// Checks that an individual partial signature verifies.
     ///
     /// This function is essential when using protocols with adaptor signatures.
     /// However, it is not essential for regular MuSig's, in the sense that if any
@@ -1207,19 +1207,19 @@ impl Session {
     ///
     /// # Returns:
     ///
-    /// true if the partial signature successfully verifies, otherwise returns false
+    /// true if the partial signature successfully verifies, otherwise returns false.
     ///
     /// # Arguments:
     ///
     /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
-    ///   the creation of this session
+    ///   the creation of this session.
     /// * `partial_sig`: [`PartialSignature`] sent by the signer associated with
-    ///   the given `pub_nonce` and `pubkey`
+    ///   the given `pub_nonce` and `pubkey`.
     /// * `pub_nonce`: The [`PublicNonce`] of the signer associated with the `partial_sig`
-    ///   and `pub_key`
+    ///   and `pub_key`.
     /// * `pub_key`: The [`XOnlyPublicKey`] of the signer associated with the given
-    ///   `partial_sig` and `pub_nonce`
+    ///   `partial_sig` and `pub_nonce`.
     ///
     /// Example:
     ///
@@ -1295,7 +1295,7 @@ impl Session {
         }
     }
 
-    /// Aggregate partial signatures for this session into a single [`schnorr::Signature`]
+    /// Aggregate partial signatures for this session into a single [`schnorr::Signature`].
     ///
     /// # Returns:
     ///
@@ -1304,7 +1304,7 @@ impl Session {
     ///
     /// # Arguments:
     ///
-    /// * `partial_sigs`: Array of [`PartialSignature`] to be aggregated
+    /// * `partial_sigs`: Array of [`PartialSignature`] to be aggregated.
     ///
     /// ```rust
     /// # #[cfg(feature = "rand-std")] {
@@ -1393,10 +1393,10 @@ impl Session {
         }
     }
 
-    /// Get a const pointer to the inner Session
+    /// Get a const pointer to the inner Session.
     pub fn as_ptr(&self) -> *const ffi::MusigSession { &self.0 }
 
-    /// Get a mut pointer to the inner Session
+    /// Get a mut pointer to the inner Session.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSession { &mut self.0 }
 }
 
