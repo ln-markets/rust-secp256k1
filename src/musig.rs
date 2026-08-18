@@ -315,7 +315,7 @@ impl<'de> serde::Deserialize<'de> for PartialSignature {
 }
 
 impl PartialSignature {
-    /// Serialize a PartialSignature as a byte array.
+    /// Serializes a PartialSignature as a byte array.
     pub fn serialize(&self) -> [u8; PART_SIG_SERIALIZED_SIZE] {
         let mut data = MaybeUninit::<[u8; PART_SIG_SERIALIZED_SIZE]>::uninit();
         unsafe {
@@ -333,7 +333,7 @@ impl PartialSignature {
         }
     }
 
-    /// Deserialize a PartialSignature from bytes.
+    /// Deserializes a PartialSignature from bytes.
     ///
     /// # Errors
     ///
@@ -354,10 +354,10 @@ impl PartialSignature {
         }
     }
 
-    /// Get a const pointer to the inner PartialSignature.
+    /// Gets a const pointer to the inner PartialSignature.
     pub fn as_ptr(&self) -> *const ffi::MusigPartialSignature { &self.0 }
 
-    /// Get a mut pointer to the inner PartialSignature.
+    /// Gets a mut pointer to the inner PartialSignature.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigPartialSignature { &mut self.0 }
 }
 
@@ -649,10 +649,10 @@ impl KeyAggCache {
         new_nonce_pair(session_secrand, Some(self), None, pub_key, Some(msg), extra_rand)
     }
 
-    /// Get a const pointer to the inner KeyAggCache.
+    /// Gets a const pointer to the inner KeyAggCache.
     pub fn as_ptr(&self) -> *const ffi::MusigKeyAggCache { &self.data }
 
-    /// Get a mut pointer to the inner KeyAggCache.
+    /// Gets a mut pointer to the inner KeyAggCache.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigKeyAggCache { &mut self.data }
 }
 
@@ -680,13 +680,13 @@ impl CPtr for SecretNonce {
 }
 
 impl SecretNonce {
-    /// Get a const pointer to the inner KeyAggCache.
+    /// Gets a const pointer to the inner KeyAggCache.
     pub fn as_ptr(&self) -> *const ffi::MusigSecNonce { &self.0 }
 
-    /// Get a mut pointer to the inner KeyAggCache.
+    /// Gets a mut pointer to the inner KeyAggCache.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSecNonce { &mut self.0 }
 
-    /// Function to return a copy of the internal array. See WARNING before using this function.
+    /// Returns a copy of the internal array. See WARNING before using this function.
     ///
     /// # Warning
     ///
@@ -707,7 +707,7 @@ impl SecretNonce {
         self.0.dangerous_into_bytes()
     }
 
-    /// Function to create a new [`SecretNonce`] from a 32 byte array.
+    /// Creates a new [`SecretNonce`] from a 32 byte array.
     ///
     /// Refer to the warnings on [`SecretNonce::dangerous_into_bytes`] for more details.
     pub fn dangerous_from_bytes(array: [u8; secp256k1_sys::MUSIG_SECNONCE_SIZE]) -> Self {
@@ -794,7 +794,7 @@ impl<'de> serde::Deserialize<'de> for PublicNonce {
 }
 
 impl PublicNonce {
-    /// Serialize a PublicNonce.
+    /// Serializes a PublicNonce.
     pub fn serialize(&self) -> [u8; PUBNONCE_SERIALIZED_SIZE] {
         let mut data = [0; PUBNONCE_SERIALIZED_SIZE];
         unsafe {
@@ -812,7 +812,7 @@ impl PublicNonce {
         }
     }
 
-    /// Deserialize a PublicNonce from a portable byte representation.
+    /// Deserializes a PublicNonce from a portable byte representation.
     ///
     /// # Errors
     ///
@@ -833,10 +833,10 @@ impl PublicNonce {
         }
     }
 
-    /// Get a const pointer to the inner PublicNonce.
+    /// Gets a const pointer to the inner PublicNonce.
     pub fn as_ptr(&self) -> *const ffi::MusigPubNonce { &self.0 }
 
-    /// Get a mut pointer to the inner PublicNonce.
+    /// Gets a mut pointer to the inner PublicNonce.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigPubNonce { &mut self.0 }
 }
 
@@ -909,7 +909,7 @@ impl<'de> serde::Deserialize<'de> for AggregatedNonce {
 }
 
 impl AggregatedNonce {
-    /// Combine received public nonces into a single aggregated nonce.
+    /// Combines received public nonces into a single aggregated nonce.
     ///
     /// This is useful to reduce the communication between signers, because instead
     /// of everyone sending nonces to everyone else, there can be one party
@@ -981,7 +981,7 @@ impl AggregatedNonce {
         }
     }
 
-    /// Serialize a AggregatedNonce into a 66 bytes array.
+    /// Serializes an AggregatedNonce into a 66 byte array.
     pub fn serialize(&self) -> [u8; AGGNONCE_SERIALIZED_SIZE] {
         let mut data = [0; AGGNONCE_SERIALIZED_SIZE];
         unsafe {
@@ -999,7 +999,7 @@ impl AggregatedNonce {
         }
     }
 
-    /// Deserialize a AggregatedNonce from byte slice.
+    /// Deserializes an AggregatedNonce from a byte array.
     ///
     /// # Errors
     ///
@@ -1020,10 +1020,10 @@ impl AggregatedNonce {
         }
     }
 
-    /// Get a const pointer to the inner AggregatedNonce.
+    /// Gets a const pointer to the inner AggregatedNonce.
     pub fn as_ptr(&self) -> *const ffi::MusigAggNonce { &self.0 }
 
-    /// Get a mut pointer to the inner AggregatedNonce.
+    /// Gets a mut pointer to the inner AggregatedNonce.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigAggNonce { &mut self.0 }
 }
 
@@ -1045,7 +1045,7 @@ impl AggregatedSignature {
     /// and fall back to detection of violators if it fails.
     pub fn assume_valid(self) -> schnorr::Signature { schnorr::Signature::from_byte_array(self.0) }
 
-    /// Verify the aggregated signature against the aggregate public key and message
+    /// Verifies the aggregated signature against the aggregate public key and message
     /// before returning the signature.
     pub fn verify(
         self,
@@ -1288,7 +1288,7 @@ impl Session {
         }
     }
 
-    /// Aggregate partial signatures for this session into a single [`schnorr::Signature`].
+    /// Aggregates partial signatures for this session into a single [`schnorr::Signature`].
     ///
     /// # Returns
     ///
@@ -1389,10 +1389,10 @@ impl Session {
         }
     }
 
-    /// Get a const pointer to the inner Session.
+    /// Gets a const pointer to the inner Session.
     pub fn as_ptr(&self) -> *const ffi::MusigSession { &self.0 }
 
-    /// Get a mut pointer to the inner Session.
+    /// Gets a mut pointer to the inner Session.
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSession { &mut self.0 }
 }
 
