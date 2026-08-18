@@ -818,7 +818,7 @@ impl PublicNonce {
     ///
     /// # Errors
     ///
-    /// - [`ParseError::MalformedArg`]: If the [`PublicNonce`] is 132 bytes, but out of curve order.
+    /// - [`ParseError::MalformedArg`]: If the [`PublicNonce`] is 66 bytes, but out of curve order.
     pub fn from_byte_array(data: &[u8; PUBNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut pub_nonce = MaybeUninit::<ffi::MusigPubNonce>::uninit();
         unsafe {
