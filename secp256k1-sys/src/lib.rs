@@ -136,8 +136,8 @@ impl SchnorrSigExtraParams {
 /// It should be assumed to be expensive to create and therefore should be
 /// reused when possible.
 ///
-/// If you create one of these with `secp256k1_context_create` you must
-/// destroy it with `secp256k1_context_destroy`. (Failure to destroy it is
+/// If you create one of these with [`secp256k1_context_create`] you must
+/// destroy it with [`secp256k1_context_destroy`]. (Failure to destroy it is
 /// a memory leak; destroying it using any other allocator is undefined
 /// behavior.)
 #[derive(Clone, Debug)]
@@ -1198,10 +1198,10 @@ extern "C" {
     ) -> c_int;
 }
 
-/// A reimplementation of the C function `secp256k1_context_create` in rust.
+/// A reimplementation of the C function [`secp256k1_context_create`] in rust.
 ///
 /// This function allocates memory, the pointer should be deallocated using
-/// `secp256k1_context_destroy`. Failure to do so will result in a memory leak.
+/// [`secp256k1_context_destroy`]. Failure to do so will result in a memory leak.
 ///
 /// Input `flags` control which parts of the context to initialize.
 ///
@@ -1218,7 +1218,7 @@ pub unsafe fn secp256k1_context_create(flags: c_uint) -> NonNull<Context> {
     rustsecp256k1_v0_13_context_create(flags)
 }
 
-/// A reimplementation of the C function `secp256k1_context_create` in rust.
+/// A reimplementation of the C function [`secp256k1_context_create`] in rust.
 ///
 /// See [`secp256k1_context_create`] for documentation and safety constraints.
 #[no_mangle]
@@ -1247,9 +1247,9 @@ pub unsafe extern "C" fn rustsecp256k1_v0_13_context_create(flags: c_uint) -> No
     secp256k1_context_preallocated_create(ptr, flags)
 }
 
-/// A reimplementation of the C function `secp256k1_context_destroy` in rust.
+/// A reimplementation of the C function [`secp256k1_context_destroy`] in rust.
 ///
-/// This function destroys and deallcates the context created by `secp256k1_context_create`.
+/// This function destroys and deallcates the context created by [`secp256k1_context_create`].
 ///
 /// The pointer shouldn't be used after passing to this function, consider it as passing it to `free()`.
 ///
@@ -1679,7 +1679,7 @@ mod fuzz_dummy {
         }
     }
 
-    /// Serialize PublicKey back to 33/65 byte pubkey
+    /// Serialize [`PublicKey`] back to 33/65 byte pubkey
     pub unsafe fn secp256k1_ec_pubkey_serialize(
         cx: *const Context,
         output: *mut c_uchar,
@@ -1735,7 +1735,7 @@ mod fuzz_dummy {
         1
     }
 
-    /// The PublicKey equivalent of secp256k1_ec_privkey_tweak_add
+    /// The [`PublicKey`] equivalent of secp256k1_ec_privkey_tweak_add
     pub unsafe fn secp256k1_ec_pubkey_tweak_add(
         cx: *const Context,
         pk: *mut PublicKey,
@@ -1751,7 +1751,7 @@ mod fuzz_dummy {
         1
     }
 
-    /// The PublicKey equivalent of secp256k1_ec_privkey_tweak_mul
+    /// The [`PublicKey`] equivalent of secp256k1_ec_privkey_tweak_mul
     pub unsafe fn secp256k1_ec_pubkey_tweak_mul(
         cx: *const Context,
         pk: *mut PublicKey,
