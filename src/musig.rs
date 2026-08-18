@@ -1158,10 +1158,10 @@ impl Session {
     ///
     /// # Arguments
     ///
-    /// * `sec_nonce`: [`SecretNonce`] to be used for this session that has never
+    /// * `secnonce`: [`SecretNonce`] to be used for this session that has never
     ///   been used before. For mis-use resistance, this API takes a mutable reference
-    ///   to `sec_nonce` and sets it to zero even if the partial signing fails.
-    /// * `key_pair`: The [`Keypair`] to sign the message with.
+    ///   to `secnonce` and sets it to zero even if the partial signing fails.
+    /// * `keypair`: The [`Keypair`] to sign the message with.
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
     ///   the creation of this session.
     ///
@@ -1207,14 +1207,14 @@ impl Session {
     ///
     /// # Returns
     ///
-    /// true if the partial signature successfully verifies, otherwise returns false.
+    /// `true` if the partial signature successfully verifies, otherwise returns `false`.
     ///
     /// # Arguments
     ///
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
     ///   the creation of this session.
     /// * `partial_sig`: [`PartialSignature`] sent by the signer associated with
-    ///   the given `pub_nonce` and `pubkey`.
+    ///   the given `pub_nonce` and `pub_key`.
     /// * `pub_nonce`: The [`PublicNonce`] of the signer associated with the `partial_sig`
     ///   and `pub_key`.
     /// * `pub_key`: The [`PublicKey`] of the signer associated with the given
