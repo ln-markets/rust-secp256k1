@@ -15,7 +15,7 @@ Provides low-level bindings to the C FFI exposed by [libsecp256k1](https://githu
 
 The default build process is to build using the vendored `libsecp256k1` sources in the `depend`
 directory. These sources are prefixed with a special rust-secp256k1-sys-specific prefix
-`rustsecp256k1_v1_2_3_`.
+`rustsecp256k1_v0_13_`.
 
 This prefix ensures that no symbol collision can happen:
 
@@ -25,8 +25,36 @@ This prefix ensures that no symbol collision can happen:
 
 To update the vendored sources, use the `vendor-libsecp.sh` script: `./vendor-libsecp.sh <rev>`
 
-- Where `<rev>` is the git revision of `libsecp256k1` to checkout. If you do not specify a revision,
-  the script will simply clone the repo and use whatever revision the default branch is pointing to.
+- Where `<rev>` is the git revision of `libsecp256k1` to checkout. You can even
+  checkout PR branches by using `<rev>` as `refs/pull/<PR-number>/head`. If you do
+  not specify a revision, the script will simply clone the repo and use whatever
+  revision the default branch is pointing to.
+
+Remember to update the `*.patch` files and ensure they apply cleanly. These
+files remove components that won't compile on WASM as they require stdlib
+methods. To do this:
+
+1. Checkout the content of each of the `<file>.<extension>.patch` files.
+2. On a clean version of libsecp256k1 checkout the `<rev>` you want to update.
+```bash
+git fetch <remote> <rev>
+git checkout FETCH_HEAD
+```
+3. For each `<file>.<extension>.patch` file, duplicate the content of `<file>.<extension>` on `<file>.<extension>.modified`:
+```bash
+cp <file>.<extension> <file>.<extension>.modified
+```
+4. On `<file>.<extension>.modified`, remove each of the functions listed on the respective `<file>.<extension>.patch` files.
+5. Generate a new `*.patch` file for each of them with:
+```bash
+diff "<file>.<extension>" "<file>.<extension>.modified" > "<file>.<extension>.patch"
+```
+6. Check the patches apply cleanly with:
+```bash
+patch --dry-run "<file>.<extension>" < "<file>.<extension>.patch"
+```
+7. Replace the old `*.patch` files with the new generated ones in their expected paths.
+8. Now execute: `./vendor-libsecp.sh <rev>`, on this repository.
 
 ## Linking to external symbols
 
