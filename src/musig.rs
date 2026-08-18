@@ -1165,10 +1165,9 @@ impl Session {
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
     ///   the creation of this session.
     ///
-    /// # Errors:
+    /// # Panics
     ///
-    /// - If the provided [`SecretNonce`] has already been used for signing.
-    ///
+    /// If the provided [`SecretNonce`] has already been used for signing.
     pub fn partial_sign(
         &self,
         mut secnonce: SecretNonce,
