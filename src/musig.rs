@@ -150,6 +150,8 @@ impl fmt::Display for InvalidTweakErr {
 ///
 /// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call to this
 ///   function must have a UNIQUE `session_secrand`.
+/// * `key_agg_cache`: Optional [`KeyAggCache`] used to create the public key. Provide this for maximal
+///   mis-use resistance.
 /// * `sec_key`: Optional [`SecretKey`] that we will use to sign to create a partial signature. Provide this
 ///   for maximal mis-use resistance.
 /// * `pub_key`: [`PublicKey`] that we will use to create a partial signature. The [`SecretNonce`]
