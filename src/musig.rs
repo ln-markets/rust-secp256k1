@@ -1049,6 +1049,10 @@ impl AggregatedSignature {
 
     /// Verifies the aggregated signature against the aggregate public key and message
     /// before returning the signature.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::IncorrectSignature`] if the signature does not verify.
     pub fn verify(
         self,
         aggregate_key: &XOnlyPublicKey,
