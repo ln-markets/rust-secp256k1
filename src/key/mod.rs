@@ -337,7 +337,7 @@ impl PublicKey {
     /// Errors under any of the following conditions:
     /// - The result would be the point at infinity, i.e. adding a point to its own negation.
     /// - The provided slice is empty.
-    /// - The number of elements in the provided slice is greater than `i32::MAX`.
+    /// - The number of elements in the provided slice is greater than [`i32::MAX`].
     ///
     /// # Examples
     ///
@@ -933,8 +933,8 @@ impl XOnlyPublicKey {
     /// # Returns
     ///
     /// The newly tweaked key plus an opaque type representing the parity of the tweaked key, this
-    /// should be provided to `tweak_add_check` which can be used to verify a tweak more efficiently
-    /// than regenerating it and checking equality.
+    /// should be provided to [`Self::tweak_add_check`] which can be used to verify a tweak more
+    /// efficiently than regenerating it and checking equality.
     ///
     /// # Errors
     ///
@@ -1104,14 +1104,14 @@ impl Parity {
     }
 }
 
-/// `Even` for `0`, `Odd` for `1`, error for anything else
+/// [`Parity::Even`] for `0`, [`Parity::Odd`] for `1`, error for anything else
 impl TryFrom<i32> for Parity {
     type Error = InvalidParityValue;
 
     fn try_from(parity: i32) -> Result<Self, Self::Error> { Self::from_i32(parity) }
 }
 
-/// `Even` for `0`, `Odd` for `1`, error for anything else
+/// [`Parity::Even`] for `0`, [`Parity::Odd`] for `1`, error for anything else
 impl TryFrom<u8> for Parity {
     type Error = InvalidParityValue;
 
@@ -1142,7 +1142,7 @@ impl BitXor for Parity {
     }
 }
 
-/// Error returned when conversion from an integer to `Parity` fails.
+/// Error returned when conversion from an integer to [`Parity`] fails.
 //
 // Note that we don't allow inspecting the value because we may change the type.
 // Yes, this comment is intentionally NOT doc comment.

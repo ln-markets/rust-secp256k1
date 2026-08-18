@@ -103,10 +103,10 @@ impl AsRef<[u8]> for SharedSecret {
 /// Creates a shared point from public key and secret key.
 ///
 /// **Important: use of a strong cryptographic hash function may be critical to security! Do NOT use
-/// unless you understand cryptographical implications.** If not, use SharedSecret instead.
+/// unless you understand cryptographical implications.** If not, use [`SharedSecret`] instead.
 ///
-/// Can be used like `SharedSecret` but caller is responsible for then hashing the returned buffer.
-/// This allows for the use of a custom hash function since `SharedSecret` uses SHA256.
+/// Can be used like [`SharedSecret`] but caller is responsible for then hashing the returned
+/// buffer. This allows for the use of a custom hash function since [`SharedSecret`] uses SHA256.
 ///
 /// # Returns
 ///
