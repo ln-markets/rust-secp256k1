@@ -67,7 +67,7 @@ impl SessionSecretRand {
     ///
     /// Special care must be taken that the bytes are unique for each call to
     /// [`KeyAggCache::nonce_gen`] or [`new_nonce_pair`]. The simplest
-    /// recommendation is to use a cryptographicaly random 32-byte value.
+    /// recommendation is to use a cryptographically random 32-byte value.
     ///
     /// If the `rand` feature is enabled, [`SessionSecretRand::from_rng`] can be used to generate a
     /// random session ID.
@@ -133,26 +133,26 @@ impl fmt::Display for InvalidTweakErr {
 ///
 /// Use [`KeyAggCache::nonce_gen`] whenever
 /// possible. This API provides full flexibility in providing custom nonce generation,
-/// but should be use with care.
+/// but should be used with care.
 ///
 /// This function outputs a [`SecretNonce`] that will be required for signing and a
 /// corresponding [`PublicNonce`] that is intended to be sent to other signers.
 ///
 /// MuSig differs from regular Schnorr signing in that implementers _must_ take
 /// special care to not reuse a nonce. If you cannot provide a `sec_key`, `session_secrand`
-/// UNIFORMLY RANDOM AND KEPT SECRET (even from other signers). Refer to libsecp256k1
+/// must be UNIFORMLY RANDOM AND KEPT SECRET (even from other signers). Refer to libsecp256k1
 /// documentation for additional considerations.
 ///
-/// MuSig2 nonces can be precomputed without knowing the aggregate public key, the message to sign.
-/// Refer to libsecp256k1 documentation for additional considerations.
+/// MuSig2 nonces can be precomputed without knowing the aggregate public key, or the message to sign.
+/// Refer to the libsecp256k1 documentation for additional considerations.
 ///
 /// # Arguments
 ///
 /// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call to this
 ///   function must have a UNIQUE `session_secrand`.
-/// * `sec_key`: Optional [`SecretKey`] that we will use to sign to a create partial signature. Provide this
+/// * `sec_key`: Optional [`SecretKey`] that we will use to sign to create a partial signature. Provide this
 ///   for maximal mis-use resistance.
-/// * `pub_key`: [`PublicKey`] that we will use to create partial signature. The [`SecretNonce`]
+/// * `pub_key`: [`PublicKey`] that we will use to create a partial signature. The [`SecretNonce`]
 ///   output of this function cannot be used to sign for any other public key.
 /// * `msg`: Optional message that will be signed later on. Provide this for maximal misuse resistance.
 /// * `extra_rand`: Additional randomness for mis-use resistance. Provide this for maximal misuse resistance.
@@ -375,7 +375,7 @@ impl KeyAggCache {
     ///
     /// # Returns
     ///
-    /// A [`KeyAggCache`] the can be used [`KeyAggCache::nonce_gen`] and [`Session::new`].
+    /// A [`KeyAggCache`] that can be used with [`KeyAggCache::nonce_gen`] and [`Session::new`].
     ///
     /// # Arguments
     ///
@@ -533,7 +533,7 @@ impl KeyAggCache {
     ///
     /// # Arguments
     ///
-    /// * `tweak`: tweak of type [`SecretKey`] with which to tweak the aggregated key.
+    /// * `tweak`: tweak of type [`Scalar`] with which to tweak the aggregated key.
     ///
     /// # Errors
     ///
@@ -591,10 +591,10 @@ impl KeyAggCache {
     ///
     /// MuSig differs from regular Schnorr signing in that implementers _must_ take
     /// special care to not reuse a nonce. If you cannot provide a `sec_key`, `session_secrand`
-    /// UNIFORMLY RANDOM AND KEPT SECRET (even from other signers).
-    /// Refer to libsecp256k1 documentation for additional considerations.
+    /// must be UNIFORMLY RANDOM AND KEPT SECRET (even from other signers).
+    /// Refer to the libsecp256k1 documentation for additional considerations.
     ///
-    /// MuSig2 nonces can be precomputed without knowing the aggregate public key, the message to sign.
+    /// MuSig2 nonces can be precomputed without knowing the aggregate public key, or the message to sign.
     /// See [`new_nonce_pair`], which allows generating a [`SecretNonce`] and [`PublicNonce`]
     /// with only the `session_secrand` field.
     ///
@@ -604,7 +604,7 @@ impl KeyAggCache {
     ///
     /// # Returns
     ///
-    /// A pair of ([`SecretNonce`], [`PublicNonce`]) that can be later used signing and aggregation.
+    /// A pair of ([`SecretNonce`], [`PublicNonce`]) that can be later used for signing and aggregation.
     ///
     /// # Arguments
     ///
@@ -686,7 +686,7 @@ impl SecretNonce {
     /// Gets a mut pointer to the inner [`SecretNonce`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSecNonce { &mut self.0 }
 
-    /// Returns a copy of the internal array. See WARNING before using this function.
+    /// Returns a copy of the internal array. See warnings below before using this function.
     ///
     /// # Warning
     ///
@@ -1148,14 +1148,14 @@ impl Session {
     ///
     /// # Returns
     ///
-    /// A [`PartialSignature`] that can be later be aggregated into a [`schnorr::Signature`].
+    /// A [`PartialSignature`] that can later be aggregated into a [`schnorr::Signature`]
     ///
     /// # Arguments
     ///
     /// * `sec_nonce`: [`SecretNonce`] to be used for this session that has never
     ///   been used before. For mis-use resistance, this API takes a mutable reference
     ///   to `sec_nonce` and sets it to zero even if the partial signing fails.
-    /// * `key_pair`: The [`Keypair`] to sign the message.
+    /// * `key_pair`: The [`Keypair`] to sign the message with.
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
     ///   the creation of this session.
     ///
@@ -1195,7 +1195,7 @@ impl Session {
     ///
     /// This function is essential when using protocols with adaptor signatures.
     /// However, it is not essential for regular MuSig's, in the sense that if any
-    /// partial signatures does not verify, the full signature will also not verify, so the
+    /// partial signature does not verify, the full signature will also not verify, so the
     /// problem will be caught. But this function allows determining the specific party
     /// who produced an invalid signature, so that signing can be restarted without them.
     ///
@@ -1211,7 +1211,7 @@ impl Session {
     ///   the given `pub_nonce` and `pubkey`.
     /// * `pub_nonce`: The [`PublicNonce`] of the signer associated with the `partial_sig`
     ///   and `pub_key`.
-    /// * `pub_key`: The [`XOnlyPublicKey`] of the signer associated with the given
+    /// * `pub_key`: The [`PublicKey`] of the signer associated with the given
     ///   `partial_sig` and `pub_nonce`.
     ///
     /// # Examples
@@ -1288,11 +1288,11 @@ impl Session {
         }
     }
 
-    /// Aggregates partial signatures for this session into a single [`schnorr::Signature`].
+    /// Aggregates partial signatures for this session into a single [`AggregatedSignature`].
     ///
     /// # Returns
     ///
-    /// A single [`schnorr::Signature`]. Note that this does *NOT* mean that the signature verifies with respect to the
+    /// A single [`AggregatedSignature`]. Note that this does *NOT* mean that the signature verifies with respect to the
     /// aggregate public key.
     ///
     /// # Arguments
