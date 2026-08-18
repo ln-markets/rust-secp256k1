@@ -17,15 +17,15 @@ use crate::{
     from_hex, schnorr, Error, Keypair, PublicKey, Scalar, Secp256k1, SecretKey, XOnlyPublicKey,
 };
 
-/// Serialized size (in bytes) of the aggregated nonce.
+/// Serialized size (in bytes) of an [`AggregatedNonce`].
 /// The serialized form is used for transmitting or storing the aggregated nonce.
 pub const AGGNONCE_SERIALIZED_SIZE: usize = 66;
 
-/// Serialized size (in bytes) of an individual public nonce.
+/// Serialized size (in bytes) of an individual [`PublicNonce`].
 /// The serialized form is used for transmission between signers.
 pub const PUBNONCE_SERIALIZED_SIZE: usize = 66;
 
-/// Serialized size (in bytes) of a partial signature.
+/// Serialized size (in bytes) of a [`PartialSignature`].
 /// The serialized form is used for transmitting partial signatures to be
 /// aggregated into the final signature.
 pub const PART_SIG_SERIALIZED_SIZE: usize = 32;
@@ -135,8 +135,8 @@ impl fmt::Display for InvalidTweakErr {
 /// possible. This API provides full flexibility in providing custom nonce generation,
 /// but should be use with care.
 ///
-/// This function outputs a secret nonce that will be required for signing and a
-/// corresponding public nonce that is intended to be sent to other signers.
+/// This function outputs a [`SecretNonce`] that will be required for signing and a
+/// corresponding [`PublicNonce`] that is intended to be sent to other signers.
 ///
 /// MuSig differs from regular Schnorr signing in that implementers _must_ take
 /// special care to not reuse a nonce. If you cannot provide a `sec_key`, `session_secrand`
@@ -152,7 +152,7 @@ impl fmt::Display for InvalidTweakErr {
 ///   function must have a UNIQUE `session_secrand`.
 /// * `sec_key`: Optional [`SecretKey`] that we will use to sign to a create partial signature. Provide this
 ///   for maximal mis-use resistance.
-/// * `pub_key`: [`PublicKey`] that we will use to create partial signature. The secnonce
+/// * `pub_key`: [`PublicKey`] that we will use to create partial signature. The [`SecretNonce`]
 ///   output of this function cannot be used to sign for any other public key.
 /// * `msg`: Optional message that will be signed later on. Provide this for maximal misuse resistance.
 /// * `extra_rand`: Additional randomness for mis-use resistance. Provide this for maximal misuse resistance.
@@ -315,7 +315,7 @@ impl<'de> serde::Deserialize<'de> for PartialSignature {
 }
 
 impl PartialSignature {
-    /// Serializes a PartialSignature as a byte array.
+    /// Serializes a [`PartialSignature`] as a byte array.
     pub fn serialize(&self) -> [u8; PART_SIG_SERIALIZED_SIZE] {
         let mut data = MaybeUninit::<[u8; PART_SIG_SERIALIZED_SIZE]>::uninit();
         unsafe {
@@ -333,11 +333,11 @@ impl PartialSignature {
         }
     }
 
-    /// Deserializes a PartialSignature from bytes.
+    /// Deserializes a [`PartialSignature`] from bytes.
     ///
     /// # Errors
     ///
-    /// - MalformedArg: If the signature [`PartialSignature`] is out of curve order.
+    /// - [`ParseError::MalformedArg`]: If the signature [`PartialSignature`] is out of curve order.
     pub fn from_byte_array(data: &[u8; PART_SIG_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut partial_sig = MaybeUninit::<ffi::MusigPartialSignature>::uninit();
         unsafe {
@@ -354,15 +354,15 @@ impl PartialSignature {
         }
     }
 
-    /// Gets a const pointer to the inner PartialSignature.
+    /// Gets a const pointer to the inner [`PartialSignature`].
     pub fn as_ptr(&self) -> *const ffi::MusigPartialSignature { &self.0 }
 
-    /// Gets a mut pointer to the inner PartialSignature.
+    /// Gets a mut pointer to the inner [`PartialSignature`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigPartialSignature { &mut self.0 }
 }
 
 impl KeyAggCache {
-    /// Creates a new [`KeyAggCache`] by supplying a list of PublicKeys used in the session.
+    /// Creates a new [`KeyAggCache`] by supplying a list of [`PublicKey`]s used in the session.
     ///
     /// Computes a combined public key and the hash of the given public keys.
     ///
@@ -379,7 +379,7 @@ impl KeyAggCache {
     ///
     /// # Arguments
     ///
-    /// * `pubkeys` - Input array of public keys to combine. The order is important; a
+    /// * `pubkeys` - Input array of [`PublicKey`]s to combine. The order is important; a
     ///   different order will result in a different combined public key.
     ///
     /// # Examples
@@ -586,8 +586,8 @@ impl KeyAggCache {
 
     /// Starts a signing session by generating a nonce.
     ///
-    /// This function outputs a secret nonce that will be required for signing and a
-    /// corresponding public nonce that is intended to be sent to other signers.
+    /// This function outputs a [`SecretNonce`] that will be required for signing and a
+    /// corresponding [`PublicNonce`] that is intended to be sent to other signers.
     ///
     /// MuSig differs from regular Schnorr signing in that implementers _must_ take
     /// special care to not reuse a nonce. If you cannot provide a `sec_key`, `session_secrand`
@@ -595,7 +595,7 @@ impl KeyAggCache {
     /// Refer to libsecp256k1 documentation for additional considerations.
     ///
     /// MuSig2 nonces can be precomputed without knowing the aggregate public key, the message to sign.
-    /// See the `new_nonce_pair` method that allows generating [`SecretNonce`] and [`PublicNonce`]
+    /// See [`new_nonce_pair`], which allows generating a [`SecretNonce`] and [`PublicNonce`]
     /// with only the `session_secrand` field.
     ///
     /// If the aggregator lies, the resulting signature will simply be invalid.
@@ -649,10 +649,10 @@ impl KeyAggCache {
         new_nonce_pair(session_secrand, Some(self), None, pub_key, Some(msg), extra_rand)
     }
 
-    /// Gets a const pointer to the inner KeyAggCache.
+    /// Gets a const pointer to the inner [`KeyAggCache`].
     pub fn as_ptr(&self) -> *const ffi::MusigKeyAggCache { &self.data }
 
-    /// Gets a mut pointer to the inner KeyAggCache.
+    /// Gets a mut pointer to the inner [`KeyAggCache`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigKeyAggCache { &mut self.data }
 }
 
@@ -680,10 +680,10 @@ impl CPtr for SecretNonce {
 }
 
 impl SecretNonce {
-    /// Gets a const pointer to the inner KeyAggCache.
+    /// Gets a const pointer to the inner [`SecretNonce`].
     pub fn as_ptr(&self) -> *const ffi::MusigSecNonce { &self.0 }
 
-    /// Gets a mut pointer to the inner KeyAggCache.
+    /// Gets a mut pointer to the inner [`SecretNonce`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSecNonce { &mut self.0 }
 
     /// Returns a copy of the internal array. See WARNING before using this function.
@@ -701,8 +701,8 @@ impl SecretNonce {
     ///
     /// The underlying library, libsecp256k1, does not guarantee the byte format will be consistent
     /// across versions or platforms. Special care should be taken to ensure the returned bytes are
-    /// only ever passed to `dangerous_from_bytes` from the same libsecp256k1 version, and the same
-    /// platform.
+    /// only ever passed to [`SecretNonce::dangerous_from_bytes`] from the same libsecp256k1
+    /// version, and the same platform.
     pub fn dangerous_into_bytes(self) -> [u8; secp256k1_sys::MUSIG_SECNONCE_SIZE] {
         self.0.dangerous_into_bytes()
     }
@@ -794,7 +794,7 @@ impl<'de> serde::Deserialize<'de> for PublicNonce {
 }
 
 impl PublicNonce {
-    /// Serializes a PublicNonce.
+    /// Serializes a [`PublicNonce`].
     pub fn serialize(&self) -> [u8; PUBNONCE_SERIALIZED_SIZE] {
         let mut data = [0; PUBNONCE_SERIALIZED_SIZE];
         unsafe {
@@ -812,11 +812,11 @@ impl PublicNonce {
         }
     }
 
-    /// Deserializes a PublicNonce from a portable byte representation.
+    /// Deserializes a [`PublicNonce`] from a portable byte representation.
     ///
     /// # Errors
     ///
-    /// - MalformedArg: If the [`PublicNonce`] is 132 bytes, but out of curve order.
+    /// - [`ParseError::MalformedArg`]: If the [`PublicNonce`] is 132 bytes, but out of curve order.
     pub fn from_byte_array(data: &[u8; PUBNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut pub_nonce = MaybeUninit::<ffi::MusigPubNonce>::uninit();
         unsafe {
@@ -833,10 +833,10 @@ impl PublicNonce {
         }
     }
 
-    /// Gets a const pointer to the inner PublicNonce.
+    /// Gets a const pointer to the inner [`PublicNonce`].
     pub fn as_ptr(&self) -> *const ffi::MusigPubNonce { &self.0 }
 
-    /// Gets a mut pointer to the inner PublicNonce.
+    /// Gets a mut pointer to the inner [`PublicNonce`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigPubNonce { &mut self.0 }
 }
 
@@ -909,7 +909,7 @@ impl<'de> serde::Deserialize<'de> for AggregatedNonce {
 }
 
 impl AggregatedNonce {
-    /// Combines received public nonces into a single aggregated nonce.
+    /// Combines received [`PublicNonce`]s into a single [`AggregatedNonce`].
     ///
     /// This is useful to reduce the communication between signers, because instead
     /// of everyone sending nonces to everyone else, there can be one party
@@ -981,7 +981,7 @@ impl AggregatedNonce {
         }
     }
 
-    /// Serializes an AggregatedNonce into a 66 byte array.
+    /// Serializes an [`AggregatedNonce`] into a 66 byte array.
     pub fn serialize(&self) -> [u8; AGGNONCE_SERIALIZED_SIZE] {
         let mut data = [0; AGGNONCE_SERIALIZED_SIZE];
         unsafe {
@@ -999,11 +999,11 @@ impl AggregatedNonce {
         }
     }
 
-    /// Deserializes an AggregatedNonce from a byte array.
+    /// Deserializes an [`AggregatedNonce`] from a byte array.
     ///
     /// # Errors
     ///
-    /// - MalformedArg: If the byte slice is 66 bytes, but the [`AggregatedNonce`] is invalid.
+    /// - [`ParseError::MalformedArg`]: If the byte slice is 66 bytes, but the [`AggregatedNonce`] is invalid.
     pub fn from_byte_array(data: &[u8; AGGNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut aggnonce = MaybeUninit::<ffi::MusigAggNonce>::uninit();
         unsafe {
@@ -1020,10 +1020,10 @@ impl AggregatedNonce {
         }
     }
 
-    /// Gets a const pointer to the inner AggregatedNonce.
+    /// Gets a const pointer to the inner [`AggregatedNonce`].
     pub fn as_ptr(&self) -> *const ffi::MusigAggNonce { &self.0 }
 
-    /// Gets a mut pointer to the inner AggregatedNonce.
+    /// Gets a mut pointer to the inner [`AggregatedNonce`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigAggNonce { &mut self.0 }
 }
 
@@ -1034,7 +1034,7 @@ pub struct AggregatedSignature([u8; 64]);
 impl AggregatedSignature {
     /// Returns the aggregated signature [`schnorr::Signature`] assuming it is valid.
     ///
-    /// The `partial_sig_agg` function cannot guarantee that the produced signature is valid because participants
+    /// The [`Session::partial_sig_agg`] function cannot guarantee that the produced signature is valid because participants
     /// may send invalid signatures. In some applications this doesn't matter because the invalid message is simply
     /// dropped with no consequences. These can simply call this function to obtain the resulting signature. However
     /// in applications that require having valid signatures before continuing (e.g. presigned transactions in Bitcoin Lightning Network) this would be exploitable. Such applications MUST verify the resulting signature using the
@@ -1389,10 +1389,10 @@ impl Session {
         }
     }
 
-    /// Gets a const pointer to the inner Session.
+    /// Gets a const pointer to the inner [`Session`].
     pub fn as_ptr(&self) -> *const ffi::MusigSession { &self.0 }
 
-    /// Gets a mut pointer to the inner Session.
+    /// Gets a mut pointer to the inner [`Session`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSession { &mut self.0 }
 }
 
