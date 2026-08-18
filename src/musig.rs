@@ -1159,8 +1159,8 @@ impl Session {
     /// # Arguments
     ///
     /// * `secnonce`: [`SecretNonce`] to be used for this session that has never
-    ///   been used before. For mis-use resistance, this API takes a mutable reference
-    ///   to `secnonce` and sets it to zero even if the partial signing fails.
+    ///   been used before. For mis-use resistance, this API takes ownership of `secnonce`,
+    ///   and sets it to zero even if the partial signing fails.
     /// * `keypair`: The [`Keypair`] to sign the message with.
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
     ///   the creation of this session.
