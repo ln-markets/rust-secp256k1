@@ -69,8 +69,8 @@ impl SessionSecretRand {
     /// [`KeyAggCache::nonce_gen`] or [`new_nonce_pair`]. The simplest
     /// recommendation is to use a cryptographicaly random 32-byte value.
     ///
-    /// If the **rand** feature is enabled, [`SessionSecretRand::from_rng`] can be used to generate a
-    /// random session id.
+    /// If the `rand` feature is enabled, [`SessionSecretRand::from_rng`] can be used to generate a
+    /// random session ID.
     ///
     /// # Panics
     ///
