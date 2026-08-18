@@ -8,7 +8,10 @@
 //! provides the `Scalar` type and related.
 //!
 
-use core::{fmt, ops};
+use core::{fmt, ops, str};
+
+#[cfg(feature = "serde")]
+use serde::ser::SerializeTuple;
 
 use crate::constants;
 
@@ -123,7 +126,6 @@ impl Scalar {
         }
     }
 }
-
 impl<I> ops::Index<I> for Scalar
 where
     [u8]: ops::Index<I>,
@@ -154,3 +156,48 @@ impl fmt::Display for OutOfRangeError {
 
 #[cfg(feature = "std")]
 impl std::error::Error for OutOfRangeError {}
+
+impl str::FromStr for Scalar {
+    type Err = OutOfRangeError;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let mut res = [0u8; 32];
+        match crate::from_hex(s, &mut res) {
+            Ok(32) => Scalar::from_be_bytes(res),
+            _ => Err(OutOfRangeError {}),
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for Scalar {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if s.is_human_readable() {
+            let mut buf = [0u8; 32];
+            s.serialize_str(
+                crate::to_hex(&self.to_be_bytes(), &mut buf).expect("fixed-size hex serialization"),
+            )
+        } else {
+            let mut tuple = s.serialize_tuple(32)?;
+            for byte in self.as_be_bytes().iter() {
+                tuple.serialize_element(byte)?;
+            }
+            tuple.end()
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Scalar {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        if d.is_human_readable() {
+            d.deserialize_str(crate::serde_util::FromStrVisitor::new(
+                "a hex string representing 32 byte Scalar",
+            ))
+        } else {
+            let visitor = crate::serde_util::Tuple32Visitor::new("raw 32 bytes Scalar", |bytes| {
+                Scalar::from_be_bytes(bytes)
+            });
+            d.deserialize_tuple(32, visitor)
+        }
+    }
+}
