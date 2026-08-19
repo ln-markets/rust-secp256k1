@@ -592,7 +592,7 @@ impl Keypair {
     #[inline]
     pub fn from_seckey_slice(data: &[u8]) -> Result<Keypair, Error> {
         match <[u8; constants::SECRET_KEY_SIZE]>::try_from(data) {
-            Ok(data) => Self::from_seckey_byte_array(data),
+            Ok(data) => Self::from_secret_bytes(data),
             Err(_) => Err(Error::InvalidSecretKey),
         }
     }
@@ -602,10 +602,26 @@ impl Keypair {
     /// # Errors
     ///
     /// [`Error::InvalidSecretKey`] if the encoded number is an invalid scalar.
+    #[deprecated(since = "TBD", note = "Use `from_secret_bytes` instead.")]
     #[inline]
     pub fn from_seckey_byte_array(
         data: [u8; constants::SECRET_KEY_SIZE],
     ) -> Result<Keypair, Error> {
+        Self::from_secret_bytes(data)
+    }
+
+    /// Creates a [`Keypair`] directly from a secret key byte array.
+    ///
+    /// # Warning
+    ///
+    /// This does not simply reinterpret the secret bytes as a [`Keypair`]; it performs key
+    /// derivation, which is a fairly expensive operation.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidSecretKey`] if the encoded number is an invalid scalar.
+    #[inline]
+    pub fn from_secret_bytes(data: [u8; constants::SECRET_KEY_SIZE]) -> Result<Keypair, Error> {
         unsafe {
             let mut kp = ffi::Keypair::new();
             if crate::with_raw_global_context(
@@ -825,7 +841,7 @@ impl str::FromStr for Keypair {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let mut res = [0u8; constants::SECRET_KEY_SIZE];
         match from_hex(s, &mut res) {
-            Ok(constants::SECRET_KEY_SIZE) => Keypair::from_seckey_byte_array(res),
+            Ok(constants::SECRET_KEY_SIZE) => Keypair::from_secret_bytes(res),
             _ => Err(Error::InvalidSecretKey),
         }
     }
@@ -860,7 +876,7 @@ impl<'de> serde::Deserialize<'de> for Keypair {
         } else {
             let visitor = super::serde_util::Tuple32Visitor::new(
                 "raw 32 bytes Keypair",
-                Keypair::from_seckey_byte_array,
+                Keypair::from_secret_bytes,
             );
             d.deserialize_tuple(constants::SECRET_KEY_SIZE, visitor)
         }
@@ -1497,7 +1513,7 @@ mod test {
     #[test]
     #[cfg(not(secp256k1_fuzz))]
     fn erased_keypair_is_valid() {
-        let kp = Keypair::from_seckey_byte_array([1u8; constants::SECRET_KEY_SIZE])
+        let kp = Keypair::from_secret_bytes([1u8; constants::SECRET_KEY_SIZE])
             .expect("valid secret key");
         let mut kp2 = kp;
         kp2.non_secure_erase();
@@ -2048,7 +2064,7 @@ mod test {
         ];
         static SK_STR: &str = "01010101010101010001020304050607ffff0000ffff00006363636363636363";
 
-        let sk = Keypair::from_seckey_byte_array(SK_BYTES).unwrap();
+        let sk = Keypair::from_secret_bytes(SK_BYTES).unwrap();
         #[rustfmt::skip]
         assert_tokens(&sk.compact(), &[
             Token::Tuple{ len: 32 },
@@ -2317,7 +2333,7 @@ mod test {
 
         static PK_STR: &str = "18845781f631c48f1c9709e23092067d06837f30aa0cd0544ac887fe91ddd166";
 
-        let kp = Keypair::from_seckey_byte_array(SK_BYTES).unwrap();
+        let kp = Keypair::from_secret_bytes(SK_BYTES).unwrap();
         let (pk, _parity) = XOnlyPublicKey::from_keypair(&kp);
 
         #[rustfmt::skip]
