@@ -17,20 +17,20 @@ use crate::{
     from_hex, schnorr, Error, Keypair, PublicKey, Scalar, Secp256k1, SecretKey, XOnlyPublicKey,
 };
 
-/// Serialized size (in bytes) of the aggregated nonce.
+/// Serialized size (in bytes) of an [`AggregatedNonce`].
 /// The serialized form is used for transmitting or storing the aggregated nonce.
 pub const AGGNONCE_SERIALIZED_SIZE: usize = 66;
 
-/// Serialized size (in bytes) of an individual public nonce.
+/// Serialized size (in bytes) of an individual [`PublicNonce`].
 /// The serialized form is used for transmission between signers.
 pub const PUBNONCE_SERIALIZED_SIZE: usize = 66;
 
-/// Serialized size (in bytes) of a partial signature.
+/// Serialized size (in bytes) of a [`PartialSignature`].
 /// The serialized form is used for transmitting partial signatures to be
 /// aggregated into the final signature.
 pub const PART_SIG_SERIALIZED_SIZE: usize = 32;
 
-/// Musig parsing errors
+/// Musig parsing errors.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, PartialOrd, Ord, Hash)]
 pub enum ParseError {
     /// Parse Argument is malformed. This might occur if the point is on the secp order,
@@ -56,7 +56,7 @@ pub struct SessionSecretRand([u8; 32]);
 impl_non_secure_erase!(SessionSecretRand, 0, [0u8; 32]);
 
 impl SessionSecretRand {
-    /// Creates a new [`SessionSecretRand`] with random bytes from the given rng
+    /// Creates a new [`SessionSecretRand`] with random bytes from the given rng.
     #[cfg(feature = "rand")]
     pub fn from_rng<R: rand::Rng + ?Sized>(rng: &mut R) -> Self {
         let session_secrand = crate::random_32_bytes(rng);
@@ -67,17 +67,16 @@ impl SessionSecretRand {
     ///
     /// Special care must be taken that the bytes are unique for each call to
     /// [`KeyAggCache::nonce_gen`] or [`new_nonce_pair`]. The simplest
-    /// recommendation is to use a cryptographicaly random 32-byte value.
+    /// recommendation is to use a cryptographically random 32-byte value.
     ///
-    /// If the **rand** feature is enabled, [`SessionSecretRand::from_rng`] can be used to generate a
-    /// random session id.
+    /// If the `rand` feature is enabled, [`SessionSecretRand::from_rng`] can be used to generate a
+    /// random session ID.
     ///
     /// # Panics
     ///
-    /// Panics if passed the all-zeros string. This is disallowed by the upstream
-    /// library. The input to this function should either be the whitened output of
-    /// a random number generator, or if that is not available, the output of a
-    /// stable monotonic counter.
+    /// Panics if passed the all-zeros string. This is disallowed by the upstream library. The input
+    /// to this function should either be the whitened output of a random number generator, or if
+    /// that is not available, the output of a stable monotonic counter.
     pub fn assume_unique_per_nonce_gen(inner: [u8; 32]) -> Self {
         // See SecretKey::eq for this "constant-time" algorithm for comparison against zero.
         let inner_or = inner.iter().fold(0, |accum, x| accum | *x);
@@ -101,7 +100,7 @@ impl SessionSecretRand {
     fn as_mut_ptr(&mut self) -> *mut u8 { self.0.as_mut_ptr() }
 }
 
-///  Cached data related to a key aggregation.
+/// Cached data related to a key aggregation.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KeyAggCache {
     data: ffi::MusigKeyAggCache,
@@ -131,35 +130,38 @@ impl fmt::Display for InvalidTweakErr {
 
 /// Low level API for starting a signing session by generating a nonce.
 ///
-/// Use [`KeyAggCache::nonce_gen`] whenever
-/// possible. This API provides full flexibility in providing custom nonce generation,
-/// but should be use with care.
+/// Use [`KeyAggCache::nonce_gen`] whenever possible. This API provides full flexibility in
+/// providing custom nonce generation, but should be used with care.
 ///
-/// This function outputs a secret nonce that will be required for signing and a
-/// corresponding public nonce that is intended to be sent to other signers.
+/// This function outputs a [`SecretNonce`] that will be required for signing and a
+/// corresponding [`PublicNonce`] that is intended to be sent to other signers.
 ///
 /// MuSig differs from regular Schnorr signing in that implementers _must_ take
 /// special care to not reuse a nonce. If you cannot provide a `sec_key`, `session_secrand`
-/// UNIFORMLY RANDOM AND KEPT SECRET (even from other signers). Refer to libsecp256k1
+/// must be UNIFORMLY RANDOM AND KEPT SECRET (even from other signers). Refer to libsecp256k1
 /// documentation for additional considerations.
 ///
-/// MuSig2 nonces can be precomputed without knowing the aggregate public key, the message to sign.
-/// Refer to libsecp256k1 documentation for additional considerations.
+/// MuSig2 nonces can be precomputed without knowing the aggregate public key, or the message to
+/// sign. Refer to the libsecp256k1 documentation for additional considerations.
 ///
-/// # Arguments:
+/// # Arguments
 ///
-/// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call to this
-///   function must have a UNIQUE `session_secrand`.
-/// * `sec_key`: Optional [`SecretKey`] that we will use to sign to a create partial signature. Provide this
-///   for maximal mis-use resistance.
-/// * `pub_key`: [`PublicKey`] that we will use to create partial signature. The secnonce
+/// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call
+///   to this function must have a UNIQUE `session_secrand`.
+/// * `key_agg_cache`: Optional [`KeyAggCache`] used to create the public key. Provide this for
+///   maximal mis-use resistance.
+/// * `sec_key`: Optional [`SecretKey`] that we will use to sign to create a partial signature.
+///   Provide this for maximal mis-use resistance.
+/// * `pub_key`: [`PublicKey`] that we will use to create a partial signature. The [`SecretNonce`]
 ///   output of this function cannot be used to sign for any other public key.
-/// * `msg`: Optional message that will be signed later on. Provide this for maximal misuse resistance.
-/// * `extra_rand`: Additional randomness for mis-use resistance. Provide this for maximal misuse resistance
+/// * `msg`: Optional message that will be signed later on. Provide this for maximal misuse
+///   resistance.
+/// * `extra_rand`: Additional randomness for mis-use resistance. Provide this for maximal misuse
+///   resistance.
 ///
 /// Remember that nonce reuse will immediately leak the secret key!
 ///
-/// Example:
+/// # Examples
 ///
 /// ```rust
 /// # #[cfg(feature = "std")]
@@ -315,7 +317,7 @@ impl<'de> serde::Deserialize<'de> for PartialSignature {
 }
 
 impl PartialSignature {
-    /// Serialize a PartialSignature as a byte array.
+    /// Serializes a [`PartialSignature`] as a byte array.
     pub fn serialize(&self) -> [u8; PART_SIG_SERIALIZED_SIZE] {
         let mut data = MaybeUninit::<[u8; PART_SIG_SERIALIZED_SIZE]>::uninit();
         unsafe {
@@ -333,11 +335,11 @@ impl PartialSignature {
         }
     }
 
-    /// Deserialize a PartialSignature from bytes.
+    /// Deserializes a [`PartialSignature`] from bytes.
     ///
-    /// # Errors:
+    /// # Errors
     ///
-    /// - MalformedArg: If the signature [`PartialSignature`] is out of curve order
+    /// - [`ParseError::MalformedArg`]: If the signature [`PartialSignature`] is out of curve order.
     pub fn from_byte_array(data: &[u8; PART_SIG_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut partial_sig = MaybeUninit::<ffi::MusigPartialSignature>::uninit();
         unsafe {
@@ -354,15 +356,15 @@ impl PartialSignature {
         }
     }
 
-    /// Get a const pointer to the inner PartialSignature
+    /// Gets a const pointer to the inner [`PartialSignature`].
     pub fn as_ptr(&self) -> *const ffi::MusigPartialSignature { &self.0 }
 
-    /// Get a mut pointer to the inner PartialSignature
+    /// Gets a mut pointer to the inner [`PartialSignature`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigPartialSignature { &mut self.0 }
 }
 
 impl KeyAggCache {
-    /// Creates a new [`KeyAggCache`] by supplying a list of PublicKeys used in the session.
+    /// Creates a new [`KeyAggCache`] by supplying a list of [`PublicKey`]s used in the session.
     ///
     /// Computes a combined public key and the hash of the given public keys.
     ///
@@ -375,15 +377,14 @@ impl KeyAggCache {
     ///
     /// # Returns
     ///
-    ///  A [`KeyAggCache`] the can be used [`KeyAggCache::nonce_gen`] and [`Session::new`].
+    /// A [`KeyAggCache`] that can be used with [`KeyAggCache::nonce_gen`] and [`Session::new`].
     ///
-    /// # Args:
+    /// # Arguments
     ///
-    /// * `secp` - Secp256k1 context object initialized for verification
-    /// * `pubkeys` - Input array of public keys to combine. The order is important; a
-    ///   different order will result in a different combined public key
+    /// * `pubkeys` - Input array of [`PublicKey`]s to combine. The order is important; a
+    ///   different order will result in a different combined public key.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "std")]
@@ -441,14 +442,13 @@ impl KeyAggCache {
         }
     }
 
-    /// Obtains the aggregate public key for this [`KeyAggCache`]
+    /// Obtains the aggregate public key for this [`KeyAggCache`].
     pub fn agg_pk(&self) -> XOnlyPublicKey { self.aggregated_xonly_public_key }
 
     /// Obtains the aggregate public key for this [`KeyAggCache`] as a full [`PublicKey`].
     ///
-    /// This is only useful if you need the non-xonly public key, in particular for
-    /// plain (non-xonly) tweaking or batch-verifying multiple key aggregations
-    /// (not supported yet).
+    /// This is only useful if you need the non-xonly public key, in particular for plain
+    /// (non-xonly) tweaking or batch-verifying multiple key aggregations (not supported yet).
     pub fn agg_pk_full(&self) -> PublicKey {
         unsafe {
             let mut pk = PublicKey::from(ffi::PublicKey::new());
@@ -468,22 +468,21 @@ impl KeyAggCache {
 
     /// Apply ordinary "EC" tweaking to a public key in a [`KeyAggCache`].
     ///
-    /// This is done by adding the generator multiplied with `tweak32` to it. Returns the tweaked [`PublicKey`].
-    /// This is useful for deriving child keys from an aggregate public key via BIP32.
-    /// This function is required if you want to _sign_ for a tweaked aggregate key.
+    /// This is done by adding the generator multiplied with `tweak32` to it. Returns the tweaked
+    /// [`PublicKey`]. This is useful for deriving child keys from an aggregate public key via
+    /// BIP32. This function is required if you want to _sign_ for a tweaked aggregate key.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for verification
-    /// * `tweak`: tweak of type [`Scalar`] with which to tweak the aggregated key
+    /// * `tweak`: tweak of type [`Scalar`] with which to tweak the aggregated key.
     ///
-    /// # Errors:
+    /// # Errors
     ///
-    /// If resulting public key would be invalid (only when the tweak is the negation of the corresponding
-    /// secret key). For uniformly random 32-byte arrays(for example, in BIP 32 derivation) the chance of
-    /// being invalid is negligible (around 1 in 2^128).
+    /// If resulting public key would be invalid (only when the tweak is the negation of the
+    /// corresponding secret key). For uniformly random 32-byte arrays (for example, in BIP 32
+    /// derivation) the chance of being invalid is negligible (around 1 in 2^128).
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
@@ -529,22 +528,21 @@ impl KeyAggCache {
 
     /// Apply "x-only" tweaking to a public key in a [`KeyAggCache`].
     ///
-    /// This is done by adding the generator multiplied with `tweak32` to it. Returns the tweaked [`XOnlyPublicKey`].
-    /// This is useful in creating taproot outputs.
-    /// This function is required if you want to _sign_ for a tweaked aggregate key.
+    /// This is done by adding the generator multiplied with `tweak32` to it. Returns the tweaked
+    /// [`XOnlyPublicKey`]. This is useful in creating taproot outputs. This function is required if
+    /// you want to _sign_ for a tweaked aggregate key.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for verification
-    /// * `tweak`: tweak of type [`SecretKey`] with which to tweak the aggregated key
+    /// * `tweak`: tweak of type [`Scalar`] with which to tweak the aggregated key.
     ///
-    /// # Errors:
+    /// # Errors
     ///
-    /// If resulting public key would be invalid (only when the tweak is the negation of the corresponding
-    /// secret key). For uniformly random 32-byte arrays(for example, in BIP341 taproot tweaks) the chance of
-    /// being invalid is negligible (around 1 in 2^128)
+    /// If resulting public key would be invalid (only when the tweak is the negation of the
+    /// corresponding secret key). For uniformly random 32-byte arrays (for example, in BIP341
+    /// taproot tweaks) the chance of being invalid is negligible (around 1 in 2^128)
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
@@ -559,7 +557,8 @@ impl KeyAggCache {
     ///
     /// let mut key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
     ///
-    /// let tweak = Scalar::from_be_bytes(*b"Insecure tweak, Don't use this!!").unwrap(); // tweak could be from tap
+    /// // tweak could be from tap
+    /// let tweak = Scalar::from_be_bytes(*b"Insecure tweak, Don't use this!!").unwrap();
     /// let _x_only_key_tweaked = key_agg_cache.pubkey_xonly_tweak_add(&tweak).unwrap();
     /// # }
     /// ```
@@ -587,38 +586,38 @@ impl KeyAggCache {
         }
     }
 
-    /// Starts a signing session by generating a nonce
+    /// Starts a signing session by generating a nonce.
     ///
-    /// This function outputs a secret nonce that will be required for signing and a
-    /// corresponding public nonce that is intended to be sent to other signers.
+    /// This function outputs a [`SecretNonce`] that will be required for signing and a
+    /// corresponding [`PublicNonce`] that is intended to be sent to other signers.
     ///
     /// MuSig differs from regular Schnorr signing in that implementers _must_ take
     /// special care to not reuse a nonce. If you cannot provide a `sec_key`, `session_secrand`
-    /// UNIFORMLY RANDOM AND KEPT SECRET (even from other signers).
-    /// Refer to libsecp256k1 documentation for additional considerations.
+    /// must be UNIFORMLY RANDOM AND KEPT SECRET (even from other signers).
+    /// Refer to the libsecp256k1 documentation for additional considerations.
     ///
-    /// MuSig2 nonces can be precomputed without knowing the aggregate public key, the message to sign.
-    /// See the `new_nonce_pair` method that allows generating [`SecretNonce`] and [`PublicNonce`]
+    /// MuSig2 nonces can be precomputed without knowing the aggregate public key, or the message to
+    /// sign. See [`new_nonce_pair`], which allows generating a [`SecretNonce`] and [`PublicNonce`]
     /// with only the `session_secrand` field.
     ///
     /// If the aggregator lies, the resulting signature will simply be invalid.
     ///
     /// Remember that nonce reuse will immediately leak the secret key!
     ///
-    /// # Returns:
+    /// # Returns
     ///
-    /// A pair of ([`SecretNonce`], [`PublicNonce`]) that can be later used signing and aggregation
+    /// A pair of ([`SecretNonce`], [`PublicNonce`]) that can be later used for signing and
+    /// aggregation.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for signing
-    /// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call to this
-    ///   function must have a UNIQUE `session_secrand`.
+    /// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each
+    ///   call to this function must have a UNIQUE `session_secrand`.
     /// * `pub_key`: [`PublicKey`] of the signer creating the nonce.
     /// * `msg`: message that will be signed later on.
-    /// * `extra_rand`: Additional randomness for mis-use resistance
+    /// * `extra_rand`: Additional randomness for mis-use resistance.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "std")]
@@ -637,7 +636,8 @@ impl KeyAggCache {
     /// // Provide the current time for mis-use resistance
     /// let msg = b"Public message we want to sign!!";
     /// let extra_rand : Option<[u8; 32]> = None;
-    /// let (_sec_nonce, _pub_nonce) = key_agg_cache.nonce_gen(session_secrand, pub_key1, msg, extra_rand);
+    /// let (_sec_nonce, _pub_nonce) =
+    ///     key_agg_cache.nonce_gen(session_secrand, pub_key1, msg, extra_rand);
     /// # }
     /// ```
     pub fn nonce_gen(
@@ -653,10 +653,10 @@ impl KeyAggCache {
         new_nonce_pair(session_secrand, Some(self), None, pub_key, Some(msg), extra_rand)
     }
 
-    /// Get a const pointer to the inner KeyAggCache
+    /// Gets a const pointer to the inner [`KeyAggCache`].
     pub fn as_ptr(&self) -> *const ffi::MusigKeyAggCache { &self.data }
 
-    /// Get a mut pointer to the inner KeyAggCache
+    /// Gets a mut pointer to the inner [`KeyAggCache`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigKeyAggCache { &mut self.data }
 }
 
@@ -684,15 +684,15 @@ impl CPtr for SecretNonce {
 }
 
 impl SecretNonce {
-    /// Get a const pointer to the inner KeyAggCache
+    /// Gets a const pointer to the inner [`SecretNonce`].
     pub fn as_ptr(&self) -> *const ffi::MusigSecNonce { &self.0 }
 
-    /// Get a mut pointer to the inner KeyAggCache
+    /// Gets a mut pointer to the inner [`SecretNonce`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSecNonce { &mut self.0 }
 
-    /// Function to return a copy of the internal array. See WARNING before using this function.
+    /// Returns a copy of the internal array. See warnings below before using this function.
     ///
-    /// # Warning:
+    /// # Warning
     ///
     /// Storing and re-creating this structure may lead to nonce reuse, which will leak
     /// your secret key in two signing sessions, even if neither session is completed.
@@ -701,17 +701,17 @@ impl SecretNonce {
     /// See <https://blockstream.com/2019/02/18/musig-a-new-multisignature-standard/>
     /// for more details about these risks.
     ///
-    /// # Warning:
+    /// # Warning
     ///
     /// The underlying library, libsecp256k1, does not guarantee the byte format will be consistent
     /// across versions or platforms. Special care should be taken to ensure the returned bytes are
-    /// only ever passed to `dangerous_from_bytes` from the same libsecp256k1 version, and the same
-    /// platform.
+    /// only ever passed to [`SecretNonce::dangerous_from_bytes`] from the same libsecp256k1
+    /// version, and the same platform.
     pub fn dangerous_into_bytes(self) -> [u8; secp256k1_sys::MUSIG_SECNONCE_SIZE] {
         self.0.dangerous_into_bytes()
     }
 
-    /// Function to create a new [`SecretNonce`] from a 32 byte array.
+    /// Creates a new [`SecretNonce`] from a 32 byte array.
     ///
     /// Refer to the warnings on [`SecretNonce::dangerous_into_bytes`] for more details.
     pub fn dangerous_from_bytes(array: [u8; secp256k1_sys::MUSIG_SECNONCE_SIZE]) -> Self {
@@ -798,7 +798,7 @@ impl<'de> serde::Deserialize<'de> for PublicNonce {
 }
 
 impl PublicNonce {
-    /// Serialize a PublicNonce
+    /// Serializes a [`PublicNonce`].
     pub fn serialize(&self) -> [u8; PUBNONCE_SERIALIZED_SIZE] {
         let mut data = [0; PUBNONCE_SERIALIZED_SIZE];
         unsafe {
@@ -816,11 +816,11 @@ impl PublicNonce {
         }
     }
 
-    /// Deserialize a PublicNonce from a portable byte representation
+    /// Deserializes a [`PublicNonce`] from a portable byte representation.
     ///
-    /// # Errors:
+    /// # Errors
     ///
-    /// - MalformedArg: If the [`PublicNonce`] is 132 bytes, but out of curve order
+    /// - [`ParseError::MalformedArg`]: If the [`PublicNonce`] is 66 bytes, but out of curve order.
     pub fn from_byte_array(data: &[u8; PUBNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut pub_nonce = MaybeUninit::<ffi::MusigPubNonce>::uninit();
         unsafe {
@@ -837,10 +837,10 @@ impl PublicNonce {
         }
     }
 
-    /// Get a const pointer to the inner PublicNonce
+    /// Gets a const pointer to the inner [`PublicNonce`].
     pub fn as_ptr(&self) -> *const ffi::MusigPubNonce { &self.0 }
 
-    /// Get a mut pointer to the inner PublicNonce
+    /// Gets a mut pointer to the inner [`PublicNonce`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigPubNonce { &mut self.0 }
 }
 
@@ -913,14 +913,13 @@ impl<'de> serde::Deserialize<'de> for AggregatedNonce {
 }
 
 impl AggregatedNonce {
-    /// Combine received public nonces into a single aggregated nonce
+    /// Combines received [`PublicNonce`]s into a single [`AggregatedNonce`].
     ///
-    /// This is useful to reduce the communication between signers, because instead
-    /// of everyone sending nonces to everyone else, there can be one party
-    /// receiving all nonces, combining the nonces with this function and then
-    /// sending only the combined nonce back to the signers.
+    /// This is useful to reduce the communication between signers, because instead of everyone
+    /// sending nonces to everyone else, there can be one party receiving all nonces, combining the
+    /// nonces with this function and then sending only the combined nonce back to the signers.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "std")]
@@ -938,19 +937,21 @@ impl AggregatedNonce {
     /// let msg = b"Public message we want to sign!!";
     ///
     /// let session_secrand1 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (_sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None);
+    /// let (_sec_nonce1, pub_nonce1) =
+    ///     key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None);
     ///
     /// // Signer two does the same: Possibly on a different device
     /// let session_secrand2 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (_sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None);
+    /// let (_sec_nonce2, pub_nonce2) =
+    ///     key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None);
     ///
     /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     /// # }
     /// ```
+    ///
     /// # Panics
     ///
     /// Panics if an empty slice of nonces is provided.
-    ///
     pub fn new(nonces: &[&PublicNonce]) -> Self {
         if nonces.is_empty() {
             panic!("Cannot aggregate an empty slice of nonces");
@@ -985,7 +986,7 @@ impl AggregatedNonce {
         }
     }
 
-    /// Serialize a AggregatedNonce into a 66 bytes array.
+    /// Serializes an [`AggregatedNonce`] into a 66 byte array.
     pub fn serialize(&self) -> [u8; AGGNONCE_SERIALIZED_SIZE] {
         let mut data = [0; AGGNONCE_SERIALIZED_SIZE];
         unsafe {
@@ -1003,11 +1004,12 @@ impl AggregatedNonce {
         }
     }
 
-    /// Deserialize a AggregatedNonce from byte slice
+    /// Deserializes an [`AggregatedNonce`] from a byte array.
     ///
-    /// # Errors:
+    /// # Errors
     ///
-    /// - MalformedArg: If the byte slice is 66 bytes, but the [`AggregatedNonce`] is invalid
+    /// - [`ParseError::MalformedArg`]: If the byte slice is 66 bytes, but the [`AggregatedNonce`]
+    ///   is invalid.
     pub fn from_byte_array(data: &[u8; AGGNONCE_SERIALIZED_SIZE]) -> Result<Self, ParseError> {
         let mut aggnonce = MaybeUninit::<ffi::MusigAggNonce>::uninit();
         unsafe {
@@ -1024,10 +1026,10 @@ impl AggregatedNonce {
         }
     }
 
-    /// Get a const pointer to the inner AggregatedNonce
+    /// Gets a const pointer to the inner [`AggregatedNonce`].
     pub fn as_ptr(&self) -> *const ffi::MusigAggNonce { &self.0 }
 
-    /// Get a mut pointer to the inner AggregatedNonce
+    /// Gets a mut pointer to the inner [`AggregatedNonce`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigAggNonce { &mut self.0 }
 }
 
@@ -1038,19 +1040,25 @@ pub struct AggregatedSignature([u8; 64]);
 impl AggregatedSignature {
     /// Returns the aggregated signature [`schnorr::Signature`] assuming it is valid.
     ///
-    /// The `partial_sig_agg` function cannot guarantee that the produced signature is valid because participants
-    /// may send invalid signatures. In some applications this doesn't matter because the invalid message is simply
-    /// dropped with no consequences. These can simply call this function to obtain the resulting signature. However
-    /// in applications that require having valid signatures before continuing (e.g. presigned transactions in Bitcoin Lightning Network) this would be exploitable. Such applications MUST verify the resulting signature using the
-    /// [`verify`](Self::verify) method.
+    /// The [`Session::partial_sig_agg`] function cannot guarantee that the produced signature is
+    /// valid because participants may send invalid signatures. In some applications this doesn't
+    /// matter because the invalid message is simply dropped with no consequences. These can simply
+    /// call this function to obtain the resulting signature. However in applications that require
+    /// having valid signatures before continuing (e.g. presigned transactions in Bitcoin Lightning
+    /// Network) this would be exploitable. Such applications MUST verify the resulting signature
+    /// using the [`verify`](Self::verify) method.
     ///
-    /// Note that while an alternative approach of verifying partial signatures is valid, verifying the aggregated
-    /// signature is more performant. Thus it should be generally better to verify the signature using this function first
-    /// and fall back to detection of violators if it fails.
+    /// Note that while an alternative approach of verifying partial signatures is valid, verifying
+    /// the aggregated signature is more performant. Thus it should be generally better to verify
+    /// the signature using this function first and fall back to detection of violators if it fails.
     pub fn assume_valid(self) -> schnorr::Signature { schnorr::Signature::from_byte_array(self.0) }
 
-    /// Verify the aggregated signature against the aggregate public key and message
+    /// Verifies the aggregated signature against the aggregate public key and message
     /// before returning the signature.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::IncorrectSignature`] if the signature does not verify.
     pub fn verify(
         self,
         aggregate_key: &XOnlyPublicKey,
@@ -1073,18 +1081,17 @@ impl Session {
     /// Takes the public nonces of all signers and computes a session that is
     /// required for signing and verification of partial signatures.
     ///
-    /// # Returns:
+    /// # Returns
     ///
     /// A [`Session`] that can be later used for signing.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for signing
-    /// * `key_agg_cache`: [`KeyAggCache`] to be used for this session
-    /// * `agg_nonce`: [`AggregatedNonce`], the aggregate nonce
+    /// * `key_agg_cache`: [`KeyAggCache`] to be used for this session.
+    /// * `agg_nonce`: [`AggregatedNonce`], the aggregate nonce.
     /// * `msg`: message that will be signed later on.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(feature = "std")]
@@ -1104,12 +1111,14 @@ impl Session {
     /// // Provide the current time for mis-use resistance
     /// let session_secrand1 = SessionSecretRand::from_rng(&mut rand::rng());
     /// let extra_rand1 : Option<[u8; 32]> = None;
-    /// let (_sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, extra_rand1);
+    /// let (_sec_nonce1, pub_nonce1) =
+    ///     key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, extra_rand1);
     ///
     /// // Signer two does the same. Possibly on a different device
     /// let session_secrand2 = SessionSecretRand::from_rng(&mut rand::rng());
     /// let extra_rand2 : Option<[u8; 32]> = None;
-    /// let (_sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, extra_rand2);
+    /// let (_sec_nonce2, pub_nonce2) =
+    ///     key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, extra_rand2);
     ///
     /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     ///
@@ -1151,24 +1160,22 @@ impl Session {
     ///
     /// Remember that nonce reuse will immediately leak the secret key!
     ///
-    /// # Returns:
+    /// # Returns
     ///
-    /// A [`PartialSignature`] that can be later be aggregated into a [`schnorr::Signature`]
+    /// A [`PartialSignature`] that can later be aggregated into a [`schnorr::Signature`]
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for signing
-    /// * `sec_nonce`: [`SecretNonce`] to be used for this session that has never
-    ///   been used before. For mis-use resistance, this API takes a mutable reference
-    ///   to `sec_nonce` and sets it to zero even if the partial signing fails.
-    /// * `key_pair`: The [`Keypair`] to sign the message
-    /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
-    ///   the creation of this session
+    /// * `secnonce`: [`SecretNonce`] to be used for this session that has never been used before.
+    ///   For mis-use resistance, this API takes ownership of `secnonce`, and sets it to zero even
+    ///   if the partial signing fails.
+    /// * `keypair`: The [`Keypair`] to sign the message with.
+    /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in the creation of
+    ///   this session.
     ///
-    /// # Errors:
+    /// # Panics
     ///
-    /// - If the provided [`SecretNonce`] has already been used for signing
-    ///
+    /// If the provided [`SecretNonce`] has already been used for signing.
     pub fn partial_sign(
         &self,
         mut secnonce: SecretNonce,
@@ -1197,31 +1204,30 @@ impl Session {
         }
     }
 
-    /// Checks that an individual partial signature verifies
+    /// Checks that an individual partial signature verifies.
     ///
     /// This function is essential when using protocols with adaptor signatures.
     /// However, it is not essential for regular MuSig's, in the sense that if any
-    /// partial signatures does not verify, the full signature will also not verify, so the
+    /// partial signature does not verify, the full signature will also not verify, so the
     /// problem will be caught. But this function allows determining the specific party
     /// who produced an invalid signature, so that signing can be restarted without them.
     ///
-    /// # Returns:
+    /// # Returns
     ///
-    /// true if the partial signature successfully verifies, otherwise returns false
+    /// `true` if the partial signature successfully verifies, otherwise returns `false`.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
-    /// * `secp` : [`Secp256k1`] context object initialized for signing
     /// * `key_agg_cache`: [`KeyAggCache`] containing the aggregate pubkey used in
-    ///   the creation of this session
+    ///   the creation of this session.
     /// * `partial_sig`: [`PartialSignature`] sent by the signer associated with
-    ///   the given `pub_nonce` and `pubkey`
+    ///   the given `pub_nonce` and `pub_key`.
     /// * `pub_nonce`: The [`PublicNonce`] of the signer associated with the `partial_sig`
-    ///   and `pub_key`
-    /// * `pub_key`: The [`XOnlyPublicKey`] of the signer associated with the given
-    ///   `partial_sig` and `pub_nonce`
+    ///   and `pub_key`.
+    /// * `pub_key`: The [`PublicKey`] of the signer associated with the given
+    ///   `partial_sig` and `pub_nonce`.
     ///
-    /// Example:
+    /// # Examples
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
@@ -1241,11 +1247,13 @@ impl Session {
     ///
     /// // Provide the current time for mis-use resistance
     /// let session_secrand1 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (mut sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None);
+    /// let (mut sec_nonce1, pub_nonce1) =
+    ///     key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None);
     ///
     /// // Signer two does the same. Possibly on a different device
     /// let session_secrand2 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (_sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None);
+    /// let (_sec_nonce2, pub_nonce2) =
+    ///     key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None);
     ///
     /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     ///
@@ -1295,41 +1303,48 @@ impl Session {
         }
     }
 
-    /// Aggregate partial signatures for this session into a single [`schnorr::Signature`]
+    /// Aggregates partial signatures for this session into a single [`AggregatedSignature`].
     ///
-    /// # Returns:
+    /// # Returns
     ///
-    /// A single [`schnorr::Signature`]. Note that this does *NOT* mean that the signature verifies with respect to the
-    /// aggregate public key.
+    /// A single [`AggregatedSignature`]. Note that this does *NOT* mean that the signature verifies
+    /// with respect to the aggregate public key.
     ///
-    /// # Arguments:
+    /// # Arguments
     ///
-    /// * `partial_sigs`: Array of [`PartialSignature`] to be aggregated
+    /// * `partial_sigs`: Array of [`PartialSignature`] to be aggregated.
+    ///
+    /// # Examples
     ///
     /// ```rust
-    /// # #[cfg(feature = "rand-std")] {
-    /// # use secp256k1::{KeyAggCache, SecretKey, Keypair, PublicKey, SessionSecretRand, AggregatedNonce, Session};
+    /// # #[cfg(not(secp256k1_fuzz))]
+    /// # #[cfg(feature = "std")]
+    /// # #[cfg(feature = "rand")] {
+    /// # use secp256k1::{SecretKey, Keypair, PublicKey};
+    /// # use secp256k1::musig::{
+    /// #     AggregatedNonce, KeyAggCache, PartialSignature, Session, SessionSecretRand,
+    /// # };
     /// # let sk1 = SecretKey::new(&mut rand::rng());
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
     /// # let sk2 = SecretKey::new(&mut rand::rng());
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
-    /// let key_agg_cache = KeyAggCache::new(&[pub_key1, pub_key2]);
+    /// let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
     /// // The session id must be sampled at random. Read documentation for more details.
     ///
     /// let msg = b"Public message we want to sign!!";
     ///
     /// // Provide the current time for mis-use resistance
     /// let session_secrand1 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (mut sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None)
-    ///     .expect("non zero session id");
+    /// let (mut sec_nonce1, pub_nonce1) =
+    ///     key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None);
     ///
     /// // Signer two does the same. Possibly on a different device
     /// let session_secrand2 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (mut sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None)
-    ///     .expect("non zero session id");
+    /// let (mut sec_nonce2, pub_nonce2) =
+    ///     key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None);
     ///
-    /// let aggnonce = AggregatedNonce::new(&[pub_nonce1, pub_nonce2]);
+    /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     ///
     /// let session = Session::new(
     ///     &key_agg_cache,
@@ -1341,23 +1356,23 @@ impl Session {
     ///     sec_nonce1,
     ///     &Keypair::from_secret_key(&sk1),
     ///     &key_agg_cache,
-    /// ).unwrap();
+    /// );
     ///
     /// // Other party creates the other partial signature
     /// let partial_sig2 = session.partial_sign(
     ///     sec_nonce2,
     ///     &Keypair::from_secret_key(&sk2),
     ///     &key_agg_cache,
-    /// ).unwrap();
+    /// );
     ///
-    /// let partial_sigs = [partial_sign1, partial_sign2];
+    /// let partial_sigs = [partial_sig1, partial_sig2];
     /// let partial_sigs_ref: Vec<&PartialSignature> = partial_sigs.iter().collect();
     /// let partial_sigs_ref = partial_sigs_ref.as_slice();
     ///
     /// let aggregated_signature = session.partial_sig_agg(partial_sigs_ref);
     ///
     /// // Get the final schnorr signature
-    /// assert!(aggregated_signature.verify(&agg_pk, &msg_bytes).is_ok());
+    /// assert!(aggregated_signature.verify(&key_agg_cache.agg_pk(), msg.as_slice()).is_ok());
     /// # }
     /// ```
     ///
@@ -1393,10 +1408,10 @@ impl Session {
         }
     }
 
-    /// Get a const pointer to the inner Session
+    /// Gets a const pointer to the inner [`Session`].
     pub fn as_ptr(&self) -> *const ffi::MusigSession { &self.0 }
 
-    /// Get a mut pointer to the inner Session
+    /// Gets a mut pointer to the inner [`Session`].
     pub fn as_mut_ptr(&mut self) -> *mut ffi::MusigSession { &mut self.0 }
 }
 
