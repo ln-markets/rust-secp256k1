@@ -68,6 +68,11 @@ impl RecoverableSignature {
     #[inline]
     /// Converts a compact-encoded byte slice to a signature. This
     /// representation is nonstandard and defined by the libsecp256k1 library.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidSignature`] if `data` is not exactly 64 bytes long or does not
+    /// represent a valid signature.
     pub fn from_compact(data: &[u8], recid: RecoveryId) -> Result<RecoverableSignature, Error> {
         if data.is_empty() {
             return Err(Error::InvalidSignature);
@@ -127,6 +132,11 @@ impl RecoverableSignature {
 
     /// Determines the public key for which this [`Signature`] is valid for `msg`. Requires a
     /// verify-capable context.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidSignature`] if no public key can be recovered from this signature
+    /// and `msg`.
     #[inline]
     #[cfg(feature = "global-context")]
     pub fn recover(&self, msg: impl Into<Message>) -> Result<key::PublicKey, Error> {
@@ -211,6 +221,11 @@ impl RecoverableSignature {
 
     /// Determines the public key for which `sig` is a valid signature for
     /// `msg`. Requires a verify-capable context.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidSignature`] if no public key can be recovered from this signature
+    /// and `msg`.
     pub fn recover_ecdsa(&self, msg: impl Into<Message>) -> Result<key::PublicKey, Error> {
         let msg = msg.into();
         crate::with_raw_global_context(

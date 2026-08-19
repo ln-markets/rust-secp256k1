@@ -47,6 +47,11 @@ impl str::FromStr for Signature {
 impl Signature {
     #[inline]
     /// Converts a DER-encoded byte slice to a signature
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidSignature`] if `data` is empty or is not a valid DER encoding of a
+    /// signature.
     pub fn from_der(data: &[u8]) -> Result<Signature, Error> {
         if data.is_empty() {
             return Err(Error::InvalidSignature);
@@ -69,6 +74,11 @@ impl Signature {
     }
 
     /// Converts a 64-byte compact-encoded byte slice to a signature
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidSignature`] if `data` is not exactly 64 bytes long or does not
+    /// represent a valid signature.
     pub fn from_compact(data: &[u8]) -> Result<Signature, Error> {
         if data.len() != 64 {
             return Err(Error::InvalidSignature);
@@ -93,6 +103,11 @@ impl Signature {
     /// only useful for validating signatures in the Bitcoin blockchain from before
     /// 2016. It should never be used in new applications. This library does not
     /// support serializing to this "format"
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidSignature`] if `data` is empty or is not a valid "lax DER" encoding
+    /// of a signature.
     pub fn from_der_lax(data: &[u8]) -> Result<Signature, Error> {
         if data.is_empty() {
             return Err(Error::InvalidSignature);
@@ -178,6 +193,10 @@ impl Signature {
     /// Verifies an ECDSA signature for `msg` using `pk`.
     ///
     /// The signature must be normalized or verification will fail (see [`Signature::normalize_s`]).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::IncorrectSignature`] if this signature is not valid for `msg` and `pk`.
     #[inline]
     pub fn verify(&self, msg: impl Into<Message>, pk: &PublicKey) -> Result<(), Error> {
         ecdsa::verify(self, msg, pk)
@@ -416,6 +435,10 @@ impl<C: Verification> Secp256k1<C> {
     /// assert_eq!(secp.verify_ecdsa(message, &sig, &public_key), Err(Error::IncorrectSignature));
     /// # }
     /// ```
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::IncorrectSignature`] if `sig` is not a valid signature for `msg` and `pk`.
     #[inline]
     #[deprecated(since = "0.32.0", note = "use ecdsa::verify instead")]
     pub fn verify_ecdsa(
@@ -448,6 +471,10 @@ impl<C: Verification> Secp256k1<C> {
 /// assert_eq!(ecdsa::verify(&sig, message, &public_key), Err(Error::IncorrectSignature));
 /// # }
 /// ```
+///
+/// # Errors
+///
+/// Returns [`Error::IncorrectSignature`] if `sig` is not a valid signature for `msg` and `pk`.
 #[inline]
 pub fn verify(sig: &Signature, msg: impl Into<Message>, pk: &PublicKey) -> Result<(), Error> {
     let msg = msg.into();
