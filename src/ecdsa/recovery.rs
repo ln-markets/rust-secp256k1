@@ -138,7 +138,6 @@ impl RecoverableSignature {
     /// Returns [`Error::InvalidSignature`] if no public key can be recovered from this signature
     /// and `msg`.
     #[inline]
-    #[cfg(feature = "global-context")]
     pub fn recover(&self, msg: impl Into<Message>) -> Result<key::PublicKey, Error> {
         self.recover_ecdsa(msg)
     }
