@@ -990,9 +990,14 @@ impl XOnlyPublicKey {
         }
     }
 
+    #[deprecated(since = "TBD", note = "Use `to_byte_array` instead.")]
     #[inline]
     /// Serializes the key as a byte-encoded x coordinate value (32 bytes).
-    pub fn serialize(&self) -> [u8; constants::SCHNORR_PUBLIC_KEY_SIZE] {
+    pub fn serialize(&self) -> [u8; constants::SCHNORR_PUBLIC_KEY_SIZE] { self.to_byte_array() }
+
+    #[inline]
+    /// Converts the key to a byte-encoded x coordinate value (32 bytes).
+    pub fn to_byte_array(&self) -> [u8; constants::SCHNORR_PUBLIC_KEY_SIZE] {
         let mut ret = [0u8; constants::SCHNORR_PUBLIC_KEY_SIZE];
 
         unsafe {
