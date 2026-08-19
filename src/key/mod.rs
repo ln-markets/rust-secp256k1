@@ -503,6 +503,11 @@ impl_fast_comparisons!(Keypair);
 
 impl Keypair {
     /// Creates a [`Keypair`] directly from a Secp256k1 secret key.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `sk` is invalid, i.e. if it is corrupted or was not produced by this library.
+    /// This cannot happen for a [`SecretKey`] obtained through this library's safe API.
     #[inline]
     pub fn from_secret_key(sk: &SecretKey) -> Keypair {
         unsafe {

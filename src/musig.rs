@@ -179,6 +179,10 @@ impl fmt::Display for InvalidTweakErr {
 /// let (_sec_nonce, _pub_nonce) = new_nonce_pair(session_secrand, None, Some(sk), pk, None, None);
 /// # }
 /// ```
+///
+/// # Panics
+///
+/// Panics if `session_secrand` is all zeros. This is disallowed by the upstream library.
 pub fn new_nonce_pair(
     mut session_secrand: SessionSecretRand,
     key_agg_cache: Option<&KeyAggCache>,
