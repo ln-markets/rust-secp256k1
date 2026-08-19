@@ -6,7 +6,7 @@
 //! and its derivatives.
 //!
 //! To minimize dependencies, some functions are feature-gated. To generate
-//! random keys or to re-randomize a context object, compile with the
+//! random keys or to re-randomize the internal context, compile with the
 //! `rand` and `std` features. If you are willing to use these features, we
 //! have enabled an additional defense-in-depth sidechannel protection for
 //! our context objects, which re-blinds certain operations on secret key
@@ -14,18 +14,13 @@
 //! **Important**: `serde` encoding is **not** the same as consensus
 //! encoding!
 //!
-//! Where possible, the bindings use the Rust type system to ensure that
-//! API usage errors are impossible. For example, the library uses context
-//! objects that contain precomputation tables which are created on object
-//! construction. Since this is a slow operation (10+ milliseconds, vs ~50
-//! microseconds for typical crypto operations, on a 2.70 Ghz i7-6820HQ)
-//! the tables are optional, giving a performance boost for users who only
-//! care about signing, only care about verification, or only care about
-//! parsing. In the upstream library, if you attempt to sign a message using
-//! a context that does not support this, it will trigger an assertion
-//! failure and terminate the program. In `rust-secp256k1`, this is caught
-//! at compile-time; in fact, it is impossible to compile code that will
-//! trigger any assertion failures in the upstream library.
+//! The library handles the underlying `libsecp256k1` context object for
+//! you, with signing, verification and key generation as plain functions
+//! (or methods on the key and signature types). These use a
+//! lazily-initialized global context internally. That context holds
+//! precomputation tables which are built at most once per program run, since
+//! building them is a slow operation (10+ milliseconds, vs ~50 microseconds
+//! for typical crypto operations, on a 2.70 Ghz i7-6820HQ).
 //!
 //! ```rust
 //! # #[cfg(all(feature = "rand", feature = "std"))] {
@@ -49,7 +44,8 @@
 //! # }
 //! ```
 //!
-//! If the "global-context" feature is enabled you have access to an alternate API.
+//! The same operations are also available as methods on the key and signature
+//! types.
 //!
 //! ```rust
 //! # #[cfg(all(feature = "rand", feature = "std"))] {
@@ -89,7 +85,7 @@
 //! # }
 //! ```
 //!
-//! Users who only want to verify signatures can use a cheaper context, like so:
+//! Users who only want to verify signatures can do so:
 //!
 //! ```rust
 //! # #[cfg(feature = "alloc")] {
@@ -125,9 +121,6 @@
 //! assert!(ecdsa::verify(&sig, message, &public_key).is_ok());
 //! # }
 //! ```
-//!
-//! Observe that the same code using, say [`Secp256k1::signing_only`]
-//! to generate a context would simply not compile.
 //!
 //! ## Crate features/optional dependencies
 //!

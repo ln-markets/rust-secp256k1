@@ -279,7 +279,6 @@ fn sign_ecdsa_with_noncedata_pointer(
 }
 
 /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
-/// Requires a signing-capable context.
 pub fn sign(msg: impl Into<Message>, sk: &SecretKey) -> Signature {
     sign_ecdsa_with_noncedata_pointer(msg, sk, None)
 }
@@ -288,7 +287,6 @@ pub fn sign(msg: impl Into<Message>, sk: &SecretKey) -> Signature {
 /// and includes 32 bytes of noncedata in the nonce generation via inclusion in
 /// one of the hash operations during nonce generation. This is useful when multiple
 /// signatures are needed for the same [`Message`] and [`SecretKey`] while still using RFC6979.
-/// Requires a signing-capable context.
 pub fn sign_with_noncedata(
     msg: impl Into<Message>,
     sk: &SecretKey,
@@ -346,7 +344,6 @@ fn sign_grind_with_check(
 /// a signature that is less than 71 - `bytes_to_grind` bytes. The number
 /// of signing operation performed by this function is exponential in the
 /// number of bytes grinded.
-/// Requires a signing capable context.
 pub fn sign_grind_r(msg: impl Into<Message>, sk: &SecretKey, bytes_to_grind: usize) -> Signature {
     let len_check = |s: &ffi::Signature| der_length_check(s, 71 - bytes_to_grind);
     sign_grind_with_check(msg, sk, len_check)
@@ -357,7 +354,6 @@ pub fn sign_grind_r(msg: impl Into<Message>, sk: &SecretKey, bytes_to_grind: usi
 /// a signature that is less than 71 bytes and compatible with the low r
 /// signature implementation of bitcoin core. In average, this function
 /// will perform two signing operations.
-/// Requires a signing capable context.
 pub fn sign_low_r(msg: impl Into<Message>, sk: &SecretKey) -> Signature {
     sign_grind_with_check(msg, sk, compact_sig_has_zero_first_bit)
 }
@@ -454,8 +450,7 @@ impl<C: Verification> Secp256k1<C> {
 /// Checks that `sig` is a valid ECDSA signature for `msg` using the public
 /// key `pubkey`. Returns `Ok(())` on success. Note that this function cannot
 /// be used for Bitcoin consensus checking since there may exist signatures
-/// which OpenSSL would verify but not libsecp256k1, or vice-versa. Requires a
-/// verify-capable context.
+/// which OpenSSL would verify but not libsecp256k1, or vice-versa.
 ///
 /// ```rust
 /// # #[cfg(all(feature = "rand", feature = "std"))] {

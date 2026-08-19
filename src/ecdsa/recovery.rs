@@ -130,8 +130,7 @@ impl RecoverableSignature {
         }
     }
 
-    /// Determines the public key for which this [`Signature`] is valid for `msg`. Requires a
-    /// verify-capable context.
+    /// Determines the public key for which this [`Signature`] is valid for `msg`.
     ///
     /// # Errors
     ///
@@ -193,7 +192,6 @@ impl RecoverableSignature {
     }
 
     /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
-    /// Requires a signing-capable context.
     pub fn sign_ecdsa_recoverable(
         msg: impl Into<Message>,
         sk: &key::SecretKey,
@@ -206,7 +204,6 @@ impl RecoverableSignature {
     /// one of the hash operations during nonce generation. This is useful when multiple
     /// signatures are needed for the same [`Message`] and [`SecretKey`] while
     /// still using RFC6979.
-    /// Requires a signing-capable context.
     ///
     /// [`SecretKey`]: key::SecretKey
     pub fn sign_ecdsa_recoverable_with_noncedata(
@@ -218,8 +215,7 @@ impl RecoverableSignature {
         Self::sign_ecdsa_recoverable_with_noncedata_pointer(msg, sk, noncedata_ptr)
     }
 
-    /// Determines the public key for which `sig` is a valid signature for
-    /// `msg`. Requires a verify-capable context.
+    /// Determines the public key for which `sig` is a valid signature for `msg`.
     ///
     /// # Errors
     ///
