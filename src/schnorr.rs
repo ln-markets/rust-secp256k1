@@ -147,7 +147,7 @@ pub fn sign_no_aux_rand(msg: &[u8], keypair: &Keypair) -> Signature {
 
 /// Creates a schnorr signature using the given auxiliary random data.
 pub fn sign_with_aux_rand(msg: &[u8], keypair: &Keypair, aux_rand: &[u8; 32]) -> Signature {
-    sign_helper(msg, keypair, aux_rand.as_c_ptr() as *const ffi::types::c_uchar)
+    sign_helper(msg, keypair, aux_rand.as_c_ptr().cast::<ffi::types::c_uchar>())
 }
 
 /// Creates a schnorr signature using the given random number generator to
@@ -156,7 +156,7 @@ pub fn sign_with_aux_rand(msg: &[u8], keypair: &Keypair, aux_rand: &[u8; 32]) ->
 pub fn sign_with_rng<R: Rng + CryptoRng>(msg: &[u8], keypair: &Keypair, rng: &mut R) -> Signature {
     let mut aux = [0u8; 32];
     rng.fill_bytes(&mut aux);
-    sign_helper(msg, keypair, aux.as_c_ptr() as *const ffi::types::c_uchar)
+    sign_helper(msg, keypair, aux.as_c_ptr().cast::<ffi::types::c_uchar>())
 }
 
 /// Verifies a schnorr signature.

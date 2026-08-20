@@ -414,7 +414,7 @@ impl KeyAggCache {
 
         unsafe {
             let pubkeys_ref = core::slice::from_raw_parts(
-                pubkeys.as_c_ptr() as *const *const ffi::PublicKey,
+                pubkeys.as_c_ptr().cast::<*const ffi::PublicKey>(),
                 pubkeys.len(),
             );
 
@@ -961,7 +961,7 @@ impl AggregatedNonce {
 
         unsafe {
             let pubnonces = core::slice::from_raw_parts(
-                nonces.as_c_ptr() as *const *const ffi::MusigPubNonce,
+                nonces.as_c_ptr().cast::<*const ffi::MusigPubNonce>(),
                 nonces.len(),
             );
 
@@ -1387,7 +1387,7 @@ impl Session {
         let mut sig = [0u8; 64];
         unsafe {
             let partial_sigs_ref = core::slice::from_raw_parts(
-                partial_sigs.as_ptr() as *const *const ffi::MusigPartialSignature,
+                partial_sigs.as_ptr().cast::<*const ffi::MusigPartialSignature>(),
                 partial_sigs.len(),
             );
 

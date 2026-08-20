@@ -234,7 +234,7 @@ fn sign_ecdsa_with_noncedata_pointer(
     unsafe {
         let mut ret = ffi::Signature::new();
         let noncedata_ptr = match noncedata {
-            Some(arr) => arr.as_c_ptr() as *const _,
+            Some(arr) => arr.as_c_ptr().cast::<ffi::types::c_void>(),
             None => ptr::null(),
         };
         // We can assume the return value because it's not possible to construct

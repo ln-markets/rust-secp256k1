@@ -1305,7 +1305,7 @@ pub unsafe extern "C" fn rustsecp256k1_v0_13_default_illegal_callback_fn(
     _data: *mut c_void,
 ) {
     use core::str;
-    let msg_slice = slice::from_raw_parts(message as *const u8, strlen(message));
+    let msg_slice = slice::from_raw_parts(message.cast::<u8>(), strlen(message));
     let msg = str::from_utf8_unchecked(msg_slice);
     panic!("[libsecp256k1] illegal argument. {}", msg);
 }
@@ -1336,7 +1336,7 @@ pub unsafe extern "C" fn rustsecp256k1_v0_13_default_error_callback_fn(
     _data: *mut c_void,
 ) {
     use core::str;
-    let msg_slice = slice::from_raw_parts(message as *const u8, strlen(message));
+    let msg_slice = slice::from_raw_parts(message.cast::<u8>(), strlen(message));
     let msg = str::from_utf8_unchecked(msg_slice);
     panic!("[libsecp256k1] internal consistency check failed {}", msg);
 }
@@ -1617,8 +1617,11 @@ mod fuzz_dummy {
         let cx_flags = if cx == secp256k1_context_no_precomp {
             1
         } else {
-            let ptr = (cx as *const u8).add(CTX_SIZE).sub(std::mem::size_of::<c_uint>());
-            (ptr as *const c_uint).read()
+            (cx.cast::<u8>())
+                .add(CTX_SIZE)
+                .sub(std::mem::size_of::<c_uint>())
+                .cast::<c_uint>()
+                .read()
         };
         assert_eq!(cx_flags & 1, 1); // SECP256K1_FLAGS_TYPE_CONTEXT
         assert_eq!(cx_flags & required_flags, required_flags);
@@ -1835,8 +1838,8 @@ mod fuzz_dummy {
     ) -> c_int {
         check_context_flags(cx, SECP256K1_START_VERIFY);
         // Actually verify
-        let sig_sl = slice::from_raw_parts(sig as *const u8, 64);
-        let msg_sl = slice::from_raw_parts(msg32 as *const u8, 32);
+        let sig_sl = slice::from_raw_parts(sig.cast::<u8>(), 64);
+        let msg_sl = slice::from_raw_parts(msg32.cast::<u8>(), 32);
         if &sig_sl[..32] == msg_sl && sig_sl[32..] == (&*pk).0[0..32] {
             1
         } else {
@@ -1861,7 +1864,7 @@ mod fuzz_dummy {
         }
         // Sign
         let sig_sl = slice::from_raw_parts_mut(sig as *mut u8, 64);
-        let msg_sl = slice::from_raw_parts(msg32 as *const u8, 32);
+        let msg_sl = slice::from_raw_parts(msg32.cast::<u8>(), 32);
         sig_sl[..32].copy_from_slice(msg_sl);
         sig_sl[32..].copy_from_slice(&new_pk.0[..32]);
         1
@@ -1881,8 +1884,8 @@ mod fuzz_dummy {
         let mut new_pk = PublicKey::new();
         let _ = secp256k1_xonly_pubkey_tweak_add(cx, &mut new_pk, pubkey, msg32);
         // Actually verify
-        let sig_sl = slice::from_raw_parts(sig64 as *const u8, 64);
-        let msg_sl = slice::from_raw_parts(msg32 as *const u8, msglen);
+        let sig_sl = slice::from_raw_parts(sig64.cast::<u8>(), 64);
+        let msg_sl = slice::from_raw_parts(msg32.cast::<u8>(), msglen);
         if &sig_sl[..32] == msg_sl && sig_sl[32..] == (&*pubkey).0[..32] {
             1
         } else {
@@ -1907,7 +1910,7 @@ mod fuzz_dummy {
         assert_eq!(new_kp, *keypair);
         // Sign
         let sig_sl = slice::from_raw_parts_mut(sig64 as *mut u8, 64);
-        let msg_sl = slice::from_raw_parts(msg32 as *const u8, 32);
+        let msg_sl = slice::from_raw_parts(msg32.cast::<u8>(), 32);
         sig_sl[..32].copy_from_slice(msg_sl);
         sig_sl[32..].copy_from_slice(&new_kp.0[32..64]);
         1

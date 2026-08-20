@@ -182,7 +182,7 @@ mod fuzz_dummy {
         }
         // Sign
         let sig_sl = slice::from_raw_parts_mut(sig as *mut u8, 65);
-        let msg_sl = slice::from_raw_parts(msg32 as *const u8, 32);
+        let msg_sl = slice::from_raw_parts(msg32.cast::<u8>(), 32);
         sig_sl[..32].copy_from_slice(msg_sl);
         let mut out_len: size_t = 33;
         secp256k1_ec_pubkey_serialize(
@@ -206,8 +206,8 @@ mod fuzz_dummy {
         sig: *const RecoverableSignature,
         msg32: *const c_uchar,
     ) -> c_int {
-        let sig_sl = slice::from_raw_parts(sig as *const u8, 65);
-        let msg_sl = slice::from_raw_parts(msg32 as *const u8, 32);
+        let sig_sl = slice::from_raw_parts(sig.cast::<u8>(), 65);
+        let msg_sl = slice::from_raw_parts(msg32.cast::<u8>(), 32);
 
         if sig_sl[64] >= 4 {
             return 0;
