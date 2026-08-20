@@ -18,7 +18,7 @@ use crate::ellswift::ElligatorSwift;
 use crate::ffi::types::c_uint;
 use crate::ffi::{self, CPtr};
 use crate::Error::{self, InvalidPublicKey, InvalidPublicKeySum};
-use crate::{constants, ecdsa, from_hex, schnorr, Message, Scalar, Secp256k1, Verification};
+use crate::{constants, ecdsa, from_hex, schnorr, Message, Scalar, Secp256k1};
 
 /// Public key - used to verify ECDSA signatures and to do Taproot tweaks.
 ///
@@ -1054,11 +1054,7 @@ impl XOnlyPublicKey {
     }
 
     /// Checks that `sig` is a valid schnorr signature for `msg` using this public key.
-    pub fn verify<C: Verification>(
-        &self,
-        msg: &[u8],
-        sig: &schnorr::Signature,
-    ) -> Result<(), Error> {
+    pub fn verify(&self, msg: &[u8], sig: &schnorr::Signature) -> Result<(), Error> {
         schnorr::verify(sig, msg, self)
     }
 }
