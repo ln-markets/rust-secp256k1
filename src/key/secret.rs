@@ -23,9 +23,9 @@ mod encapsulate {
     ///
     /// # Side channel attacks
     ///
-    /// We have attempted to reduce the side channel attack surface by implementing a constant time `eq`
-    /// method. For similar reasons we explicitly do not implement `PartialOrd`, `Ord`, or `Hash` on
-    /// `SecretKey`. If you really want to order secret keys then you can use `AsRef` to get at the
+    /// We have attempted to reduce the side channel attack surface by implementing a constant time [`eq`]
+    /// method. For similar reasons we explicitly do not implement [`PartialOrd`], [`Ord`], or [`Hash`] on
+    /// [`SecretKey`]. If you really want to order secret keys then you can use [`AsRef`] to get at the
     /// underlying bytes and compare them - however this is almost certainly a bad idea.
     ///
     /// # Serde support
@@ -45,6 +45,8 @@ mod encapsulate {
     /// let secret_key = SecretKey::new(&mut rand::rng());
     /// # }
     /// ```
+    ///
+    /// [`eq`]: SecretKey::eq
     /// [`bincode`]: https://docs.rs/bincode
     /// [`cbor`]: https://docs.rs/cbor
     /// [cryptographically secure pseudorandom number generator]: https://en.wikipedia.org/wiki/Cryptographically_secure_pseudorandom_number_generator
@@ -59,7 +61,7 @@ mod encapsulate {
         ///
         /// # Side channel attacks
         ///
-        /// Using ordering functions (`PartialOrd`/`Ord`) on a reference to secret keys leaks data
+        /// Using ordering functions ([`PartialOrd`]/[`Ord`]) on a reference to secret keys leaks data
         /// because the implementations are not constant time. Doing so will make your code vulnerable
         /// to side channel attacks. [`SecretKey::eq`] is implemented using a constant time algorithm,
         /// please consider using it to do comparisons of secret keys.

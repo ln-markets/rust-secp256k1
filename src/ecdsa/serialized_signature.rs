@@ -3,7 +3,7 @@
 //! Implements [`SerializedSignature`] and related types.
 //!
 //! DER-serialized signatures have the issue that they can have different lengths.
-//! We want to avoid using `Vec` since that would require allocations making the code slower and
+//! We want to avoid using [`Vec`] since that would require allocations making the code slower and
 //! unable to run on platforms without allocator. We implement a special type to encapsulate
 //! serialized signatures and since it's a bit more complicated it has its own module.
 
@@ -136,11 +136,11 @@ impl<'a> TryFrom<&'a SerializedSignature> for Signature {
 }
 
 impl SerializedSignature {
-    /// Creates `SerializedSignature` from data and length.
+    /// Creates [`SerializedSignature`] from data and length.
     ///
     /// ## Panics
     ///
-    /// If `len` > `MAX_LEN`
+    /// If `len` > [`MAX_LEN`]
     #[inline]
     pub(crate) fn from_raw_parts(data: [u8; MAX_LEN], len: usize) -> Self {
         assert!(len <= MAX_LEN, "attempt to set length to {} but the maximum is {}", len, MAX_LEN);
@@ -160,12 +160,12 @@ impl SerializedSignature {
     #[inline]
     pub(crate) fn set_len_unchecked(&mut self, len: usize) { self.len = len; }
 
-    /// Convert the serialized signature into the Signature struct.
+    /// Convert the serialized signature into the [`Signature`] struct.
     /// (This DER deserializes it)
     #[inline]
     pub fn to_signature(&self) -> Result<Signature, Error> { Signature::from_der(self) }
 
-    /// Create a SerializedSignature from a Signature.
+    /// Create a [`SerializedSignature`] from a [`Signature`].
     /// (this DER serializes it)
     #[inline]
     pub fn from_signature(sig: &Signature) -> SerializedSignature { sig.serialize_der() }

@@ -70,7 +70,7 @@
 //! ```
 //!
 //! The above code requires `rust-secp256k1` to be compiled with the `rand` and `std` features
-//! enabled, to get access to [`generate_keypair`](struct.Secp256k1.html#method.generate_keypair)
+//! enabled, to get access to [`generate_keypair`].
 //! Alternately, keys and messages can be parsed from slices, like
 //!
 //! ```rust
@@ -126,7 +126,7 @@
 //! # }
 //! ```
 //!
-//! Observe that the same code using, say [`signing_only`](struct.Secp256k1.html#method.signing_only)
+//! Observe that the same code using, say [`Secp256k1::signing_only`]
 //! to generate a context would simply not compile.
 //!
 //! ## Crate features/optional dependencies

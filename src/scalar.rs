@@ -5,7 +5,7 @@
 //! In elliptic curve cryptography scalars are non-point values that can be used to multiply
 //! points. The most common type of scalars are private keys. However not all scalars are private
 //! keys. They can even be public *values*. To make handling them safer and easier this module
-//! provides the `Scalar` type and related.
+//! provides the [`Scalar`] type and related.
 //!
 
 use core::{fmt, ops, str};
@@ -17,11 +17,13 @@ use crate::constants;
 
 /// Positive 256-bit integer guaranteed to be less than the secp256k1 curve order.
 ///
-/// The difference between `SecretKey` and `Scalar` is that `Scalar` doesn't guarantee being
-/// securely usable as a private key.
+/// The difference between [`SecretKey`] and [`Scalar`] is that [`Scalar`]
+/// doesn't guarantee being securely usable as a private key.
 ///
 /// **Warning: the operations on this type are NOT constant time!**
 /// Using this with secret values is not advised.
+///
+/// [`SecretKey`]: crate::SecretKey
 // Internal representation is big endian to match what `libsecp256k1` uses.
 // Also easier to implement comparison.
 // Debug impl omitted for now, the bytes may be secret
@@ -36,9 +38,9 @@ const MAX_RAW: [u8; 32] = [
 ];
 
 impl Scalar {
-    /// Scalar representing `0`
+    /// [`Scalar`] representing `0`
     pub const ZERO: Scalar = Scalar(constants::ZERO);
-    /// Scalar representing `1`
+    /// [`Scalar`] representing `1`
     pub const ONE: Scalar = Scalar(constants::ONE);
     /// Maximum valid value: `curve_order - 1`
     pub const MAX: Scalar = Scalar(MAX_RAW);

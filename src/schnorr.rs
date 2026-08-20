@@ -71,11 +71,11 @@ impl str::FromStr for Signature {
 }
 
 impl Signature {
-    /// Construct a `Signature` from a 64 bytes array.
+    /// Construct a [`Signature`] from a 64 bytes array.
     #[inline]
     pub fn from_byte_array(sig: [u8; constants::SCHNORR_SIGNATURE_SIZE]) -> Self { Self(sig) }
 
-    /// Creates a `Signature` directly from a slice.
+    /// Creates a [`Signature`] directly from a slice.
     #[deprecated(since = "0.31.0", note = "Use `from_byte_array` instead.")]
     #[inline]
     pub fn from_slice(data: &[u8]) -> Result<Signature, Error> {

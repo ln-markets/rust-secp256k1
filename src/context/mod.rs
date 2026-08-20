@@ -20,7 +20,7 @@ mod spinlock;
 pub use internal::{rerandomize_global_context, with_global_context, with_raw_global_context};
 
 #[cfg(all(feature = "global-context", feature = "std"))]
-/// Module implementing a singleton pattern for a global `Secp256k1` context.
+/// Module implementing a singleton pattern for a global [`Secp256k1`] context.
 pub mod global {
 
     use std::ops::Deref;
@@ -28,7 +28,7 @@ pub mod global {
 
     use crate::{All, Secp256k1};
 
-    /// Proxy struct for global `SECP256K1` context.
+    /// Proxy struct for global [`SECP256K1`] context.
     #[derive(Debug, Copy, Clone)]
     pub struct GlobalContext {
         __private: (),
@@ -62,7 +62,7 @@ pub mod global {
 ///
 /// # Safety
 ///
-/// This trait is marked unsafe to allow unsafe implementations of `deallocate`.
+/// This trait is marked unsafe to allow unsafe implementations of [`Self::deallocate`].
 pub unsafe trait Context: private::Sealed {
     /// Flags for the ffi.
     const FLAGS: c_uint;
@@ -317,7 +317,7 @@ unsafe impl Context for AllPreallocated<'_> {
 /// # Safety
 ///
 /// This trait is used internally to gate which context markers can safely
-/// be used with the `preallocated_gen_new` function. Do not implement it
+/// be used with the [`Secp256k1::preallocated_gen_new`] function. Do not implement it
 /// on your own structures.
 pub unsafe trait PreallocatedContext<'a> {}
 
@@ -351,13 +351,15 @@ impl<'buf> Secp256k1<AllPreallocated<'buf>> {
     ) -> Result<Secp256k1<AllPreallocated<'buf>>, Error> {
         Secp256k1::preallocated_gen_new(buf)
     }
-    /// Uses the ffi `secp256k1_context_preallocated_size` to check the memory size needed for a context.
+    /// Uses the ffi [`secp256k1_context_preallocated_size`] to check the memory size needed for a context.
+    ///
+    /// [`secp256k1_context_preallocated_size`]: ffi::secp256k1_context_preallocated_size
     pub fn preallocate_size() -> usize { Self::preallocate_size_gen() }
 
     /// Creates a context from a raw context.
     ///
     /// The returned [`core::mem::ManuallyDrop`] context will never deallocate the memory pointed to
-    /// by `raw_ctx` nor destroy the context. This may lead to memory leaks. `ManuallyDrop::drop`
+    /// by `raw_ctx` nor destroy the context. This may lead to memory leaks. [`ManuallyDrop::drop`]
     /// (or [`core::ptr::drop_in_place`]) will only destroy the context; the caller is required to
     /// free the memory.
     ///
@@ -371,7 +373,7 @@ impl<'buf> Secp256k1<AllPreallocated<'buf>> {
     /// * The version of `libsecp256k1` used to create `raw_ctx` must be **exactly the one linked
     ///   into this library**.
     /// * The lifetime of the `raw_ctx` pointer must outlive `'buf`.
-    /// * `raw_ctx` must point to writable memory (cannot be `ffi::secp256k1_context_no_precomp`),
+    /// * `raw_ctx` must point to writable memory (cannot be [`ffi::secp256k1_context_no_precomp`]),
     ///   **or** the user must never attempt to rerandomize the context.
     pub unsafe fn from_raw_all(
         raw_ctx: NonNull<ffi::Context>,

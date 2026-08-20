@@ -26,7 +26,7 @@ pub enum RecoveryId {
 }
 
 impl RecoveryId {
-    /// Creates a `RecoveryId` from a `u8` value by masking off the top 6 bits.
+    /// Creates a [`RecoveryId`] from a `u8` value by masking off the top 6 bits.
     #[inline]
     pub const fn from_u8_masked(id: u8) -> RecoveryId {
         match id & 0x03 {
@@ -37,7 +37,7 @@ impl RecoveryId {
         }
     }
 
-    /// Returns the `RecoveryId` as an integer.
+    /// Returns the [`RecoveryId`] as an integer.
     pub const fn to_u8(self) -> u8 { self as u8 }
 }
 
@@ -195,8 +195,11 @@ impl RecoverableSignature {
     /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
     /// and includes 32 bytes of noncedata in the nonce generation via inclusion in
     /// one of the hash operations during nonce generation. This is useful when multiple
-    /// signatures are needed for the same Message and SecretKey while still using RFC6979.
+    /// signatures are needed for the same [`Message`] and [`SecretKey`] while
+    /// still using RFC6979.
     /// Requires a signing-capable context.
+    ///
+    /// [`SecretKey`]: key::SecretKey
     pub fn sign_ecdsa_recoverable_with_noncedata(
         msg: impl Into<Message>,
         sk: &key::SecretKey,
@@ -247,8 +250,11 @@ impl<C: Signing> Secp256k1<C> {
     /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
     /// and includes 32 bytes of noncedata in the nonce generation via inclusion in
     /// one of the hash operations during nonce generation. This is useful when multiple
-    /// signatures are needed for the same Message and SecretKey while still using RFC6979.
+    /// signatures are needed for the same [`Message`] and [`SecretKey`] while
+    /// still using RFC6979.
     /// Requires a signing-capable context.
+    ///
+    /// [`SecretKey`]: crate::SecretKey
     #[deprecated(
         since = "0.32.0",
         note = "use RecoverableSignature::sign_ecdsa_recoverable_with_noncedata instead"

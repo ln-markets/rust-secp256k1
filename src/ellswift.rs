@@ -21,7 +21,7 @@
 //! - Return the first in [u + 4 * Y^2, (-X/Y - u) / 2, (X/Y - u) / 2] that is an
 //!   X coordinate on the curve (at least one of them is, for any u and t).
 //!
-//! Then an `ElligatorSwift` encoding of x consists of the 32-byte big-endian
+//! Then an [`ElligatorSwift`] encoding of x consists of the 32-byte big-endian
 //! encodings of field elements u and t concatenated, where f(u,t) = x.
 //! The encoding algorithm is described in the paper, and effectively picks a
 //! uniformly random pair (u,t) among those which encode x.
@@ -80,7 +80,7 @@ where
 pub struct ElligatorSwift(ffi::ElligatorSwift);
 
 impl ElligatorSwift {
-    /// Create a new `ElligatorSwift` object from a 64-byte array.
+    /// Create a new [`ElligatorSwift`] object from a 64-byte array.
     pub fn new(secret_key: SecretKey, rand: [u8; 32]) -> ElligatorSwift {
         let mut ell_out = [0u8; constants::ELLSWIFT_ENCODING_SIZE];
         unsafe {
@@ -95,20 +95,20 @@ impl ElligatorSwift {
         ElligatorSwift(ffi::ElligatorSwift::from_array(ell_out))
     }
 
-    /// Creates an `ElligatorSwift` object from a 64-byte array.
+    /// Creates an [`ElligatorSwift`] object from a 64-byte array.
     pub fn from_array(ellswift: [u8; 64]) -> ElligatorSwift {
         ElligatorSwift(ffi::ElligatorSwift::from_array(ellswift))
     }
 
-    /// Creates an `ElligatorSwift` object from a byte array.
+    /// Creates an [`ElligatorSwift`] object from a byte array.
     pub fn from_byte_array(ellswift: [u8; 64]) -> ElligatorSwift {
         ElligatorSwift(ffi::ElligatorSwift::from_array(ellswift))
     }
 
-    /// Returns the 64-byte array representation of this `ElligatorSwift` object.
+    /// Returns the 64-byte array representation of this [`ElligatorSwift`] object.
     pub fn to_array(&self) -> [u8; 64] { self.0.to_array() }
 
-    /// Returns the byte array representation of this `ElligatorSwift` object.
+    /// Returns the byte array representation of this [`ElligatorSwift`] object.
     pub fn to_byte_array(&self) -> [u8; 64] { self.0.to_array() }
 
     /// Creates the Elligator Swift encoding from a secret key, using some aux_rand if defined.
@@ -142,7 +142,7 @@ impl ElligatorSwift {
         ElligatorSwift(ffi::ElligatorSwift::from_array(es_out))
     }
 
-    /// Computes the `ElligatorSwift` encoding for a valid public key
+    /// Computes the [`ElligatorSwift`] encoding for a valid public key
     /// # Example
     /// ```
     /// # #[cfg(feature = "alloc")] {
@@ -156,7 +156,7 @@ impl ElligatorSwift {
     #[deprecated(since = "TBD", note = "use from_pubkey_with_rnd instead")]
     pub fn from_pubkey(pk: PublicKey) -> ElligatorSwift { Self::encode(pk, [0u8; 32]) }
 
-    /// Computes the `ElligatorSwift` encoding for a valid public key usin 32 bytes of randomness.
+    /// Computes the [`ElligatorSwift`] encoding for a valid public key usin 32 bytes of randomness.
     /// The randomness must not be deterministic function of the public key (though it can be
     /// derived from the private key)
     pub fn from_pubkey_with_rnd(pk: PublicKey, rnd32: [u8; 32]) -> ElligatorSwift {
@@ -210,10 +210,10 @@ impl ElligatorSwift {
         ElligatorSwiftSharedSecret(shared_secret)
     }
 
-    /// Computes a shared secret, just like `shared_secret`, but with a custom hash function
+    /// Computes a shared secret, just like [`Self::shared_secret`], but with a custom hash function
     /// for computing the shared secret. For compatibility with other libraries, you should
-    /// use `shared_secret` instead, which is already compatible with BIP324.
-    /// The hash function takes three arguments: the shared point, and the `ElligatorSwift`
+    /// use [`Self::shared_secret`] instead, which is already compatible with BIP324.
+    /// The hash function takes three arguments: the shared point, and the [`ElligatorSwift`]
     /// encodings of the two parties and returns a 32-byte shared secret.
     pub fn shared_secret_with_hasher<F>(
         ellswift_a: ElligatorSwift,
@@ -244,7 +244,7 @@ impl ElligatorSwift {
         ElligatorSwiftSharedSecret(shared_secret)
     }
 
-    /// Encodes a public key into an `ElligatorSwift` encoding
+    /// Encodes a public key into an [`ElligatorSwift`] encoding
     fn encode(pk: PublicKey, rnd32: [u8; 32]) -> ElligatorSwift {
         let mut ell_out = [0u8; constants::ELLSWIFT_ENCODING_SIZE];
         unsafe {
@@ -259,7 +259,7 @@ impl ElligatorSwift {
         ElligatorSwift(ffi::ElligatorSwift::from_array(ell_out))
     }
 
-    /// Decodes an `ElligatorSwift` encoding into a [`PublicKey`].
+    /// Decodes an [`ElligatorSwift`] encoding into a [`PublicKey`].
     pub(crate) fn decode(ell: ElligatorSwift) -> PublicKey {
         unsafe {
             let mut pk = ffi::PublicKey::new();
@@ -275,8 +275,8 @@ impl ElligatorSwift {
     }
 }
 
-/// The result of `ElligatorSwift::shared_secret`, which is a shared secret
-/// computed from the x-only ECDH using both parties' public keys (`ElligatorSwift` encoded) and our own
+/// The result of [`ElligatorSwift::shared_secret`], which is a shared secret
+/// computed from the x-only ECDH using both parties' public keys ([`ElligatorSwift`] encoded) and our own
 /// private key.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ElligatorSwiftSharedSecret([u8; 32]);
