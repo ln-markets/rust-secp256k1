@@ -852,6 +852,21 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
+        link_name = "rustsecp256k1_v0_13_musig_nonce_gen_counter"
+    )]
+    pub fn secp256k1_musig_nonce_gen_counter(
+        cx: *const Context,
+        secnonce: *mut MusigSecNonce,
+        pubnonce: *mut MusigPubNonce,
+        nonrepeating_cnt: u64,
+        keypair: *const Keypair,
+        msg32: *const c_uchar,
+        keyagg_cache: *const MusigKeyAggCache,
+        extra_input32: *const c_uchar,
+    ) -> c_int;
+
+    #[cfg_attr(
+        not(rust_secp_no_symbol_renaming),
         link_name = "rustsecp256k1_v0_13_musig_nonce_agg"
     )]
     pub fn secp256k1_musig_nonce_agg(
