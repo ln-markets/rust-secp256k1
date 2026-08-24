@@ -33,6 +33,7 @@ Done as an initial PR [#716](https://github.com/rust-bitcoin/rust-secp256k1/pull
 * [#802](https://github.com/rust-bitcoin/rust-secp256k1/pull/802)
 * [#803](https://github.com/rust-bitcoin/rust-secp256k1/pull/803)
 * [#805](https://github.com/rust-bitcoin/rust-secp256k1/pull/805)
+* [#941](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/941)
 
 # 0.31.1 - 2025-06-23
 
