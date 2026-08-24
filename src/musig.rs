@@ -49,7 +49,7 @@ impl fmt::Display for ParseError {
     }
 }
 
-/// Session Id for a MuSig session.
+/// Session secret randomness for a MuSig signing session.
 #[allow(missing_copy_implementations)]
 #[derive(Debug, Eq, PartialEq)]
 pub struct SessionSecretRand([u8; 32]);
@@ -63,21 +63,84 @@ impl SessionSecretRand {
         SessionSecretRand(session_secrand)
     }
 
-    /// Creates a new [`SessionSecretRand`] with the given bytes.
+    /// Creates a new [`SessionSecretRand`] with the given bytes mixed with secret key material.
     ///
-    /// Special care must be taken that the bytes are unique for each call to
-    /// [`KeyAggCache::nonce_gen`] or [`new_nonce_pair`]. The simplest
-    /// recommendation is to use a cryptographically random 32-byte value.
+    /// Special care must be taken that `inner` is unique for every call to this method
+    /// made with the same `sk`: reusing a value produces a repeated nonce, which leaks the
+    /// secret key. The simplest recommendation is to use a cryptographically random 32-byte
+    /// value.
+    ///
+    /// Because `sk` is mixed into the returned value, `inner` itself does not need to be
+    /// unpredictable or kept secret; a non-repeating counter or similar weak value is
+    /// sufficient. If you have access to a non-repeating counter, consider
+    /// [`new_nonce_pair_counter`] or [`KeyAggCache::nonce_gen`], which key the
+    /// nonce derivation directly. If you cannot provide a secret key, but have access to
+    /// uniformly random bytes, then see [`SessionSecretRand::assume_uniformly_random`].
+    ///
+    /// The mixing is the same as the one done by libsecp256k1's nonce function when it is
+    /// given a secret key, as specified in BIP-327's NonceGen: the returned value is
+    /// `SHA256_tagged("MuSig/aux", inner) XOR sk`.
     ///
     /// If the `rand` feature is enabled, [`SessionSecretRand::from_rng`] can be used to generate a
-    /// random session ID.
+    /// random session secret.
     ///
     /// # Panics
     ///
-    /// Panics if passed the all-zeros string. This is disallowed by the upstream library. The input
-    /// to this function should either be the whitened output of a random number generator, or if
-    /// that is not available, the output of a stable monotonic counter.
-    pub fn assume_unique_per_nonce_gen(inner: [u8; 32]) -> Self {
+    /// Panics if the value mixed with `sk` is the all-zeros string, i.e., if the tagged hash
+    /// of `inner` equals the secret bytes of `sk`. An all-zeros session secret is disallowed
+    /// by the upstream library. This cannot occur in practice unless the input was
+    /// deliberately constructed from the secret key.
+    pub fn assume_unique_per_nonce_gen(inner: [u8; 32], sk: &SecretKey) -> Self {
+        // Mix as in BIP-327 NonceGen: rand = SHA256_tagged("MuSig/aux", inner) XOR sk. This
+        // matches libsecp256k1's `secp256k1_nonce_function_musig` when a seckey is provided,
+        // so hashing `inner` before the XOR keeps the construction identical to upstream.
+        const MUSIG_AUX_TAG: &[u8] = b"MuSig/aux";
+        let mut mixed = [0u8; 32];
+        let ret = crate::with_global_context(
+            |secp: &Secp256k1<crate::AllPreallocated>| unsafe {
+                ffi::secp256k1_tagged_sha256(
+                    secp.ctx.as_ptr(),
+                    mixed.as_mut_ptr(),
+                    MUSIG_AUX_TAG.as_ptr(),
+                    MUSIG_AUX_TAG.len(),
+                    inner.as_ptr(),
+                    inner.len(),
+                )
+            },
+            None,
+        );
+        // The upstream function only fails on null arguments.
+        debug_assert_eq!(ret, 1);
+
+        for (this, that) in mixed.iter_mut().zip(sk.to_secret_bytes().iter()) {
+            *this ^= *that;
+        }
+
+        // See SecretKey::eq for this "constant-time" algorithm for comparison against zero.
+        let mixed_or = mixed.iter().fold(0, |accum, x| accum | *x);
+        assert!(
+            unsafe { core::ptr::read_volatile(&mixed_or) != 0 },
+            "session secrets may not be all zero",
+        );
+
+        SessionSecretRand(mixed)
+    }
+
+    /// Creates a new [`SessionSecretRand`] directly from the given bytes, without mixing in
+    /// any secret key material.
+    ///
+    /// The input to this function must be UNIFORMLY RANDOM AND KEPT SECRET, even from the
+    /// other signers. If a co-signer can predict these bytes, they can recompute your secret
+    /// nonce and extract your secret key from your partial signature. Prefer
+    /// [`SessionSecretRand::from_rng`], or [`SessionSecretRand::assume_unique_per_nonce_gen`]
+    /// which mixes in secret key material and therefore only requires uniqueness. If you do
+    /// not have access to a random number generator, but do have access to a non-repeating
+    /// counter, use [`new_nonce_pair_counter`] or [`KeyAggCache::nonce_gen`] instead.
+    ///
+    /// # Panics
+    ///
+    /// Panics if passed the all-zeros string. This is disallowed by the upstream library.
+    pub fn assume_uniformly_random(inner: [u8; 32]) -> Self {
         // See SecretKey::eq for this "constant-time" algorithm for comparison against zero.
         let inner_or = inner.iter().fold(0, |accum, x| accum | *x);
         assert!(
@@ -130,34 +193,37 @@ impl fmt::Display for InvalidTweakErr {
 
 /// Low level API for starting a signing session by generating a nonce.
 ///
-/// Use [`KeyAggCache::nonce_gen`] whenever possible. This API provides full flexibility in
-/// providing custom nonce generation, but should be used with care.
+/// Use [`KeyAggCache::nonce_gen`] or [`KeyAggCache::nonce_gen_with_uniform_randomness`]
+/// whenever possible. This API provides full flexibility in providing custom nonce
+/// generation, but should be used with care.
 ///
 /// This function outputs a [`SecretNonce`] that will be required for signing and a
 /// corresponding [`PublicNonce`] that is intended to be sent to other signers.
 ///
 /// MuSig differs from regular Schnorr signing in that implementers _must_ take
-/// special care to not reuse a nonce. If you cannot provide a `sec_key`, `session_secrand`
-/// must be UNIFORMLY RANDOM AND KEPT SECRET (even from other signers). Refer to libsecp256k1
-/// documentation for additional considerations.
+/// special care to not reuse a nonce. Unless `session_secrand` was constructed with secret
+/// key material mixed in, it must be UNIFORMLY RANDOM AND KEPT SECRET (even from other
+/// signers); see [`SessionSecretRand`] for the requirements of each constructor. Refer to
+/// the libsecp256k1 documentation for additional considerations.
 ///
 /// MuSig2 nonces can be precomputed without knowing the aggregate public key, or the message to
 /// sign. Refer to the libsecp256k1 documentation for additional considerations.
 ///
 /// # Arguments
 ///
-/// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each call
-///   to this function must have a UNIQUE `session_secrand`.
+/// * `session_secrand`: [`SessionSecretRand`] identifier for this session. Each call to this
+///   function must have a UNIQUE `session_secrand`. If you do not have access to good
+///   randomness for `session_secrand`, but you have access to a non-repeating counter, then see
+///   [`new_nonce_pair_counter`].
 /// * `key_agg_cache`: Optional [`KeyAggCache`] used to create the public key. Provide this for
 ///   maximal mis-use resistance.
 /// * `sec_key`: Optional [`SecretKey`] that we will use to sign to create a partial signature.
 ///   Provide this for maximal mis-use resistance.
 /// * `pub_key`: [`PublicKey`] that we will use to create a partial signature. The [`SecretNonce`]
 ///   output of this function cannot be used to sign for any other public key.
-/// * `msg`: Optional message that will be signed later on. Provide this for maximal misuse
+/// * `msg`: Optional message that will be signed later on. Provide this for maximal mis-use
 ///   resistance.
-/// * `extra_rand`: Additional randomness for mis-use resistance. Provide this for maximal misuse
-///   resistance.
+/// * `extra_rand`: Additional randomness. Provide this for maximal mis-use resistance.
 ///
 /// Remember that nonce reuse will immediately leak the secret key!
 ///
@@ -168,15 +234,17 @@ impl fmt::Display for InvalidTweakErr {
 /// # #[cfg(feature = "rand")] {
 /// # use secp256k1::{PublicKey, SecretKey};
 /// # use secp256k1::musig::{new_nonce_pair, SessionSecretRand};
-/// // The session id must be sampled at random. Read documentation for more details.
+/// // The session secret must be sampled uniformly at random and kept secret.
+/// // Read documentation for more details.
 /// let session_secrand = SessionSecretRand::from_rng(&mut rand::rng());
 /// let sk = SecretKey::new(&mut rand::rng());
 /// let pk = PublicKey::from_secret_key(&sk);
 ///
-/// // Supply extra auxiliary randomness to prevent misuse(for example, time of day)
-/// let extra_rand : Option<[u8; 32]> = None;
+/// // Supply extra auxiliary randomness to prevent mis-use (for example, the current time)
+/// let extra_rand: Option<[u8; 32]> = None;
 ///
-/// let (_sec_nonce, _pub_nonce) = new_nonce_pair(session_secrand, None, Some(sk), pk, None, None);
+/// let (_sec_nonce, _pub_nonce) =
+///     new_nonce_pair(session_secrand, None, Some(sk), pk, None, extra_rand);
 /// # }
 /// ```
 pub fn new_nonce_pair(
@@ -237,8 +305,115 @@ pub fn new_nonce_pair(
             // - msg is 32 bytes
             // - Key agg cache is valid
             // - extra input is 32 bytes
-            // This can only happen when the session id is all zeros
-            panic!("A zero session id was supplied")
+            // This can only happen when the session secret is all zeros
+            panic!("A zero session secret was supplied")
+        } else {
+            let pub_nonce = PublicNonce(pub_nonce.assume_init());
+            let sec_nonce = SecretNonce(sec_nonce.assume_init());
+            (sec_nonce, pub_nonce)
+        }
+    }
+}
+
+/// Low level API for starting a signing session by generating a nonce from a counter.
+///
+/// Use [`KeyAggCache::nonce_gen`] whenever possible. This API provides full flexibility in
+/// providing custom nonce generation, but should be used with care.
+///
+/// This function outputs a [`SecretNonce`] that will be required for signing and a
+/// corresponding [`PublicNonce`] that is intended to be sent to other signers.
+///
+/// This function differs from [`new_nonce_pair`] by accepting a non-repeating counter value
+/// instead of a secret random value. This requires that a secret key is provided (through the
+/// `keypair` argument), as opposed to [`new_nonce_pair`] where the secret key is optional.
+///
+/// MuSig differs from regular Schnorr signing in that implementers _must_ take
+/// special care to not reuse a nonce. The `nonrepeating_cnt` argument must be a counter value
+/// that never repeats, i.e., you must never call this function twice with the same `keypair`
+/// and `nonrepeating_cnt` value. For example, this implies that if the same keypair is used
+/// with this function on multiple devices, none of the devices should have the same counter
+/// value as any other device. Refer to the libsecp256k1 documentation for additional considerations.
+///
+/// MuSig2 nonces can be precomputed without knowing the aggregate public key, or the message to
+/// sign. Refer to the libsecp256k1 documentation for additional considerations.
+///
+/// # Arguments
+///
+/// * `nonrepeating_cnt`: Value of a counter as explained above. Must be unique to this call to
+///   this function for the given `keypair`.
+/// * `key_agg_cache`: Optional [`KeyAggCache`] used to create the public key. Provide this for
+///   maximal mis-use resistance.
+/// * `keypair`: [`Keypair`] of the signer creating the nonce. The [`SecretNonce`] output of this
+///   function cannot be used to sign for any other keypair.
+/// * `msg`: Optional message that will be signed later on. Provide this for maximal mis-use
+///   resistance.
+/// * `extra_rand`: Additional randomness. Provide this for maximal mis-use resistance.
+///
+/// Remember that nonce reuse will immediately leak the secret key!
+///
+/// # Examples
+///
+/// ```rust
+/// # #[cfg(feature = "std")]
+/// # #[cfg(feature = "rand")] {
+/// # use secp256k1::{Keypair, SecretKey};
+/// # use secp256k1::musig::new_nonce_pair_counter;
+/// let keypair = Keypair::from_secret_key(&SecretKey::new(&mut rand::rng()));
+///
+/// // Supply extra auxiliary randomness to prevent mis-use (for example, the current time)
+/// let extra_rand: Option<[u8; 32]> = None;
+///
+/// // The counter must never repeat for this keypair. Read documentation for more details.
+/// let nonrepeating_cnt = 0;
+/// let (_sec_nonce, _pub_nonce) =
+///     new_nonce_pair_counter(nonrepeating_cnt, None, &keypair, None, extra_rand);
+/// # }
+/// ```
+pub fn new_nonce_pair_counter(
+    nonrepeating_cnt: u64,
+    key_agg_cache: Option<&KeyAggCache>,
+    keypair: &Keypair,
+    msg: Option<&[u8; 32]>,
+    extra_rand: Option<[u8; 32]>,
+) -> (SecretNonce, PublicNonce) {
+    let extra_ptr = extra_rand.as_ref().map(|e| e.as_ptr()).unwrap_or(core::ptr::null());
+    let msg_ptr = msg.as_ref().map(|e| e.as_c_ptr()).unwrap_or(core::ptr::null());
+    let cache_ptr = key_agg_cache.map(|e| e.as_ptr()).unwrap_or(core::ptr::null());
+
+    let mut seed = keypair.to_secret_bytes();
+    if let Some(bytes) = extra_rand {
+        for (this, that) in seed.iter_mut().zip(bytes.iter()) {
+            *this ^= *that;
+        }
+    }
+
+    unsafe {
+        let mut sec_nonce = MaybeUninit::<ffi::MusigSecNonce>::uninit();
+        let mut pub_nonce = MaybeUninit::<ffi::MusigPubNonce>::uninit();
+
+        let ret = crate::with_global_context(
+            |secp: &Secp256k1<crate::AllPreallocated>| {
+                ffi::secp256k1_musig_nonce_gen_counter(
+                    secp.ctx.as_ptr(),
+                    sec_nonce.as_mut_ptr(),
+                    pub_nonce.as_mut_ptr(),
+                    nonrepeating_cnt,
+                    keypair.as_c_ptr(),
+                    msg_ptr,
+                    cache_ptr,
+                    extra_ptr,
+                )
+            },
+            Some(&seed),
+        );
+
+        if ret == 0 {
+            // Rust type system guarantees that
+            // - input keypair is valid
+            // - msg is 32 bytes
+            // - Key agg cache is valid
+            // - extra input is 32 bytes
+            unreachable!("Arguments must be valid and well-typed")
         } else {
             let pub_nonce = PublicNonce(pub_nonce.assume_init());
             let sec_nonce = SecretNonce(sec_nonce.assume_init());
@@ -586,14 +761,91 @@ impl KeyAggCache {
         }
     }
 
-    /// Starts a signing session by generating a nonce.
+    /// Starts a signing session by generating a nonce from a counter.
     ///
     /// This function outputs a [`SecretNonce`] that will be required for signing and a
     /// corresponding [`PublicNonce`] that is intended to be sent to other signers.
     ///
     /// MuSig differs from regular Schnorr signing in that implementers _must_ take
-    /// special care to not reuse a nonce. If you cannot provide a `sec_key`, `session_secrand`
-    /// must be UNIFORMLY RANDOM AND KEPT SECRET (even from other signers).
+    /// special care to not reuse a nonce. The `nonrepeating_cnt` argument must be a counter
+    /// value that never repeats, i.e., you must never call this function twice with the same
+    /// `keypair` and `nonrepeating_cnt` value. For example, this implies that if the same
+    /// keypair is used with this function on multiple devices, none of the devices should
+    /// have the same counter value as any other device. Refer to the libsecp256k1
+    /// documentation for additional considerations.
+    ///
+    /// If you do not have access to a non-repeating counter, but do have access to uniformly
+    /// random secret bytes, see [`KeyAggCache::nonce_gen_with_uniform_randomness`].
+    ///
+    /// MuSig2 nonces can be precomputed without knowing the aggregate public key, or the message to
+    /// sign. See [`new_nonce_pair_counter`], which allows generating a [`SecretNonce`] and
+    /// [`PublicNonce`] with only the counter and the keypair.
+    ///
+    /// Remember that nonce reuse will immediately leak the secret key!
+    ///
+    /// # Returns
+    ///
+    /// A pair of ([`SecretNonce`], [`PublicNonce`]) that can be later used for signing and
+    /// aggregation.
+    ///
+    /// # Arguments
+    ///
+    /// * `nonrepeating_cnt`: Value of a counter that must be unique to this call to this function
+    ///   for the given `keypair`.
+    /// * `keypair`: [`Keypair`] of the signer creating the nonce. The [`SecretNonce`] output of
+    ///   this function cannot be used to sign for any other keypair.
+    /// * `msg`: message that will be signed later on.
+    /// * `extra_rand`: Additional randomness for mis-use resistance.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # #[cfg(feature = "std")]
+    /// # #[cfg(feature = "rand")] {
+    /// # use secp256k1::{SecretKey, Keypair, PublicKey};
+    /// # use secp256k1::musig::KeyAggCache;
+    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
+    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
+    /// #
+    /// let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
+    ///
+    /// // The counter must never repeat for this keypair. Read documentation for more details.
+    /// let nonrepeating_cnt = 0;
+    /// let keypair = Keypair::from_secret_key(&sk1);
+    ///
+    /// let msg = b"Public message we want to sign!!";
+    ///
+    /// // Supply extra auxiliary randomness to prevent mis-use (for example, the current time)
+    /// let extra_rand: Option<[u8; 32]> = None;
+    /// let (_sec_nonce, _pub_nonce) =
+    ///     key_agg_cache.nonce_gen(nonrepeating_cnt, &keypair, msg, extra_rand);
+    /// # }
+    /// ```
+    pub fn nonce_gen(
+        &self,
+        nonrepeating_cnt: u64,
+        keypair: &Keypair,
+        msg: &[u8; 32],
+        extra_rand: Option<[u8; 32]>,
+    ) -> (SecretNonce, PublicNonce) {
+        new_nonce_pair_counter(nonrepeating_cnt, Some(self), keypair, Some(msg), extra_rand)
+    }
+
+    /// Starts a signing session by generating a nonce from uniformly random bytes.
+    ///
+    /// This function outputs a [`SecretNonce`] that will be required for signing and a
+    /// corresponding [`PublicNonce`] that is intended to be sent to other signers.
+    ///
+    /// MuSig differs from regular Schnorr signing in that implementers _must_ take
+    /// special care to not reuse a nonce. Each call to this function must have a UNIQUE
+    /// `session_secrand` that is UNIFORMLY RANDOM AND KEPT SECRET, even from the other
+    /// signers. If a co-signer can predict these bytes, they can recompute your secret
+    /// nonce and extract your secret key from your partial signature. See
+    /// [`SessionSecretRand`] for the requirements of each constructor. If you do not have
+    /// access to uniform randomness for `session_secrand`, but you have access to a
+    /// non-repeating counter, use [`KeyAggCache::nonce_gen`] instead.
     /// Refer to the libsecp256k1 documentation for additional considerations.
     ///
     /// MuSig2 nonces can be precomputed without knowing the aggregate public key, or the message to
@@ -611,11 +863,13 @@ impl KeyAggCache {
     ///
     /// # Arguments
     ///
-    /// * `session_secrand`: [`SessionSecretRand`] Uniform random identifier for this session. Each
-    ///   call to this function must have a UNIQUE `session_secrand`.
+    /// * `session_secrand`: [`SessionSecretRand`] identifier for this session. Must be UNIFORMLY
+    ///   RANDOM AND KEPT SECRET and unique to each call to this function, as described above.
     /// * `pub_key`: [`PublicKey`] of the signer creating the nonce.
     /// * `msg`: message that will be signed later on.
-    /// * `extra_rand`: Additional randomness for mis-use resistance.
+    /// * `extra_rand`: Additional randomness for mis-use resistance. Unlike the other nonce
+    ///   generation APIs, where this input is optional, here it is mandatory and must be
+    ///   UNIFORMLY RANDOM, freshly sampled for each call to this function.
     ///
     /// # Examples
     ///
@@ -630,27 +884,30 @@ impl KeyAggCache {
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     /// #
     /// let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
-    /// // The session id must be sampled at random. Read documentation for more details.
+    /// // The session secret must be sampled uniformly at random and kept secret.
+    /// // Read documentation for more details.
     /// let session_secrand = SessionSecretRand::from_rng(&mut rand::rng());
     ///
-    /// // Provide the current time for mis-use resistance
     /// let msg = b"Public message we want to sign!!";
-    /// let extra_rand : Option<[u8; 32]> = None;
-    /// let (_sec_nonce, _pub_nonce) =
-    ///     key_agg_cache.nonce_gen(session_secrand, pub_key1, msg, extra_rand);
+    ///
+    /// // Provide additional uniformly random bytes for mis-use resistance
+    /// let extra_rand: [u8; 32] = rand::random();
+    /// let (_sec_nonce, _pub_nonce) = key_agg_cache.nonce_gen_with_uniform_randomness(
+    ///     session_secrand,
+    ///     pub_key1,
+    ///     msg,
+    ///     extra_rand,
+    /// );
     /// # }
     /// ```
-    pub fn nonce_gen(
+    pub fn nonce_gen_with_uniform_randomness(
         &self,
         session_secrand: SessionSecretRand,
         pub_key: PublicKey,
         msg: &[u8; 32],
-        extra_rand: Option<[u8; 32]>,
+        extra_rand: [u8; 32],
     ) -> (SecretNonce, PublicNonce) {
-        // The secret key here is supplied as NULL. This is okay because we supply the
-        // public key and the message.
-        // This makes a simple API for the user because it does not require them to pass here.
-        new_nonce_pair(session_secrand, Some(self), None, pub_key, Some(msg), extra_rand)
+        new_nonce_pair(session_secrand, Some(self), None, pub_key, Some(msg), Some(extra_rand))
     }
 
     /// Gets a const pointer to the inner [`KeyAggCache`].
@@ -925,25 +1182,24 @@ impl AggregatedNonce {
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
-    /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, SessionSecretRand};
+    /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache};
     /// # let sk1 = SecretKey::new(&mut rand::rng());
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
     /// # let sk2 = SecretKey::new(&mut rand::rng());
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// # let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
-    /// // The session id must be sampled at random. Read documentation for more details.
+    /// // The counter must never repeat for a given keypair.
+    /// // Read documentation for more details.
     ///
     /// let msg = b"Public message we want to sign!!";
     ///
-    /// let session_secrand1 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (_sec_nonce1, pub_nonce1) =
-    ///     key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None);
+    /// let keypair1 = Keypair::from_secret_key(&sk1);
+    /// let (_sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(0, &keypair1, msg, None);
     ///
     /// // Signer two does the same: Possibly on a different device
-    /// let session_secrand2 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (_sec_nonce2, pub_nonce2) =
-    ///     key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None);
+    /// let keypair2 = Keypair::from_secret_key(&sk2);
+    /// let (_sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen(0, &keypair2, msg, None);
     ///
     /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     /// # }
@@ -1097,28 +1353,24 @@ impl Session {
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
-    /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, Session, SessionSecretRand};
+    /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, Session};
     /// # let sk1 = SecretKey::new(&mut rand::rng());
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
     /// # let sk2 = SecretKey::new(&mut rand::rng());
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// # let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
-    /// // The session id must be sampled at random. Read documentation for more details.
+    /// // The counter must never repeat for a given keypair.
+    /// // Read documentation for more details.
     ///
     /// let msg = b"Public message we want to sign!!";
     ///
-    /// // Provide the current time for mis-use resistance
-    /// let session_secrand1 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let extra_rand1 : Option<[u8; 32]> = None;
-    /// let (_sec_nonce1, pub_nonce1) =
-    ///     key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, extra_rand1);
+    /// let keypair1 = Keypair::from_secret_key(&sk1);
+    /// let (_sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(0, &keypair1, msg, None);
     ///
     /// // Signer two does the same. Possibly on a different device
-    /// let session_secrand2 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let extra_rand2 : Option<[u8; 32]> = None;
-    /// let (_sec_nonce2, pub_nonce2) =
-    ///     key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, extra_rand2);
+    /// let keypair2 = Keypair::from_secret_key(&sk2);
+    /// let (_sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen(0, &keypair2, msg, None);
     ///
     /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     ///
@@ -1234,26 +1486,24 @@ impl Session {
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
-    /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, SessionSecretRand, Session};
+    /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, Session};
     /// # let sk1 = SecretKey::new(&mut rand::rng());
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
     /// # let sk2 = SecretKey::new(&mut rand::rng());
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// # let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
-    /// // The session id must be sampled at random. Read documentation for more details.
+    /// // The counter must never repeat for a given keypair.
+    /// // Read documentation for more details.
     ///
     /// let msg = b"Public message we want to sign!!";
     ///
-    /// // Provide the current time for mis-use resistance
-    /// let session_secrand1 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (mut sec_nonce1, pub_nonce1) =
-    ///     key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None);
+    /// let keypair1 = Keypair::from_secret_key(&sk1);
+    /// let (sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(0, &keypair1, msg, None);
     ///
     /// // Signer two does the same. Possibly on a different device
-    /// let session_secrand2 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (_sec_nonce2, pub_nonce2) =
-    ///     key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None);
+    /// let keypair2 = Keypair::from_secret_key(&sk2);
+    /// let (_sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen(0, &keypair2, msg, None);
     ///
     /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     ///
@@ -1263,10 +1513,9 @@ impl Session {
     ///     msg,
     /// );
     ///
-    /// let keypair = Keypair::from_secret_key(&sk1);
     /// let partial_sig1 = session.partial_sign(
     ///     sec_nonce1,
-    ///     &keypair,
+    ///     &keypair1,
     ///     &key_agg_cache,
     /// );
     ///
@@ -1321,28 +1570,24 @@ impl Session {
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
-    /// # use secp256k1::musig::{
-    /// #     AggregatedNonce, KeyAggCache, PartialSignature, Session, SessionSecretRand,
-    /// # };
+    /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, PartialSignature, Session};
     /// # let sk1 = SecretKey::new(&mut rand::rng());
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
     /// # let sk2 = SecretKey::new(&mut rand::rng());
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
-    /// // The session id must be sampled at random. Read documentation for more details.
+    /// // The counter must never repeat for a given keypair.
+    /// // Read documentation for more details.
     ///
     /// let msg = b"Public message we want to sign!!";
     ///
-    /// // Provide the current time for mis-use resistance
-    /// let session_secrand1 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (mut sec_nonce1, pub_nonce1) =
-    ///     key_agg_cache.nonce_gen(session_secrand1, pub_key1, msg, None);
+    /// let keypair1 = Keypair::from_secret_key(&sk1);
+    /// let (sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(0, &keypair1, msg, None);
     ///
     /// // Signer two does the same. Possibly on a different device
-    /// let session_secrand2 = SessionSecretRand::from_rng(&mut rand::rng());
-    /// let (mut sec_nonce2, pub_nonce2) =
-    ///     key_agg_cache.nonce_gen(session_secrand2, pub_key2, msg, None);
+    /// let keypair2 = Keypair::from_secret_key(&sk2);
+    /// let (sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen(0, &keypair2, msg, None);
     ///
     /// let aggnonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
     ///
@@ -1354,14 +1599,14 @@ impl Session {
     ///
     /// let partial_sig1 = session.partial_sign(
     ///     sec_nonce1,
-    ///     &Keypair::from_secret_key(&sk1),
+    ///     &keypair1,
     ///     &key_agg_cache,
     /// );
     ///
     /// // Other party creates the other partial signature
     /// let partial_sig2 = session.partial_sign(
     ///     sec_nonce2,
-    ///     &Keypair::from_secret_key(&sk2),
+    ///     &keypair2,
     ///     &key_agg_cache,
     /// );
     ///
@@ -1436,7 +1681,31 @@ mod tests {
     #[test]
     fn session_secret_no_rand() {
         let custom_bytes = [42u8; 32];
-        let session_secrand = SessionSecretRand::assume_unique_per_nonce_gen(custom_bytes);
+        let sk = SecretKey::from_secret_bytes([0x11u8; 32]).unwrap();
+        let session_secrand = SessionSecretRand::assume_unique_per_nonce_gen(custom_bytes, &sk);
+
+        // The stored value is SHA256_tagged("MuSig/aux", inner) XOR sk, per BIP-327 NonceGen.
+        // The hash of [42u8; 32] was computed with an independent SHA256 implementation.
+        let mut expected = AUX_TAGGED_HASH_OF_42S;
+        for (this, that) in expected.iter_mut().zip(sk.to_secret_bytes().iter()) {
+            *this ^= *that;
+        }
+        assert_eq!(session_secrand.to_byte_array(), expected);
+        assert_eq!(session_secrand.as_byte_array(), &expected);
+    }
+
+    /// SHA256_tagged("MuSig/aux", [42u8; 32]), i.e. SHA256(SHA256("MuSig/aux") ||
+    /// SHA256("MuSig/aux") || [42u8; 32]), computed with an independent implementation.
+    const AUX_TAGGED_HASH_OF_42S: [u8; 32] = [
+        0x83, 0x0c, 0xb6, 0xe8, 0x09, 0x4b, 0xef, 0x3c, 0x2a, 0xce, 0x9b, 0x9f, 0x43, 0x36, 0xc8,
+        0x74, 0x15, 0x80, 0x51, 0x7a, 0x5c, 0xb4, 0xe6, 0x91, 0xea, 0x5e, 0x5e, 0x32, 0x02, 0xe2,
+        0xd9, 0xf8,
+    ];
+
+    #[test]
+    fn session_secret_assume_uniformly_random() {
+        let custom_bytes = [42u8; 32];
+        let session_secrand = SessionSecretRand::assume_uniformly_random(custom_bytes);
         assert_eq!(session_secrand.to_byte_array(), custom_bytes);
         assert_eq!(session_secrand.as_byte_array(), &custom_bytes);
     }
@@ -1445,7 +1714,16 @@ mod tests {
     #[should_panic(expected = "session secrets may not be all zero")]
     fn session_secret_rand_zero_panic() {
         let zero_bytes = [0u8; 32];
-        let _session_secrand = SessionSecretRand::assume_unique_per_nonce_gen(zero_bytes);
+        let _session_secrand = SessionSecretRand::assume_uniformly_random(zero_bytes);
+    }
+
+    #[test]
+    #[should_panic(expected = "session secrets may not be all zero")]
+    fn session_secret_rand_mixed_zero_panic() {
+        // A secret key equal to the tagged hash of `inner` mixes down to all zeros. This
+        // cannot happen by accident; the key here is deliberately constructed to collide.
+        let sk = SecretKey::from_secret_bytes(AUX_TAGGED_HASH_OF_42S).unwrap();
+        let _session_secrand = SessionSecretRand::assume_unique_per_nonce_gen([42u8; 32], &sk);
     }
 
     #[test]
@@ -1517,8 +1795,12 @@ mod tests {
 
         // Test nonce generation with KeyAggCache
         let session_secrand1 = SessionSecretRand::from_rng(&mut rng);
-        let (_sec_nonce1, pub_nonce1) =
-            key_agg_cache.nonce_gen(session_secrand1, pubkey1, msg, None);
+        let (_sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand1,
+            pubkey1,
+            msg,
+            [42u8; 32],
+        );
 
         // Test direct nonce generation
         let session_secrand2 = SessionSecretRand::from_rng(&mut rng);
@@ -1539,6 +1821,43 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "std")]
+    #[cfg(feature = "rand")]
+    fn nonce_generation_counter() {
+        let (seckey1, pubkey1) = crate::test_random_keypair();
+        let (seckey2, pubkey2) = crate::test_random_keypair();
+
+        let key_agg_cache = KeyAggCache::new(&[&pubkey1, &pubkey2]);
+
+        let msg: &[u8; 32] = b"This message is exactly 32 bytes";
+
+        // Test counter based nonce generation with KeyAggCache
+        let keypair1 = Keypair::from_secret_key(&seckey1);
+        let (sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen(0, &keypair1, msg, None);
+
+        // Test direct counter based nonce generation
+        // The same counter value may be used with a different keypair
+        let keypair2 = Keypair::from_secret_key(&seckey2);
+        let extra_rand = Some([42u8; 32]);
+        let (sec_nonce2, pub_nonce2) =
+            new_nonce_pair_counter(0, Some(&key_agg_cache), &keypair2, Some(msg), extra_rand);
+
+        // Test a full signing session with the counter based nonces
+        let agg_nonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
+        let session = Session::new(&key_agg_cache, agg_nonce, msg);
+
+        let partial_sig1 = session.partial_sign(sec_nonce1, &keypair1, &key_agg_cache);
+        let partial_sig2 = session.partial_sign(sec_nonce2, &keypair2, &key_agg_cache);
+
+        assert!(session.partial_verify(&key_agg_cache, &partial_sig1, &pub_nonce1, pubkey1));
+        assert!(session.partial_verify(&key_agg_cache, &partial_sig2, &pub_nonce2, pubkey2));
+
+        let aggregated_signature = session.partial_sig_agg(&[&partial_sig1, &partial_sig2]);
+        aggregated_signature.verify(&key_agg_cache.agg_pk(), msg).unwrap();
+    }
+
+    #[test]
     #[cfg(feature = "std")]
     #[cfg(feature = "rand")]
     fn aggregated_nonce() {
@@ -1552,10 +1871,20 @@ mod tests {
         let msg: &[u8; 32] = b"This message is exactly 32 bytes";
 
         let session_secrand1 = SessionSecretRand::from_rng(&mut rng);
-        let (_, pub_nonce1) = key_agg_cache.nonce_gen(session_secrand1, pubkey1, msg, None);
+        let (_, pub_nonce1) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand1,
+            pubkey1,
+            msg,
+            [42u8; 32],
+        );
 
         let session_secrand2 = SessionSecretRand::from_rng(&mut rng);
-        let (_, pub_nonce2) = key_agg_cache.nonce_gen(session_secrand2, pubkey2, msg, None);
+        let (_, pub_nonce2) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand2,
+            pubkey2,
+            msg,
+            [43u8; 32],
+        );
 
         // Test AggregatedNonce creation
         let agg_nonce = AggregatedNonce::new(&[&pub_nonce1, &pub_nonce2]);
@@ -1597,12 +1926,20 @@ mod tests {
         let msg: &[u8; 32] = b"This message is exactly 32 bytes";
 
         let session_secrand1 = SessionSecretRand::from_rng(&mut rng);
-        let (sec_nonce1, pub_nonce1) =
-            key_agg_cache.nonce_gen(session_secrand1, pubkey1, msg, None);
+        let (sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand1,
+            pubkey1,
+            msg,
+            [42u8; 32],
+        );
 
         let session_secrand2 = SessionSecretRand::from_rng(&mut rng);
-        let (sec_nonce2, pub_nonce2) =
-            key_agg_cache.nonce_gen(session_secrand2, pubkey2, msg, None);
+        let (sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand2,
+            pubkey2,
+            msg,
+            [43u8; 32],
+        );
 
         let nonces = [&pub_nonce1, &pub_nonce2];
         let agg_nonce = AggregatedNonce::new(&nonces);
@@ -1648,12 +1985,20 @@ mod tests {
         let msg: &[u8; 32] = b"This message is exactly 32 bytes";
 
         let session_secrand1 = SessionSecretRand::from_rng(&mut rng);
-        let (sec_nonce1, pub_nonce1) =
-            key_agg_cache.nonce_gen(session_secrand1, pubkey1, msg, None);
+        let (sec_nonce1, pub_nonce1) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand1,
+            pubkey1,
+            msg,
+            [42u8; 32],
+        );
 
         let session_secrand2 = SessionSecretRand::from_rng(&mut rng);
-        let (sec_nonce2, pub_nonce2) =
-            key_agg_cache.nonce_gen(session_secrand2, pubkey2, msg, None);
+        let (sec_nonce2, pub_nonce2) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand2,
+            pubkey2,
+            msg,
+            [43u8; 32],
+        );
 
         let nonces = [&pub_nonce1, &pub_nonce2];
         let agg_nonce = AggregatedNonce::new(&nonces);
@@ -1705,9 +2050,19 @@ mod tests {
         let msg: &[u8; 32] = b"This message is exactly 32 bytes";
 
         let session_secrand1 = SessionSecretRand::from_rng(&mut rng);
-        let (_, pub_nonce1) = key_agg_cache.nonce_gen(session_secrand1, pubkey1, msg, None);
+        let (_, pub_nonce1) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand1,
+            pubkey1,
+            msg,
+            [42u8; 32],
+        );
         let session_secrand2 = SessionSecretRand::from_rng(&mut rng);
-        let (_, pub_nonce2) = key_agg_cache.nonce_gen(session_secrand2, pubkey2, msg, None);
+        let (_, pub_nonce2) = key_agg_cache.nonce_gen_with_uniform_randomness(
+            session_secrand2,
+            pubkey2,
+            msg,
+            [43u8; 32],
+        );
 
         let nonces = [pub_nonce1, pub_nonce2];
         let nonces_ref: Vec<&PublicNonce> = nonces.iter().collect();
