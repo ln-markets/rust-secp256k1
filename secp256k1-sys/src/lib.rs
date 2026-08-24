@@ -932,6 +932,16 @@ extern "C" {
         pubkeys: *mut *const PublicKey,
         n_pubkeys: size_t,
     ) -> c_int;
+
+    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_13_tagged_sha256")]
+    pub fn secp256k1_tagged_sha256(
+        cx: *const Context,
+        hash32: *mut c_uchar,
+        tag: *const c_uchar,
+        taglen: size_t,
+        msg: *const c_uchar,
+        msglen: size_t,
+    ) -> c_int;
 }
 
 #[cfg(not(secp256k1_fuzz))]
