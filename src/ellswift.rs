@@ -368,7 +368,7 @@ mod tests {
         let public_key =
             PublicKey::from_secret_key(&SecretKey::from_secret_bytes([1u8; 32]).unwrap());
 
-        let ell = ElligatorSwift::from_pubkey(public_key);
+        let ell = ElligatorSwift::from_pubkey_with_rnd(public_key, [0u8; 32]);
         let pk = PublicKey::from_ellswift(ell);
         assert_eq!(pk, public_key);
     }

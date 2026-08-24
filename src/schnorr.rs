@@ -125,7 +125,7 @@ fn sign_helper(msg: &[u8], keypair: &Keypair, nonce_data: *const ffi::types::c_u
                     &extra,
                 )
             },
-            Some(&keypair.secret_bytes()),
+            Some(&keypair.to_secret_bytes()),
         );
         assert_eq!(res, 1);
 
@@ -424,7 +424,7 @@ mod tests {
             pk
         };
         #[cfg(secp256k1_fuzz)]
-        let pk = XOnlyPublicKey::from_slice(&[
+        let pk = XOnlyPublicKey::from_byte_array([
             0x18, 0x84, 0x57, 0x81, 0xf6, 0x31, 0xc4, 0x8f, 0x1c, 0x97, 0x09, 0xe2, 0x30, 0x92,
             0x06, 0x7d, 0x06, 0x83, 0x7f, 0x30, 0xaa, 0x0c, 0xd0, 0x54, 0x4a, 0xc8, 0x87, 0xfe,
             0x91, 0xdd, 0xd1, 0x66,

@@ -36,7 +36,7 @@ use crate::{constants, ecdsa, from_hex, schnorr, Message, Scalar, Secp256k1};
 /// # #[cfg(feature =  "alloc")] {
 /// use secp256k1::{SecretKey, PublicKey};
 ///
-/// let secret_key = SecretKey::from_byte_array([0xcd; 32]).expect("32 bytes, within curve order");
+/// let secret_key = SecretKey::from_secret_bytes([0xcd; 32]).expect("32 bytes, within curve order");
 /// let public_key = PublicKey::from_secret_key(&secret_key);
 /// # }
 /// ```
@@ -759,12 +759,12 @@ impl serde::Serialize for Keypair {
         if s.is_human_readable() {
             let mut buf = [0u8; constants::SECRET_KEY_SIZE * 2];
             s.serialize_str(
-                crate::to_hex(&self.secret_bytes(), &mut buf)
+                crate::to_hex(&self.to_secret_bytes(), &mut buf)
                     .expect("fixed-size hex serialization"),
             )
         } else {
             let mut tuple = s.serialize_tuple(constants::SECRET_KEY_SIZE)?;
-            for byte in self.secret_bytes().iter() {
+            for byte in self.to_secret_bytes() {
                 tuple.serialize_element(&byte)?;
             }
             tuple.end()

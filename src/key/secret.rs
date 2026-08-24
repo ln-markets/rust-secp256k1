@@ -87,7 +87,7 @@ mod encapsulate {
         ///
         /// ```
         /// use secp256k1::SecretKey;
-        /// let sk = SecretKey::from_byte_array([0xcd; 32]).expect("32 bytes, within curve order");
+        /// let sk = SecretKey::from_secret_bytes([0xcd; 32]).expect("32 bytes, within curve order");
         /// ```
         #[inline]
         pub fn from_secret_bytes(data: [u8; SECRET_KEY_SIZE]) -> Result<SecretKey, Error> {
