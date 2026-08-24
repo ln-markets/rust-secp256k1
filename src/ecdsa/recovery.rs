@@ -205,7 +205,7 @@ impl RecoverableSignature {
         sk: &key::SecretKey,
         noncedata: &[u8; 32],
     ) -> RecoverableSignature {
-        let noncedata_ptr = noncedata.as_ptr() as *const super_ffi::types::c_void;
+        let noncedata_ptr = noncedata.as_ptr().cast::<super_ffi::types::c_void>();
         Self::sign_ecdsa_recoverable_with_noncedata_pointer(msg, sk, noncedata_ptr)
     }
 
