@@ -7,6 +7,7 @@ use core::fmt;
 use crate::constants::SECRET_KEY_SIZE;
 use crate::ecdh::SharedSecret;
 use crate::key::{Keypair, SecretKey};
+use crate::musig::SessionSecretRand;
 use crate::to_hex;
 
 /// Compares two byte arrays in constant time to help prevent side channel attacks.
@@ -199,3 +200,32 @@ impl SharedSecret {
     }
 }
 
+impl SessionSecretRand {
+    /// Formats the explicit byte value of the session secret randomness kept inside
+    /// the type as a little-endian hexadecimal string using the provided formatter.
+    ///
+    /// This is the only method that outputs the actual secret value, and, thus,
+    /// should be used with extreme caution.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use secp256k1::musig::SessionSecretRand;
+    ///
+    /// let secret = SessionSecretRand::assume_uniformly_random([0x01; 32]);
+    /// // Here we explicitly display the secret value:
+    /// assert_eq!(
+    ///     format!("{}", secret.display_secret()),
+    ///     "0101010101010101010101010101010101010101010101010101010101010101"
+    /// );
+    /// // Also, we can explicitly display with `Debug`:
+    /// assert_eq!(
+    ///     format!("{:?}", secret.display_secret()),
+    ///     format!("DisplaySecret(\"{}\")", secret.display_secret())
+    /// );
+    /// ```
+    #[inline]
+    pub fn display_secret(&self) -> DisplaySecret {
+        DisplaySecret { secret: self.to_secret_bytes() }
+    }
+}

@@ -51,9 +51,9 @@ impl fmt::Display for ParseError {
 
 /// Session secret randomness for a MuSig signing session.
 #[allow(missing_copy_implementations)]
-#[derive(Debug)]
 pub struct SessionSecretRand([u8; 32]);
 impl_non_secure_erase!(SessionSecretRand, 0, [0u8; 32]);
+impl_display_secret!(SessionSecretRand);
 
 impl SessionSecretRand {
     /// Creates a new [`SessionSecretRand`] with random bytes from the given rng.
@@ -1712,6 +1712,16 @@ mod tests {
         let session_secrand = SessionSecretRand::assume_uniformly_random(custom_bytes);
         assert_eq!(session_secrand.to_secret_bytes(), custom_bytes);
         assert_eq!(session_secrand.as_secret_bytes(), &custom_bytes);
+    }
+
+    #[test]
+    fn session_secret_rand_debug_output() {
+        let sk = SecretKey::from_secret_bytes([0x11u8; 32]).unwrap();
+        let mixed = SessionSecretRand::assume_unique_per_nonce_gen([42u8; 32], &sk);
+        assert_eq!(format!("{:?}", mixed), "SessionSecretRand(e1edfdd95b263a52)");
+
+        let uniform = SessionSecretRand::assume_uniformly_random([42u8; 32]);
+        assert_eq!(format!("{:?}", uniform), "SessionSecretRand(3e4c6e5318769b4a)");
     }
 
     #[test]
