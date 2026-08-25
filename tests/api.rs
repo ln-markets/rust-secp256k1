@@ -69,9 +69,7 @@ macro_rules! secret_bytes_rtt_test {
     ($name: ident, $ty:ty) => {
         fn $name(obj: &$ty) {
             let x = obj.to_secret_bytes();
-            let y = obj.as_secret_bytes();
-            let z = obj.as_ref();
-            let _ = y == z;
+            let _ = obj.as_secret_bytes();
             let _ = <$ty>::from_secret_bytes(x);
             obj.clone().non_secure_erase();
         }

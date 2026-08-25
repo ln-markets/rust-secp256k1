@@ -707,7 +707,7 @@ impl Keypair {
     /// Returns the secret bytes for this key pair.
     #[inline]
     pub fn to_secret_bytes(&self) -> [u8; constants::SECRET_KEY_SIZE] {
-        *SecretKey::from_keypair(self).as_ref()
+        SecretKey::from_keypair(self).to_secret_bytes()
     }
 
     /// Returns the secret bytes for this key pair.

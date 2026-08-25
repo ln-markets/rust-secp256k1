@@ -3,7 +3,6 @@
 //! Support for shared secret computations.
 //!
 
-use core::borrow::Borrow;
 use core::{ptr, str};
 
 use secp256k1_sys::types::{c_int, c_uchar, c_void};
@@ -29,10 +28,20 @@ const SHARED_SECRET_SIZE: usize = constants::SECRET_KEY_SIZE;
 /// assert_eq!(sec1, sec2);
 /// # }
 // ```
-#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+// The derived `Hash` hashes the same bytes that the manual constant-time `PartialEq` compares.
+#[allow(clippy::derived_hash_with_manual_eq)]
+#[derive(Copy, Clone, PartialOrd, Ord, Hash)]
 pub struct SharedSecret([u8; SHARED_SECRET_SIZE]);
 impl_display_secret!(SharedSecret);
 impl_non_secure_erase!(SharedSecret, 0, [0u8; SHARED_SECRET_SIZE]);
+
+impl PartialEq for SharedSecret {
+    /// This implementation is designed to be constant time to help prevent side channel attacks.
+    #[inline]
+    fn eq(&self, other: &Self) -> bool { crate::secret::compare_array_eq_const(&self.0, &other.0) }
+}
+
+impl Eq for SharedSecret {}
 
 impl SharedSecret {
     /// Creates a new shared secret from a pubkey and secret key.
@@ -103,14 +112,6 @@ impl str::FromStr for SharedSecret {
     }
 }
 
-impl Borrow<[u8]> for SharedSecret {
-    fn borrow(&self) -> &[u8] { &self.0 }
-}
-
-impl AsRef<[u8]> for SharedSecret {
-    fn as_ref(&self) -> &[u8] { &self.0 }
-}
-
 /// Creates a shared point from public key and secret key.
 ///
 /// **Important: use of a strong cryptographic hash function may be critical to security! Do NOT use
@@ -174,7 +175,7 @@ impl ::serde::Serialize for SharedSecret {
             let mut buf = [0u8; SHARED_SECRET_SIZE * 2];
             s.serialize_str(crate::to_hex(&self.0, &mut buf).expect("fixed-size hex serialization"))
         } else {
-            s.serialize_bytes(self.as_ref())
+            s.serialize_bytes(&self.0)
         }
     }
 }
