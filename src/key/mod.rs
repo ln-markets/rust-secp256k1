@@ -527,6 +527,61 @@ impl Keypair {
         }
     }
 
+    /// Creates a [`Keypair`] from the two halves of an already known key pair.
+    ///
+    /// Unlike [`Keypair::from_secret_key`] this does not derive the public key from `sk`, so it
+    /// is extremely cheap. In exchange, the caller must guarantee that that `pk` and `sk`
+    /// actually match.
+    ///
+    /// # Safety
+    ///
+    /// `pk` must be the x-only public key of `sk`, and `sk` must have even parity, i.e.
+    /// `sk.x_only_public_key()` must be `(pk, Parity::Even)`. If the parity of the secret key is
+    /// odd, call [`SecretKey::negate`] on it before passing.
+    ///
+    /// Violating this gives a [`Keypair`] whose halves disagree and violates expectations of the
+    /// underlying library. This can cause process aborts, undefined behaviour, and general
+    /// failures of cryptographic operations. In almost all cases, you should safely construct a
+    /// keypair from a [`SecretKey`] using [`Keypair::from_secret_key`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use secp256k1::{rand, Keypair, Parity, SecretKey};
+    ///
+    /// let sk = SecretKey::new(&mut rand::rng());
+    /// let (xonly, parity) = sk.x_only_public_key();
+    /// let sk = if parity == Parity::Odd { sk.negate() } else { sk };
+    ///
+    /// // SAFETY: `xonly` was just derived from `sk`, which has been normalized to even parity.
+    /// let keypair = unsafe { Keypair::from_key_parts(xonly, &sk) };
+    /// # }
+    /// ```
+    #[inline]
+    pub unsafe fn from_key_parts(pk: XOnlyPublicKey, sk: &SecretKey) -> Keypair {
+        let mut data = [0u8; constants::KEY_PAIR_SIZE];
+        data[..constants::SECRET_KEY_SIZE].copy_from_slice(sk.as_secret_bytes());
+        data[constants::SECRET_KEY_SIZE..].copy_from_slice(&pk.0.underlying_bytes());
+        let kp = Keypair(ffi::Keypair::from_array_unchecked(data));
+
+        // The underlying ffi::Keypair is a blob that holds a secret key and public key pair.
+        // Unfortunately, the layout is not guaranteed, nor does libsecp256k1 provide "from parts"
+        // construction. We use compile time assertions here to sanity check sizes, and a full
+        // set of tests to try and ensure that the layout hasn't changed.
+        const _: () = assert!(
+            constants::KEY_PAIR_SIZE == core::mem::size_of::<ffi::Keypair>(),
+            "`secp256k1_keypair` is no longer the size this crate believes it to be"
+        );
+        const _: () = assert!(
+            constants::KEY_PAIR_SIZE
+                == constants::SECRET_KEY_SIZE + core::mem::size_of::<ffi::XOnlyPublicKey>(),
+            "`secp256k1_keypair` no longer holds exactly a secret key and one public key"
+        );
+
+        kp
+    }
+
     /// Creates a [`Keypair`] directly from a secret key slice.
     ///
     /// # Errors
@@ -2081,6 +2136,102 @@ mod test {
 
         assert_eq!(parity, Parity::Even);
         assert_eq!(got, want)
+    }
+
+    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "alloc")]
+    fn key_of_each_parity() -> [(SecretKey, XOnlyPublicKey); 2] {
+        let keys = [
+            (
+                hex!("2222222222222222222222222222222222222222222222222222222222222222"),
+                hex!("466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27"),
+            ),
+            (
+                hex!("1111111111111111111111111111111111111111111111111111111111111111"),
+                hex!("4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa"),
+            ),
+        ];
+
+        keys.map(|(sk, pk)| {
+            let sk = SecretKey::from_secret_bytes(sk).expect("valid secret key");
+            let pk = XOnlyPublicKey::from_byte_array(pk).expect("valid x-only public key");
+            (sk, pk)
+        })
+    }
+
+    #[test]
+    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "alloc")]
+    fn ffi_keypair_layout_is_secret_key_then_public_key() {
+        for (sk, xonly) in key_of_each_parity() {
+            let kp = Keypair::from_secret_key(&sk);
+            let bytes = kp.0.underlying_bytes();
+            let (secret, public) = bytes.split_at(constants::SECRET_KEY_SIZE);
+            let xonly_bytes = xonly.0.underlying_bytes();
+
+            assert_eq!(secret, SecretKey::from_keypair(&kp).to_secret_bytes());
+            assert_eq!(secret, sk.to_secret_bytes());
+            assert_eq!(public, PublicKey::from_keypair(&kp).0.underlying_bytes());
+            assert_eq!(public, PublicKey::from_secret_key(&sk).0.underlying_bytes());
+
+            assert_eq!(public[..32], xonly_bytes[..32]);
+            match sk.x_only_public_key().1 {
+                Parity::Even => assert_eq!(public, xonly_bytes),
+                Parity::Odd => assert_ne!(public[32..], xonly_bytes[32..]),
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "alloc")]
+    fn ffi_keypair_public_key_half_is_x_then_y() {
+        fn to_big_endian(ordinate: &[u8], limb: usize) -> [u8; 32] {
+            let mut out = [0u8; 32];
+            // The limbs of the 256-bit number need to be reversed regardless of host endianness.
+            // For little endian specifically, the bytes in each limb must also be reversed.
+            for (i, chunk) in ordinate.chunks(limb).rev().enumerate() {
+                let dst = &mut out[i * limb..][..limb];
+                dst.copy_from_slice(chunk);
+                if cfg!(target_endian = "little") {
+                    dst.reverse();
+                }
+            }
+            out
+        }
+
+        for (sk, xonly) in key_of_each_parity() {
+            let bytes = Keypair::from_secret_key(&sk).0.underlying_bytes();
+            let (x, y) = bytes[constants::SECRET_KEY_SIZE..].split_at(32);
+            // Limbs in libsecp256k1 may be uint64_t or uint32_t depending on build env.
+            let limb = if to_big_endian(x, 8) == xonly.serialize() { 8 } else { 4 };
+            let y = to_big_endian(y, limb);
+
+            assert_eq!(to_big_endian(x, limb), xonly.serialize());
+            assert_eq!(Parity::from_u8(y[31] & 1), Ok(sk.x_only_public_key().1));
+        }
+    }
+
+    #[test]
+    #[cfg(not(secp256k1_fuzz))]
+    #[cfg(feature = "alloc")]
+    fn convert_key_parts_to_keypair_and_sign() {
+        let msg = b"a hand assembled keypair signs just like a derived one";
+
+        for (sk, xonly) in key_of_each_parity() {
+            let sk = if sk.x_only_public_key().1 == Parity::Odd { sk.negate() } else { sk };
+
+            // SAFETY: `sk` is the even parity secret key of `xonly`.
+            let got = unsafe { Keypair::from_key_parts(xonly, &sk) };
+            let want = Keypair::from_secret_key(&sk);
+
+            assert_eq!(got.0.underlying_bytes(), want.0.underlying_bytes());
+            assert_eq!(got.x_only_public_key(), (xonly, Parity::Even));
+
+            let sig = got.sign_schnorr_no_aux_rand(msg);
+            assert_eq!(sig, want.sign_schnorr_no_aux_rand(msg));
+            xonly.verify(msg, &sig).expect("signature must verify under the x-only public key");
+        }
     }
 
     // SecretKey -> Keypair -> SecretKey
