@@ -162,6 +162,11 @@ impl SerializedSignature {
 
     /// Convert the serialized signature into the [`Signature`] struct.
     /// (This DER deserializes it)
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidSignature`] if the serialized bytes are not a valid DER encoding of
+    /// a signature.
     #[inline]
     pub fn to_signature(&self) -> Result<Signature, Error> { Signature::from_der(self) }
 

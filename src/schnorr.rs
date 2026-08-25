@@ -102,6 +102,10 @@ impl Signature {
     pub fn as_byte_array(&self) -> &[u8; constants::SCHNORR_SIGNATURE_SIZE] { &self.0 }
 
     /// Verifies a schnorr signature for `msg` using `pk`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::IncorrectSignature`] if this is not a valid signature for `msg` and `pk`.
     #[inline]
     #[cfg(feature = "global-context")]
     pub fn verify(&self, msg: &[u8], pk: &XOnlyPublicKey) -> Result<(), Error> {
@@ -160,6 +164,10 @@ pub fn sign_with_rng<R: Rng + CryptoRng>(msg: &[u8], keypair: &Keypair, rng: &mu
 }
 
 /// Verifies a schnorr signature.
+///
+/// # Errors
+///
+/// Returns [`Error::IncorrectSignature`] if `sig` is not a valid signature for `msg` and `pubkey`.
 pub fn verify(sig: &Signature, msg: &[u8], pubkey: &XOnlyPublicKey) -> Result<(), Error> {
     unsafe {
         let ret = crate::with_global_context(

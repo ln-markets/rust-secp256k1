@@ -122,6 +122,11 @@ impl PublicKey {
     pub fn from_secret_key_global(sk: &SecretKey) -> PublicKey { PublicKey::from_secret_key(sk) }
 
     /// Creates a public key directly from a slice.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidPublicKey`] if `data` is neither 33 bytes (compressed) nor 65 bytes
+    /// (uncompressed) long, or if it does not represent a valid secp256k1 point.
     #[inline]
     pub fn from_slice(data: &[u8]) -> Result<PublicKey, Error> {
         match data.len() {
@@ -136,6 +141,10 @@ impl PublicKey {
     }
 
     /// Creates a public key from a serialized array in compressed format.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidPublicKey`] if the array does not represent a valid secp256k1 point.
     #[inline]
     pub fn from_byte_array_compressed(
         data: [u8; constants::PUBLIC_KEY_SIZE],
@@ -157,6 +166,10 @@ impl PublicKey {
     }
 
     /// Creates a public key from a serialized array in uncompressed format.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidPublicKey`] if the array does not represent a valid secp256k1 point.
     #[inline]
     pub fn from_byte_array_uncompressed(
         data: [u8; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE],
@@ -398,6 +411,11 @@ impl PublicKey {
     }
 
     /// Checks that `sig` is a valid ECDSA signature for `msg` using this public key.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::IncorrectSignature`] if `sig` is not a valid signature for `msg` and this
+    /// public key.
     pub fn verify(&self, msg: impl Into<Message>, sig: &ecdsa::Signature) -> Result<(), Error> {
         ecdsa::verify(sig, msg, self)
     }
@@ -485,6 +503,11 @@ impl_fast_comparisons!(Keypair);
 
 impl Keypair {
     /// Creates a [`Keypair`] directly from a Secp256k1 secret key.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `sk` is invalid, i.e. if it is corrupted or was not produced by this library.
+    /// This cannot happen for a [`SecretKey`] obtained through this library's safe API.
     #[inline]
     pub fn from_secret_key(sk: &SecretKey) -> Keypair {
         unsafe {
@@ -1054,6 +1077,11 @@ impl XOnlyPublicKey {
     }
 
     /// Checks that `sig` is a valid schnorr signature for `msg` using this public key.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::IncorrectSignature`] if `sig` is not a valid signature for `msg` and this
+    /// public key.
     pub fn verify(&self, msg: &[u8], sig: &schnorr::Signature) -> Result<(), Error> {
         schnorr::verify(sig, msg, self)
     }
@@ -1083,6 +1111,10 @@ impl Parity {
     ///
     /// The only allowed values are `0` meaning even parity and `1` meaning odd.
     /// Other values result in error being returned.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidParityValue`] if `parity` is not `0` or `1`.
     pub fn from_u8(parity: u8) -> Result<Parity, InvalidParityValue> {
         Parity::from_i32(parity.into())
     }
@@ -1091,6 +1123,10 @@ impl Parity {
     ///
     /// The only allowed values are `0` meaning even parity and `1` meaning odd.
     /// Other values result in error being returned.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidParityValue`] if `parity` is not `0` or `1`.
     pub fn from_i32(parity: i32) -> Result<Parity, InvalidParityValue> {
         match parity {
             0 => Ok(Parity::Even),
