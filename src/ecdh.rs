@@ -80,14 +80,14 @@ impl SharedSecret {
     #[inline]
     pub fn from_bytes(bytes: [u8; SHARED_SECRET_SIZE]) -> SharedSecret { SharedSecret(bytes) }
 
-    /// Creates a shared scret from `bytes` array.
+    /// Creates a shared secret from `bytes` array.
     #[inline]
     pub fn from_secret_bytes(bytes: [u8; SHARED_SECRET_SIZE]) -> SharedSecret {
         SharedSecret(bytes)
     }
 
     /// Creates a shared secret from `bytes` slice.
-    #[deprecated(since = "0.31.0", note = "Use `from_bytes` instead.")]
+    #[deprecated(since = "0.31.0", note = "Use `from_secret_bytes` instead.")]
     #[inline]
     pub fn from_slice(bytes: &[u8]) -> Result<SharedSecret, Error> {
         match bytes.len() {
@@ -106,7 +106,7 @@ impl str::FromStr for SharedSecret {
     fn from_str(s: &str) -> Result<SharedSecret, Error> {
         let mut res = [0u8; SHARED_SECRET_SIZE];
         match crate::from_hex(s, &mut res) {
-            Ok(SHARED_SECRET_SIZE) => Ok(SharedSecret::from_bytes(res)),
+            Ok(SHARED_SECRET_SIZE) => Ok(SharedSecret::from_secret_bytes(res)),
             _ => Err(Error::InvalidSharedSecret),
         }
     }
@@ -190,7 +190,7 @@ impl<'de> ::serde::Deserialize<'de> for SharedSecret {
         } else {
             d.deserialize_bytes(super::serde_util::BytesVisitor::new(
                 "raw 32 bytes SharedSecret",
-                |x| x.try_into().map(SharedSecret::from_bytes),
+                |x| x.try_into().map(SharedSecret::from_secret_bytes),
             ))
         }
     }
@@ -246,7 +246,7 @@ mod tests {
         ];
         static STR: &str = "01010101010101010001020304050607ffff0000ffff00006363636363636363";
 
-        let secret = SharedSecret::from_bytes(BYTES);
+        let secret = SharedSecret::from_secret_bytes(BYTES);
 
         assert_tokens(&secret.compact(), &[Token::BorrowedBytes(&BYTES[..])]);
         assert_tokens(&secret.compact(), &[Token::Bytes(&BYTES)]);

@@ -395,7 +395,7 @@ mod tests {
         let kp = Keypair::test_random();
         let (pk, _parity) = kp.x_only_public_key();
 
-        let ser = pk.serialize();
+        let ser = pk.to_byte_array();
         let pubkey2 = XOnlyPublicKey::from_byte_array(ser).unwrap();
         assert_eq!(pk, pubkey2);
     }
@@ -488,7 +488,7 @@ mod tests {
         let kp = Keypair::new(&mut SmallRng::from_seed([2; 16]));
         let (pk, _parity) = kp.x_only_public_key();
         assert_eq!(
-            &pk.serialize()[..],
+            &pk.to_byte_array()[..],
             &[
                 235, 200, 214, 152, 58, 148, 189, 127, 234, 11, 121, 32, 156, 24, 104, 237, 193,
                 213, 193, 109, 109, 38, 46, 213, 160, 189, 210, 41, 17, 237, 208, 74
@@ -736,7 +736,7 @@ mod tests {
         {
             if let (Some(secret_key), Some(aux_rand)) = (secret_key, aux_rand) {
                 let keypair = Keypair::from_secret_bytes(secret_key).unwrap();
-                assert_eq!(keypair.x_only_public_key().0.serialize(), public_key);
+                assert_eq!(keypair.x_only_public_key().0.to_byte_array(), public_key);
                 let sig = sign_with_aux_rand(&message, &keypair, &aux_rand);
                 assert_eq!(sig.to_byte_array(), signature);
             }

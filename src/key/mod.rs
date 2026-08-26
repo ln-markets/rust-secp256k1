@@ -225,7 +225,7 @@ impl PublicKey {
             Parity::Even => 0x02,
             Parity::Odd => 0x03,
         };
-        buf[1..].clone_from_slice(&pk.serialize());
+        buf[1..].clone_from_slice(&pk.to_byte_array());
 
         PublicKey::from_byte_array_compressed(buf).expect("we know the buffer is valid")
     }
@@ -918,7 +918,7 @@ impl_fast_comparisons!(XOnlyPublicKey);
 
 impl fmt::LowerHex for XOnlyPublicKey {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let ser = self.serialize();
+        let ser = self.to_byte_array();
         for ch in &ser[..] {
             write!(f, "{:02x}", *ch)?;
         }
@@ -1125,7 +1125,7 @@ impl XOnlyPublicKey {
         tweaked_parity: Parity,
         tweak: Scalar,
     ) -> bool {
-        let tweaked_ser = tweaked_key.serialize();
+        let tweaked_ser = tweaked_key.to_byte_array();
         unsafe {
             let err = crate::with_global_context(
                 |secp: &Secp256k1<crate::AllPreallocated>| {
@@ -1345,7 +1345,7 @@ impl serde::Serialize for XOnlyPublicKey {
             s.collect_str(self)
         } else {
             let mut tuple = s.serialize_tuple(constants::SCHNORR_PUBLIC_KEY_SIZE)?;
-            for byte in self.serialize().iter() {
+            for byte in self.to_byte_array().iter() {
                 tuple.serialize_element(&byte)?;
             }
             tuple.end()
@@ -2042,8 +2042,8 @@ mod test {
         let pk1 = XOnlyPublicKey::from(kpk1);
         let pk2 = XOnlyPublicKey::from(kpk2);
 
-        assert_eq!(pk1.serialize()[..], kpk1.serialize()[1..]);
-        assert_eq!(pk2.serialize()[..], kpk2.serialize()[1..]);
+        assert_eq!(pk1.to_byte_array()[..], kpk1.serialize()[1..]);
+        assert_eq!(pk2.to_byte_array()[..], kpk2.serialize()[1..]);
     }
 
     #[test]
@@ -2225,10 +2225,10 @@ mod test {
             let bytes = Keypair::from_secret_key(&sk).0.underlying_bytes();
             let (x, y) = bytes[constants::SECRET_KEY_SIZE..].split_at(32);
             // Limbs in libsecp256k1 may be uint64_t or uint32_t depending on build env.
-            let limb = if to_big_endian(x, 8) == xonly.serialize() { 8 } else { 4 };
+            let limb = if to_big_endian(x, 8) == xonly.to_byte_array() { 8 } else { 4 };
             let y = to_big_endian(y, limb);
 
-            assert_eq!(to_big_endian(x, limb), xonly.serialize());
+            assert_eq!(to_big_endian(x, limb), xonly.to_byte_array());
             assert_eq!(Parity::from_u8(y[31] & 1), Ok(sk.x_only_public_key().1));
         }
     }
