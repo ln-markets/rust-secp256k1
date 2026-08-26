@@ -54,19 +54,22 @@ macro_rules! bytes_rtt_test {
 
 // Message is special because its to/from methods havve the name "digest" in them
 // PublicKey is special because it has two serialization forms with different names (but maybe I should rename them?)
-// FIXME XOnlyPublicKey should pass this
 // ecdsa::Signature and SerializedSignature and RecoverableSignature are variable-length
 // Scalar has to_be_bytes and to_le_bytes (and corresponding froms)
 bytes_rtt_test!(rtt_i, schnorr::Signature);
 bytes_rtt_test!(rtt_g, ellswift::ElligatorSwift);
 
+fn rtt_c(obj: &XOnlyPublicKey) {
+    let x = obj.to_byte_array();
+    let y = XOnlyPublicKey::from_byte_array(x).unwrap();
+    assert_eq!(*obj, y);
+}
+
 macro_rules! secret_bytes_rtt_test {
     ($name: ident, $ty:ty) => {
         fn $name(obj: &$ty) {
             let x = obj.to_secret_bytes();
-            let y = obj.as_secret_bytes();
-            let z = obj.as_ref();
-            let _ = y == z;
+            let _ = obj.as_secret_bytes();
             let _ = <$ty>::from_secret_bytes(x);
             obj.clone().non_secure_erase();
         }
@@ -74,5 +77,5 @@ macro_rules! secret_bytes_rtt_test {
 }
 secret_bytes_rtt_test!(secret_rtt_a, SecretKey);
 secret_bytes_rtt_test!(secret_rtt_d, ellswift::ElligatorSwiftSharedSecret);
-// FIXME ecdh::SharedSecret should pass this
+secret_bytes_rtt_test!(secret_rtt_b, ecdh::SharedSecret);
 // FIXME unsure about Keypair -- it currently only roundtrips through secret keys

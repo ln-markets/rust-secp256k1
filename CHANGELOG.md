@@ -21,6 +21,10 @@ And we also did:
 * Improve `RecoveryId` conversion functions [#800](https://github.com/rust-bitcoin/rust-secp256k1/pull/800)
 * Explicitly set `RecoveryId` value [#801](https://github.com/rust-bitcoin/rust-secp256k1/pull/801)
 * Rename `secret_bytes` to `to_secret_bytes` (in `Keypair` and `ecdh::SharedSecret`) [#863](https://github.com/rust-bitcoin/rust-secp256k1/pull/863)
+* Remove `AsRef` and `Borrow` impls from `SecretKey` and `ecdh::SharedSecret` [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
+* Implement `Hash` for `SecretKey` [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
+* Add `XOnlyPublicKey::to_byte_array`, `Keypair::from_secret_bytes`, and `ecdh::SharedSecret::as_secret_bytes`/`from_secret_bytes`; deprecate `XOnlyPublicKey::serialize`, `Keypair::from_seckey_byte_array`, and `ecdh::SharedSecret::from_bytes` [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
+* Redact `musig::SessionSecretRand` `Debug` output and rename its byte accessors to `to_secret_bytes`/`as_secret_bytes` [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
 
 ## Add support for MuSig2
 
@@ -34,6 +38,7 @@ Done as an initial PR [#716](https://github.com/rust-bitcoin/rust-secp256k1/pull
 * [#803](https://github.com/rust-bitcoin/rust-secp256k1/pull/803)
 * [#805](https://github.com/rust-bitcoin/rust-secp256k1/pull/805)
 * [#941](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/941)
+* [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
 
 # 0.31.1 - 2025-06-23
 

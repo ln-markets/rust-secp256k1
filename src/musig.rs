@@ -51,9 +51,9 @@ impl fmt::Display for ParseError {
 
 /// Session secret randomness for a MuSig signing session.
 #[allow(missing_copy_implementations)]
-#[derive(Debug, Eq, PartialEq)]
 pub struct SessionSecretRand([u8; 32]);
 impl_non_secure_erase!(SessionSecretRand, 0, [0u8; 32]);
+impl_display_secret!(SessionSecretRand);
 
 impl SessionSecretRand {
     /// Creates a new [`SessionSecretRand`] with random bytes from the given rng.
@@ -152,10 +152,10 @@ impl SessionSecretRand {
     }
 
     /// Obtains the inner bytes of the [`SessionSecretRand`].
-    pub fn to_byte_array(&self) -> [u8; 32] { self.0 }
+    pub fn to_secret_bytes(&self) -> [u8; 32] { self.0 }
 
     /// Obtains a reference to the inner bytes of the [`SessionSecretRand`].
-    pub fn as_byte_array(&self) -> &[u8; 32] { &self.0 }
+    pub fn as_secret_bytes(&self) -> &[u8; 32] { &self.0 }
 
     /// Obtains a mutable raw pointer to the beginning of the underlying storage.
     ///
@@ -264,7 +264,7 @@ pub fn new_nonce_pair(
     let msg_ptr = msg.as_ref().map(|e| e.as_c_ptr()).unwrap_or(core::ptr::null());
     let cache_ptr = key_agg_cache.map(|e| e.as_ptr()).unwrap_or(core::ptr::null());
 
-    let mut seed = session_secrand.to_byte_array();
+    let mut seed = session_secrand.to_secret_bytes();
     if let Some(bytes) = sec_key {
         for (this, that) in seed.iter_mut().zip(bytes.to_secret_bytes().iter()) {
             *this ^= *that;
@@ -1678,8 +1678,8 @@ mod tests {
         let mut rng = rand::rng();
         let session_secrand = SessionSecretRand::from_rng(&mut rng);
         let session_secrand1 = SessionSecretRand::from_rng(&mut rng);
-        assert_ne!(session_secrand.to_byte_array(), [0; 32]); // with overwhelming probability
-        assert_ne!(session_secrand, session_secrand1); // with overwhelming probability
+        assert_ne!(session_secrand.to_secret_bytes(), [0; 32]); // with overwhelming probability
+        assert_ne!(session_secrand.to_secret_bytes(), session_secrand1.to_secret_bytes()); // with overwhelming probability
     }
 
     #[test]
@@ -1694,8 +1694,8 @@ mod tests {
         for (this, that) in expected.iter_mut().zip(sk.to_secret_bytes().iter()) {
             *this ^= *that;
         }
-        assert_eq!(session_secrand.to_byte_array(), expected);
-        assert_eq!(session_secrand.as_byte_array(), &expected);
+        assert_eq!(session_secrand.to_secret_bytes(), expected);
+        assert_eq!(session_secrand.as_secret_bytes(), &expected);
     }
 
     /// SHA256_tagged("MuSig/aux", [42u8; 32]), i.e. SHA256(SHA256("MuSig/aux") ||
@@ -1710,8 +1710,18 @@ mod tests {
     fn session_secret_assume_uniformly_random() {
         let custom_bytes = [42u8; 32];
         let session_secrand = SessionSecretRand::assume_uniformly_random(custom_bytes);
-        assert_eq!(session_secrand.to_byte_array(), custom_bytes);
-        assert_eq!(session_secrand.as_byte_array(), &custom_bytes);
+        assert_eq!(session_secrand.to_secret_bytes(), custom_bytes);
+        assert_eq!(session_secrand.as_secret_bytes(), &custom_bytes);
+    }
+
+    #[test]
+    fn session_secret_rand_debug_output() {
+        let sk = SecretKey::from_secret_bytes([0x11u8; 32]).unwrap();
+        let mixed = SessionSecretRand::assume_unique_per_nonce_gen([42u8; 32], &sk);
+        assert_eq!(format!("{:?}", mixed), "SessionSecretRand(e1edfdd95b263a52)");
+
+        let uniform = SessionSecretRand::assume_uniformly_random([42u8; 32]);
+        assert_eq!(format!("{:?}", uniform), "SessionSecretRand(3e4c6e5318769b4a)");
     }
 
     #[test]

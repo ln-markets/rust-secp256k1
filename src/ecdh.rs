@@ -3,7 +3,6 @@
 //! Support for shared secret computations.
 //!
 
-use core::borrow::Borrow;
 use core::{ptr, str};
 
 use secp256k1_sys::types::{c_int, c_uchar, c_void};
@@ -29,10 +28,20 @@ const SHARED_SECRET_SIZE: usize = constants::SECRET_KEY_SIZE;
 /// assert_eq!(sec1, sec2);
 /// # }
 // ```
-#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+// The derived `Hash` hashes the same bytes that the manual constant-time `PartialEq` compares.
+#[allow(clippy::derived_hash_with_manual_eq)]
+#[derive(Copy, Clone, PartialOrd, Ord, Hash)]
 pub struct SharedSecret([u8; SHARED_SECRET_SIZE]);
 impl_display_secret!(SharedSecret);
 impl_non_secure_erase!(SharedSecret, 0, [0u8; SHARED_SECRET_SIZE]);
+
+impl PartialEq for SharedSecret {
+    /// This implementation is designed to be constant time to help prevent side channel attacks.
+    #[inline]
+    fn eq(&self, other: &Self) -> bool { crate::secret::compare_array_eq_const(&self.0, &other.0) }
+}
+
+impl Eq for SharedSecret {}
 
 impl SharedSecret {
     /// Creates a new shared secret from a pubkey and secret key.
@@ -57,17 +66,28 @@ impl SharedSecret {
     #[inline]
     pub fn to_secret_bytes(&self) -> [u8; SHARED_SECRET_SIZE] { self.0 }
 
+    /// Returns a reference to the shared secret byte value.
+    #[inline]
+    pub fn as_secret_bytes(&self) -> &[u8; SHARED_SECRET_SIZE] { &self.0 }
+
     /// Returns the shared secret as a byte value.
     #[deprecated(since = "TBD", note = "Use `to_secret_bytes` instead.")]
     #[inline]
     pub fn secret_bytes(&self) -> [u8; SHARED_SECRET_SIZE] { self.to_secret_bytes() }
 
     /// Creates a shared secret from `bytes` array.
+    #[deprecated(since = "TBD", note = "Use `from_secret_bytes` instead.")]
     #[inline]
     pub fn from_bytes(bytes: [u8; SHARED_SECRET_SIZE]) -> SharedSecret { SharedSecret(bytes) }
 
+    /// Creates a shared secret from `bytes` array.
+    #[inline]
+    pub fn from_secret_bytes(bytes: [u8; SHARED_SECRET_SIZE]) -> SharedSecret {
+        SharedSecret(bytes)
+    }
+
     /// Creates a shared secret from `bytes` slice.
-    #[deprecated(since = "0.31.0", note = "Use `from_bytes` instead.")]
+    #[deprecated(since = "0.31.0", note = "Use `from_secret_bytes` instead.")]
     #[inline]
     pub fn from_slice(bytes: &[u8]) -> Result<SharedSecret, Error> {
         match bytes.len() {
@@ -86,18 +106,10 @@ impl str::FromStr for SharedSecret {
     fn from_str(s: &str) -> Result<SharedSecret, Error> {
         let mut res = [0u8; SHARED_SECRET_SIZE];
         match crate::from_hex(s, &mut res) {
-            Ok(SHARED_SECRET_SIZE) => Ok(SharedSecret::from_bytes(res)),
+            Ok(SHARED_SECRET_SIZE) => Ok(SharedSecret::from_secret_bytes(res)),
             _ => Err(Error::InvalidSharedSecret),
         }
     }
-}
-
-impl Borrow<[u8]> for SharedSecret {
-    fn borrow(&self) -> &[u8] { &self.0 }
-}
-
-impl AsRef<[u8]> for SharedSecret {
-    fn as_ref(&self) -> &[u8] { &self.0 }
 }
 
 /// Creates a shared point from public key and secret key.
@@ -163,7 +175,7 @@ impl ::serde::Serialize for SharedSecret {
             let mut buf = [0u8; SHARED_SECRET_SIZE * 2];
             s.serialize_str(crate::to_hex(&self.0, &mut buf).expect("fixed-size hex serialization"))
         } else {
-            s.serialize_bytes(self.as_ref())
+            s.serialize_bytes(&self.0)
         }
     }
 }
@@ -178,7 +190,7 @@ impl<'de> ::serde::Deserialize<'de> for SharedSecret {
         } else {
             d.deserialize_bytes(super::serde_util::BytesVisitor::new(
                 "raw 32 bytes SharedSecret",
-                |x| x.try_into().map(SharedSecret::from_bytes),
+                |x| x.try_into().map(SharedSecret::from_secret_bytes),
             ))
         }
     }
@@ -234,7 +246,7 @@ mod tests {
         ];
         static STR: &str = "01010101010101010001020304050607ffff0000ffff00006363636363636363";
 
-        let secret = SharedSecret::from_bytes(BYTES);
+        let secret = SharedSecret::from_secret_bytes(BYTES);
 
         assert_tokens(&secret.compact(), &[Token::BorrowedBytes(&BYTES[..])]);
         assert_tokens(&secret.compact(), &[Token::Bytes(&BYTES)]);

@@ -24,9 +24,10 @@ mod encapsulate {
     /// # Side channel attacks
     ///
     /// We have attempted to reduce the side channel attack surface by implementing a constant time [`eq`]
-    /// method. For similar reasons we explicitly do not implement [`PartialOrd`], [`Ord`], or [`Hash`] on
-    /// [`SecretKey`]. If you really want to order secret keys then you can use [`AsRef`] to get at the
-    /// underlying bytes and compare them - however this is almost certainly a bad idea.
+    /// method. For similar reasons we explicitly do not implement [`PartialOrd`] or [`Ord`] on
+    /// [`SecretKey`]. If you really want to order secret keys then you can use
+    /// [`as_secret_bytes`](SecretKey::as_secret_bytes) to get at the underlying bytes and compare
+    /// them - however this is almost certainly a bad idea.
     ///
     /// # Serde support
     ///
@@ -50,7 +51,9 @@ mod encapsulate {
     /// [`bincode`]: https://docs.rs/bincode
     /// [`cbor`]: https://docs.rs/cbor
     /// [cryptographically secure pseudorandom number generator]: https://en.wikipedia.org/wiki/Cryptographically_secure_pseudorandom_number_generator
-    #[derive(Copy, Clone)]
+    // The derived `Hash` hashes the same bytes that the manual constant-time `PartialEq` compares.
+    #[allow(clippy::derived_hash_with_manual_eq)]
+    #[derive(Copy, Clone, Hash)]
     pub struct SecretKey([u8; SECRET_KEY_SIZE]);
     // FIXME these two macro call should be moved outside of the encapsulate module
     impl_display_secret!(SecretKey);
@@ -119,24 +122,11 @@ impl PartialEq for SecretKey {
     /// This implementation is designed to be constant time to help prevent side channel attacks.
     #[inline]
     fn eq(&self, other: &Self) -> bool {
-        let accum = self
-            .as_secret_bytes()
-            .iter()
-            .zip(other.as_secret_bytes())
-            .fold(0, |accum, (a, b)| accum | a ^ b);
-        unsafe { core::ptr::read_volatile(&accum) == 0 }
+        crate::secret::compare_array_eq_const(self.as_secret_bytes(), other.as_secret_bytes())
     }
 }
 
 impl Eq for SecretKey {}
-
-impl AsRef<[u8; constants::SECRET_KEY_SIZE]> for SecretKey {
-    /// Gets a reference to the underlying array.
-    ///
-    /// See note on [`Self::to_secret_bytes`].
-    #[inline]
-    fn as_ref(&self) -> &[u8; constants::SECRET_KEY_SIZE] { self.as_secret_bytes() }
-}
 
 impl<I> ops::Index<I> for SecretKey
 where

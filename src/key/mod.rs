@@ -225,7 +225,7 @@ impl PublicKey {
             Parity::Even => 0x02,
             Parity::Odd => 0x03,
         };
-        buf[1..].clone_from_slice(&pk.serialize());
+        buf[1..].clone_from_slice(&pk.to_byte_array());
 
         PublicKey::from_byte_array_compressed(buf).expect("we know the buffer is valid")
     }
@@ -592,7 +592,7 @@ impl Keypair {
     #[inline]
     pub fn from_seckey_slice(data: &[u8]) -> Result<Keypair, Error> {
         match <[u8; constants::SECRET_KEY_SIZE]>::try_from(data) {
-            Ok(data) => Self::from_seckey_byte_array(data),
+            Ok(data) => Self::from_secret_bytes(data),
             Err(_) => Err(Error::InvalidSecretKey),
         }
     }
@@ -602,10 +602,26 @@ impl Keypair {
     /// # Errors
     ///
     /// [`Error::InvalidSecretKey`] if the encoded number is an invalid scalar.
+    #[deprecated(since = "TBD", note = "Use `from_secret_bytes` instead.")]
     #[inline]
     pub fn from_seckey_byte_array(
         data: [u8; constants::SECRET_KEY_SIZE],
     ) -> Result<Keypair, Error> {
+        Self::from_secret_bytes(data)
+    }
+
+    /// Creates a [`Keypair`] directly from a secret key byte array.
+    ///
+    /// # Warning
+    ///
+    /// This does not simply reinterpret the secret bytes as a [`Keypair`]; it performs key
+    /// derivation, which is a fairly expensive operation.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidSecretKey`] if the encoded number is an invalid scalar.
+    #[inline]
+    pub fn from_secret_bytes(data: [u8; constants::SECRET_KEY_SIZE]) -> Result<Keypair, Error> {
         unsafe {
             let mut kp = ffi::Keypair::new();
             if crate::with_raw_global_context(
@@ -691,7 +707,7 @@ impl Keypair {
     /// Returns the secret bytes for this key pair.
     #[inline]
     pub fn to_secret_bytes(&self) -> [u8; constants::SECRET_KEY_SIZE] {
-        *SecretKey::from_keypair(self).as_ref()
+        SecretKey::from_keypair(self).to_secret_bytes()
     }
 
     /// Returns the secret bytes for this key pair.
@@ -825,7 +841,7 @@ impl str::FromStr for Keypair {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let mut res = [0u8; constants::SECRET_KEY_SIZE];
         match from_hex(s, &mut res) {
-            Ok(constants::SECRET_KEY_SIZE) => Keypair::from_seckey_byte_array(res),
+            Ok(constants::SECRET_KEY_SIZE) => Keypair::from_secret_bytes(res),
             _ => Err(Error::InvalidSecretKey),
         }
     }
@@ -860,7 +876,7 @@ impl<'de> serde::Deserialize<'de> for Keypair {
         } else {
             let visitor = super::serde_util::Tuple32Visitor::new(
                 "raw 32 bytes Keypair",
-                Keypair::from_seckey_byte_array,
+                Keypair::from_secret_bytes,
             );
             d.deserialize_tuple(constants::SECRET_KEY_SIZE, visitor)
         }
@@ -902,7 +918,7 @@ impl_fast_comparisons!(XOnlyPublicKey);
 
 impl fmt::LowerHex for XOnlyPublicKey {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let ser = self.serialize();
+        let ser = self.to_byte_array();
         for ch in &ser[..] {
             write!(f, "{:02x}", *ch)?;
         }
@@ -990,9 +1006,14 @@ impl XOnlyPublicKey {
         }
     }
 
+    #[deprecated(since = "TBD", note = "Use `to_byte_array` instead.")]
     #[inline]
     /// Serializes the key as a byte-encoded x coordinate value (32 bytes).
-    pub fn serialize(&self) -> [u8; constants::SCHNORR_PUBLIC_KEY_SIZE] {
+    pub fn serialize(&self) -> [u8; constants::SCHNORR_PUBLIC_KEY_SIZE] { self.to_byte_array() }
+
+    #[inline]
+    /// Converts the key to a byte-encoded x coordinate value (32 bytes).
+    pub fn to_byte_array(&self) -> [u8; constants::SCHNORR_PUBLIC_KEY_SIZE] {
         let mut ret = [0u8; constants::SCHNORR_PUBLIC_KEY_SIZE];
 
         unsafe {
@@ -1104,7 +1125,7 @@ impl XOnlyPublicKey {
         tweaked_parity: Parity,
         tweak: Scalar,
     ) -> bool {
-        let tweaked_ser = tweaked_key.serialize();
+        let tweaked_ser = tweaked_key.to_byte_array();
         unsafe {
             let err = crate::with_global_context(
                 |secp: &Secp256k1<crate::AllPreallocated>| {
@@ -1324,7 +1345,7 @@ impl serde::Serialize for XOnlyPublicKey {
             s.collect_str(self)
         } else {
             let mut tuple = s.serialize_tuple(constants::SCHNORR_PUBLIC_KEY_SIZE)?;
-            for byte in self.serialize().iter() {
+            for byte in self.to_byte_array().iter() {
                 tuple.serialize_element(&byte)?;
             }
             tuple.end()
@@ -1492,7 +1513,7 @@ mod test {
     #[test]
     #[cfg(not(secp256k1_fuzz))]
     fn erased_keypair_is_valid() {
-        let kp = Keypair::from_seckey_byte_array([1u8; constants::SECRET_KEY_SIZE])
+        let kp = Keypair::from_secret_bytes([1u8; constants::SECRET_KEY_SIZE])
             .expect("valid secret key");
         let mut kp2 = kp;
         kp2.non_secure_erase();
@@ -2021,8 +2042,8 @@ mod test {
         let pk1 = XOnlyPublicKey::from(kpk1);
         let pk2 = XOnlyPublicKey::from(kpk2);
 
-        assert_eq!(pk1.serialize()[..], kpk1.serialize()[1..]);
-        assert_eq!(pk2.serialize()[..], kpk2.serialize()[1..]);
+        assert_eq!(pk1.to_byte_array()[..], kpk1.serialize()[1..]);
+        assert_eq!(pk2.to_byte_array()[..], kpk2.serialize()[1..]);
     }
 
     #[test]
@@ -2043,7 +2064,7 @@ mod test {
         ];
         static SK_STR: &str = "01010101010101010001020304050607ffff0000ffff00006363636363636363";
 
-        let sk = Keypair::from_seckey_byte_array(SK_BYTES).unwrap();
+        let sk = Keypair::from_secret_bytes(SK_BYTES).unwrap();
         #[rustfmt::skip]
         assert_tokens(&sk.compact(), &[
             Token::Tuple{ len: 32 },
@@ -2204,10 +2225,10 @@ mod test {
             let bytes = Keypair::from_secret_key(&sk).0.underlying_bytes();
             let (x, y) = bytes[constants::SECRET_KEY_SIZE..].split_at(32);
             // Limbs in libsecp256k1 may be uint64_t or uint32_t depending on build env.
-            let limb = if to_big_endian(x, 8) == xonly.serialize() { 8 } else { 4 };
+            let limb = if to_big_endian(x, 8) == xonly.to_byte_array() { 8 } else { 4 };
             let y = to_big_endian(y, limb);
 
-            assert_eq!(to_big_endian(x, limb), xonly.serialize());
+            assert_eq!(to_big_endian(x, limb), xonly.to_byte_array());
             assert_eq!(Parity::from_u8(y[31] & 1), Ok(sk.x_only_public_key().1));
         }
     }
@@ -2312,7 +2333,7 @@ mod test {
 
         static PK_STR: &str = "18845781f631c48f1c9709e23092067d06837f30aa0cd0544ac887fe91ddd166";
 
-        let kp = Keypair::from_seckey_byte_array(SK_BYTES).unwrap();
+        let kp = Keypair::from_secret_bytes(SK_BYTES).unwrap();
         let (pk, _parity) = XOnlyPublicKey::from_keypair(&kp);
 
         #[rustfmt::skip]

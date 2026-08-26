@@ -7,7 +7,15 @@ use core::fmt;
 use crate::constants::SECRET_KEY_SIZE;
 use crate::ecdh::SharedSecret;
 use crate::key::{Keypair, SecretKey};
+use crate::musig::SessionSecretRand;
 use crate::to_hex;
+
+/// Compares two byte arrays in constant time to help prevent side channel attacks.
+pub(crate) fn compare_array_eq_const<const N: usize>(a: &[u8; N], b: &[u8; N]) -> bool {
+    let accum = a.iter().zip(b.iter()).fold(0, |accum, (a, b)| accum | a ^ b);
+    unsafe { core::ptr::read_volatile(&accum) == 0 }
+}
+
 macro_rules! impl_display_secret {
     // Default hasher exists only in standard library and not alloc
     ($thing:ident) => {
@@ -20,15 +28,16 @@ macro_rules! impl_display_secret {
                 struct Hex16Writer([u8; 32]);
 
                 let mut output = Hex16Writer([0u8; 32]);
+                let secret = self.to_secret_bytes();
                 unsafe {
                     // SAFETY: this function pointer is an Option<fn> so we need to unwrap it, even
                     // though we know that the FFI has provided a non-null value for us.
                     let ecdh_hash = secp256k1_ecdh_hash_function_default.unwrap();
                     // SAFETY: output points to >= 32 mutable bytes; both inputs are >= 32 bytes
-                    assert!(self.as_ref().len() >= 32);
+                    assert!(secret.len() >= 32);
                     ecdh_hash(
                         output.0.as_mut_ptr(),
-                        self.as_ref().as_ptr(),
+                        secret.as_ptr(),
                         "a debug-only byte 'y coordinate'".as_ptr(),
                         core::ptr::null_mut(),
                     );
@@ -184,6 +193,36 @@ impl SharedSecret {
     ///     format!("DisplaySecret(\"{}\")", secret.display_secret())
     /// );
     /// # }
+    /// ```
+    #[inline]
+    pub fn display_secret(&self) -> DisplaySecret {
+        DisplaySecret { secret: self.to_secret_bytes() }
+    }
+}
+
+impl SessionSecretRand {
+    /// Formats the explicit byte value of the session secret randomness kept inside
+    /// the type as a little-endian hexadecimal string using the provided formatter.
+    ///
+    /// This is the only method that outputs the actual secret value, and, thus,
+    /// should be used with extreme caution.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use secp256k1::musig::SessionSecretRand;
+    ///
+    /// let secret = SessionSecretRand::assume_uniformly_random([0x01; 32]);
+    /// // Here we explicitly display the secret value:
+    /// assert_eq!(
+    ///     format!("{}", secret.display_secret()),
+    ///     "0101010101010101010101010101010101010101010101010101010101010101"
+    /// );
+    /// // Also, we can explicitly display with `Debug`:
+    /// assert_eq!(
+    ///     format!("{:?}", secret.display_secret()),
+    ///     format!("DisplaySecret(\"{}\")", secret.display_secret())
+    /// );
     /// ```
     #[inline]
     pub fn display_secret(&self) -> DisplaySecret {
