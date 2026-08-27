@@ -107,7 +107,6 @@ impl Signature {
     ///
     /// Returns [`Error::IncorrectSignature`] if this is not a valid signature for `msg` and `pk`.
     #[inline]
-    #[cfg(feature = "global-context")]
     pub fn verify(&self, msg: &[u8], pk: &XOnlyPublicKey) -> Result<(), Error> {
         verify(self, msg, pk)
     }
