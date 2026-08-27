@@ -2379,10 +2379,24 @@ mod test {
 mod benches {
     use std::collections::BTreeSet;
 
-    use test::Bencher;
+    use test::{black_box, Bencher};
 
-    use crate::constants::GENERATOR_X;
-    use crate::PublicKey;
+    use crate::constants::{GENERATOR_X, SECRET_KEY_SIZE};
+    use crate::{Keypair, PublicKey};
+
+    /// Number of keypairs to generate for each benchmark.
+    const KEYS: usize = 64;
+
+    fn keypairs() -> Vec<Keypair> {
+        (0..KEYS)
+            .map(|i| {
+                let mut data = [1u8; SECRET_KEY_SIZE];
+                data[0] = i as u8;
+                data[1] = (i * 7 + 3) as u8;
+                Keypair::from_secret_bytes(data).expect("valid secret key")
+            })
+            .collect()
+    }
 
     #[bench]
     fn bench_pk_ordering(b: &mut Bencher) {
@@ -2394,6 +2408,50 @@ mod benches {
         b.iter(|| {
             map.insert(pk);
             pk = pk.combine(&pk).unwrap();
+        })
+    }
+
+    #[bench]
+    fn bench_keypair_cmp_fast_unstable(bh: &mut Bencher) {
+        let keys = keypairs();
+        bh.iter(|| {
+            for i in 0..KEYS {
+                let (x, y) = (&keys[i], &keys[(i + 1) % KEYS]);
+                black_box(black_box(x).cmp_fast_unstable(black_box(y)));
+            }
+        })
+    }
+
+    #[bench]
+    fn bench_keypair_cmp(bh: &mut Bencher) {
+        let keys = keypairs();
+        bh.iter(|| {
+            for i in 0..KEYS {
+                let (x, y) = (&keys[i], &keys[(i + 1) % KEYS]);
+                black_box(black_box(x).cmp(black_box(y)));
+            }
+        })
+    }
+
+    #[bench]
+    fn bench_keypair_eq_fast_unstable(bh: &mut Bencher) {
+        let (keys, same) = (keypairs(), keypairs());
+        bh.iter(|| {
+            for i in 0..KEYS {
+                let (x, y) = (&keys[i], &same[i]);
+                black_box(black_box(x).eq_fast_unstable(black_box(y)));
+            }
+        })
+    }
+
+    #[bench]
+    fn bench_keypair_eq(bh: &mut Bencher) {
+        let (keys, same) = (keypairs(), keypairs());
+        bh.iter(|| {
+            for i in 0..KEYS {
+                let (x, y) = (&keys[i], &same[i]);
+                black_box(black_box(x).eq(black_box(y)));
+            }
         })
     }
 }
