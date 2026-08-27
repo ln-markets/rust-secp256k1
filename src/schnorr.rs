@@ -194,19 +194,19 @@ impl<C: Signing> Secp256k1<C> {
     /// Creates a schnorr signature internally using the [`rand::rngs::ThreadRng`] random number
     /// generator to generate the auxiliary random data.
     #[cfg(all(feature = "rand", feature = "std"))]
-    #[deprecated(since = "0.32.0", note = "use schnorr::sign instead")]
+    #[deprecated(since = "0.33.0", note = "use schnorr::sign instead")]
     pub fn sign_schnorr(&self, msg: &[u8], keypair: &Keypair) -> Signature {
         self::sign(msg, keypair)
     }
 
     /// Creates a schnorr signature without using any auxiliary random data.
-    #[deprecated(since = "0.32.0", note = "use schnorr::sign_no_aux_rand instead")]
+    #[deprecated(since = "0.33.0", note = "use schnorr::sign_no_aux_rand instead")]
     pub fn sign_schnorr_no_aux_rand(&self, msg: &[u8], keypair: &Keypair) -> Signature {
         self::sign_no_aux_rand(msg, keypair)
     }
 
     /// Creates a schnorr signature using the given auxiliary random data.
-    #[deprecated(since = "0.32.0", note = "use schnorr::sign_with_aux_rand instead")]
+    #[deprecated(since = "0.33.0", note = "use schnorr::sign_with_aux_rand instead")]
     pub fn sign_schnorr_with_aux_rand(
         &self,
         msg: &[u8],
@@ -219,7 +219,7 @@ impl<C: Signing> Secp256k1<C> {
     /// Creates a schnorr signature using the given random number generator to
     /// generate the auxiliary random data.
     #[cfg(feature = "rand")]
-    #[deprecated(since = "0.32.0", note = "use schnorr::sign_with_rng instead")]
+    #[deprecated(since = "0.33.0", note = "use schnorr::sign_with_rng instead")]
     pub fn sign_schnorr_with_rng<R: Rng + CryptoRng>(
         &self,
         msg: &[u8],
@@ -232,7 +232,7 @@ impl<C: Signing> Secp256k1<C> {
 
 impl<C: Verification> Secp256k1<C> {
     /// Verifies a schnorr signature.
-    #[deprecated(since = "0.32.0", note = "use schnorr::verify instead")]
+    #[deprecated(since = "0.33.0", note = "use schnorr::verify instead")]
     pub fn verify_schnorr(
         &self,
         sig: &Signature,
