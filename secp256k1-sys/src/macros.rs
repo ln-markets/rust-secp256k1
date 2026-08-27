@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
 
 /// Implement methods and traits for types that contain an inner array.
+///
+/// Also implements the fast unstable comparison functions by comparing the inner arrays directly.
+/// For types that should compare a subset of bytes (such as [`Keypair`]), pass a range as the
+/// fourth argument.
 #[macro_export]
 macro_rules! impl_array_newtype {
     ($thing:ident, $ty:ty, $len:expr) => {
+        $crate::impl_array_newtype!($thing, $ty, $len, ..);
+    };
+    ($thing:ident, $ty:ty, $len:expr, $range:expr) => {
         impl $thing {
             /// Like `cmp::Ord` but faster and with no guarantees across library versions.
             ///
@@ -15,7 +22,7 @@ macro_rules! impl_array_newtype {
             /// provides a faster comparison if you know that your types come from the same library
             /// version.
             pub fn cmp_fast_unstable(&self, other: &Self) -> core::cmp::Ordering {
-                self[..].cmp(&other[..])
+                self[$range].cmp(&other[$range])
             }
 
             /// Like `cmp::Eq` but faster and with no guarantees across library versions.
@@ -27,7 +34,7 @@ macro_rules! impl_array_newtype {
             /// serializing it to a guaranteed format). This means they may be slow, this function
             /// provides a faster equality check if you know that your types come from the same
             /// library version.
-            pub fn eq_fast_unstable(&self, other: &Self) -> bool { self[..].eq(&other[..]) }
+            pub fn eq_fast_unstable(&self, other: &Self) -> bool { self[$range].eq(&other[$range]) }
         }
 
         impl AsRef<[$ty; $len]> for $thing {
