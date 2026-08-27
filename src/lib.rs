@@ -993,17 +993,17 @@ mod tests {
 #[cfg(bench)]
 #[cfg(all(feature = "rand", feature = "std"))]
 mod benches {
-    use rand::rngs::mock::StepRng;
+    use rand::rngs::SmallRng;
+    use rand::SeedableRng as _;
     use test::{black_box, Bencher};
 
     use super::*;
 
     #[bench]
     pub fn generate(bh: &mut Bencher) {
-        let s = Secp256k1::new();
-        let mut r = StepRng::new(1, 1);
+        let mut r = SmallRng::seed_from_u64(1);
         bh.iter(|| {
-            let (sk, pk) = s.generate_keypair(&mut r);
+            let (sk, pk) = crate::generate_keypair(&mut r);
             black_box(sk);
             black_box(pk);
         });
@@ -1011,24 +1011,22 @@ mod benches {
 
     #[bench]
     pub fn bench_sign_ecdsa(bh: &mut Bencher) {
-        let s = Secp256k1::new();
         let msg = crate::random_32_bytes(&mut rand::rng());
         let msg = Message::from_digest(msg);
-        let (sk, _) = s.generate_keypair(&mut rand::rng());
+        let (sk, _) = crate::generate_keypair(&mut rand::rng());
 
         bh.iter(|| {
-            let sig = s.sign_ecdsa(msg, &sk);
+            let sig = crate::ecdsa::sign(msg, &sk);
             black_box(sig);
         });
     }
 
     #[bench]
     pub fn bench_verify_ecdsa(bh: &mut Bencher) {
-        let s = Secp256k1::new();
         let msg = crate::random_32_bytes(&mut rand::rng());
         let msg = Message::from_digest(msg);
-        let (sk, pk) = s.generate_keypair(&mut rand::rng());
-        let sig = s.sign_ecdsa(msg, &sk);
+        let (sk, pk) = crate::generate_keypair(&mut rand::rng());
+        let sig = crate::ecdsa::sign(msg, &sk);
 
         bh.iter(|| {
             let res = ecdsa::verify(&sig, msg, &pk).unwrap();
