@@ -345,6 +345,7 @@ fn sign_grind_with_check(
 /// of signing operation performed by this function is exponential in the
 /// number of bytes grinded.
 pub fn sign_grind_r(msg: impl Into<Message>, sk: &SecretKey, bytes_to_grind: usize) -> Signature {
+    assert!(bytes_to_grind <= 71);
     let len_check = |s: &ffi::Signature| der_length_check(s, 71 - bytes_to_grind);
     sign_grind_with_check(msg, sk, len_check)
 }
