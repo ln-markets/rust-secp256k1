@@ -152,7 +152,7 @@ impl PublicKey {
         unsafe {
             let mut pk = ffi::PublicKey::new();
             if ffi::secp256k1_ec_pubkey_parse(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 &mut pk,
                 data.as_c_ptr(),
                 constants::PUBLIC_KEY_SIZE,
@@ -177,7 +177,7 @@ impl PublicKey {
         unsafe {
             let mut pk = ffi::PublicKey::new();
             if ffi::secp256k1_ec_pubkey_parse(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 &mut pk,
                 data.as_c_ptr(),
                 constants::UNCOMPRESSED_PUBLIC_KEY_SIZE,
@@ -207,7 +207,7 @@ impl PublicKey {
         unsafe {
             let mut pk = ffi::PublicKey::new();
             let ret = ffi::secp256k1_keypair_pub(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 &mut pk,
                 keypair.as_c_ptr(),
             );
@@ -252,7 +252,7 @@ impl PublicKey {
         let mut ret_len = ret.len();
         let res = unsafe {
             ffi::secp256k1_ec_pubkey_serialize(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 ret.as_mut_c_ptr(),
                 &mut ret_len,
                 self.as_c_ptr(),
@@ -377,7 +377,7 @@ impl PublicKey {
             let ptrs: &[*const ffi::PublicKey] =
                 transmute::<&[&PublicKey], &[*const ffi::PublicKey]>(keys);
             if ffi::secp256k1_ec_pubkey_combine(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 &mut ret,
                 ptrs.as_c_ptr(),
                 keys.len(),
@@ -397,7 +397,7 @@ impl PublicKey {
         unsafe {
             let mut xonly_pk = ffi::XOnlyPublicKey::new();
             let ret = ffi::secp256k1_xonly_pubkey_from_pubkey(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 &mut xonly_pk,
                 &mut pk_parity,
                 self.as_c_ptr(),
@@ -953,7 +953,7 @@ impl XOnlyPublicKey {
         unsafe {
             let mut xonly_pk = ffi::XOnlyPublicKey::new();
             let ret = ffi::secp256k1_keypair_xonly_pub(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 &mut xonly_pk,
                 &mut pk_parity,
                 keypair.as_c_ptr(),
@@ -994,7 +994,7 @@ impl XOnlyPublicKey {
         unsafe {
             let mut pk = ffi::XOnlyPublicKey::new();
             if ffi::secp256k1_xonly_pubkey_parse(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 &mut pk,
                 data.as_c_ptr(),
             ) == 1
@@ -1018,7 +1018,7 @@ impl XOnlyPublicKey {
 
         unsafe {
             let err = ffi::secp256k1_xonly_pubkey_serialize(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 ret.as_mut_c_ptr(),
                 self.as_c_ptr(),
             );
@@ -1327,7 +1327,7 @@ impl From<PublicKey> for XOnlyPublicKey {
             assert_eq!(
                 1,
                 ffi::secp256k1_xonly_pubkey_from_pubkey(
-                    ffi::secp256k1_context_no_precomp,
+                    ffi::secp256k1_context_static,
                     &mut pk,
                     ptr::null_mut(),
                     src.as_c_ptr(),

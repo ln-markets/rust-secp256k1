@@ -15,24 +15,25 @@
 #include "hash.h"
 #include "util.h"
 
-static uint64_t rustsecp256k1_v0_13_test_state[4];
+static uint64_t rustsecp256k1_v0_14_test_state[4];
 
 SECP256K1_INLINE static void testrand_seed(const unsigned char *seed16) {
     static const unsigned char PREFIX[] = {'s', 'e', 'c', 'p', '2', '5', '6', 'k', '1', ' ', 't', 'e', 's', 't', ' ', 'i', 'n', 'i', 't'};
     unsigned char out32[32];
-    rustsecp256k1_v0_13_sha256 hash;
+    rustsecp256k1_v0_14_sha256 hash;
     int i;
+    const rustsecp256k1_v0_14_hash_ctx *hash_ctx = rustsecp256k1_v0_14_get_hash_context(rustsecp256k1_v0_14_context_static);
 
     /* Use SHA256(PREFIX || seed16) as initial state. */
-    rustsecp256k1_v0_13_sha256_initialize(&hash);
-    rustsecp256k1_v0_13_sha256_write(&hash, PREFIX, sizeof(PREFIX));
-    rustsecp256k1_v0_13_sha256_write(&hash, seed16, 16);
-    rustsecp256k1_v0_13_sha256_finalize(&hash, out32);
+    rustsecp256k1_v0_14_sha256_initialize(&hash);
+    rustsecp256k1_v0_14_sha256_write(hash_ctx, &hash, PREFIX, sizeof(PREFIX));
+    rustsecp256k1_v0_14_sha256_write(hash_ctx, &hash, seed16, 16);
+    rustsecp256k1_v0_14_sha256_finalize(hash_ctx, &hash, out32);
     for (i = 0; i < 4; ++i) {
         uint64_t s = 0;
         int j;
         for (j = 0; j < 8; ++j) s = (s << 8) | out32[8*i + j];
-        rustsecp256k1_v0_13_test_state[i] = s;
+        rustsecp256k1_v0_14_test_state[i] = s;
     }
 }
 
@@ -42,14 +43,14 @@ SECP256K1_INLINE static uint64_t rotl(const uint64_t x, int k) {
 
 SECP256K1_INLINE static uint64_t testrand64(void) {
     /* Test-only Xoshiro256++ RNG. See https://prng.di.unimi.it/ */
-    const uint64_t result = rotl(rustsecp256k1_v0_13_test_state[0] + rustsecp256k1_v0_13_test_state[3], 23) + rustsecp256k1_v0_13_test_state[0];
-    const uint64_t t = rustsecp256k1_v0_13_test_state[1] << 17;
-    rustsecp256k1_v0_13_test_state[2] ^= rustsecp256k1_v0_13_test_state[0];
-    rustsecp256k1_v0_13_test_state[3] ^= rustsecp256k1_v0_13_test_state[1];
-    rustsecp256k1_v0_13_test_state[1] ^= rustsecp256k1_v0_13_test_state[2];
-    rustsecp256k1_v0_13_test_state[0] ^= rustsecp256k1_v0_13_test_state[3];
-    rustsecp256k1_v0_13_test_state[2] ^= t;
-    rustsecp256k1_v0_13_test_state[3] = rotl(rustsecp256k1_v0_13_test_state[3], 45);
+    const uint64_t result = rotl(rustsecp256k1_v0_14_test_state[0] + rustsecp256k1_v0_14_test_state[3], 23) + rustsecp256k1_v0_14_test_state[0];
+    const uint64_t t = rustsecp256k1_v0_14_test_state[1] << 17;
+    rustsecp256k1_v0_14_test_state[2] ^= rustsecp256k1_v0_14_test_state[0];
+    rustsecp256k1_v0_14_test_state[3] ^= rustsecp256k1_v0_14_test_state[1];
+    rustsecp256k1_v0_14_test_state[1] ^= rustsecp256k1_v0_14_test_state[2];
+    rustsecp256k1_v0_14_test_state[0] ^= rustsecp256k1_v0_14_test_state[3];
+    rustsecp256k1_v0_14_test_state[2] ^= t;
+    rustsecp256k1_v0_14_test_state[3] = rotl(rustsecp256k1_v0_14_test_state[3], 45);
     return result;
 }
 
@@ -156,12 +157,6 @@ static void testrand_init(const char* hexseed) {
 
     printf("random seed = %02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x\n", seed16[0], seed16[1], seed16[2], seed16[3], seed16[4], seed16[5], seed16[6], seed16[7], seed16[8], seed16[9], seed16[10], seed16[11], seed16[12], seed16[13], seed16[14], seed16[15]);
     testrand_seed(seed16);
-}
-
-static void testrand_finish(void) {
-    unsigned char run32[32];
-    testrand256(run32);
-    printf("random run = %02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x\n", run32[0], run32[1], run32[2], run32[3], run32[4], run32[5], run32[6], run32[7], run32[8], run32[9], run32[10], run32[11], run32[12], run32[13], run32[14], run32[15]);
 }
 
 #endif /* SECP256K1_TESTRAND_IMPL_H */

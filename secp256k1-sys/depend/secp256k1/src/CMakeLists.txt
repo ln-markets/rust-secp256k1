@@ -2,14 +2,14 @@ add_library(secp256k1)
 
 set_property(TARGET secp256k1 PROPERTY PUBLIC_HEADER
   ${PROJECT_SOURCE_DIR}/include/secp256k1.h
-  ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_13_preallocated.h
+  ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_14_preallocated.h
 )
 
 # Processing must be done in a topological sorting of the dependency graph
 # (dependent module first).
 if(SECP256K1_ENABLE_MODULE_ELLSWIFT)
   add_compile_definitions(ENABLE_MODULE_ELLSWIFT=1)
-  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_13_ellswift.h)
+  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_14_ellswift.h)
 endif()
 
 if(SECP256K1_ENABLE_MODULE_MUSIG)
@@ -18,7 +18,16 @@ if(SECP256K1_ENABLE_MODULE_MUSIG)
   endif()
   set(SECP256K1_ENABLE_MODULE_SCHNORRSIG ON)
   add_compile_definitions(ENABLE_MODULE_MUSIG=1)
-  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_13_musig.h)
+  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_14_musig.h)
+endif()
+
+if(SECP256K1_ENABLE_MODULE_SILENTPAYMENTS)
+  if(DEFINED SECP256K1_ENABLE_MODULE_EXTRAKEYS AND NOT SECP256K1_ENABLE_MODULE_EXTRAKEYS)
+    message(FATAL_ERROR "Module dependency error: You have disabled the extrakeys module explicitly, but it is required by the silent payments module.")
+  endif()
+  set(SECP256K1_ENABLE_MODULE_EXTRAKEYS ON)
+  add_compile_definitions(ENABLE_MODULE_SILENTPAYMENTS=1)
+  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_14_silentpayments.h)
 endif()
 
 if(SECP256K1_ENABLE_MODULE_SCHNORRSIG)
@@ -27,32 +36,32 @@ if(SECP256K1_ENABLE_MODULE_SCHNORRSIG)
   endif()
   set(SECP256K1_ENABLE_MODULE_EXTRAKEYS ON)
   add_compile_definitions(ENABLE_MODULE_SCHNORRSIG=1)
-  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_13_schnorrsig.h)
+  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_14_schnorrsig.h)
 endif()
 
 if(SECP256K1_ENABLE_MODULE_EXTRAKEYS)
   add_compile_definitions(ENABLE_MODULE_EXTRAKEYS=1)
-  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_13_extrakeys.h)
+  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_14_extrakeys.h)
 endif()
 
 if(SECP256K1_ENABLE_MODULE_RECOVERY)
   add_compile_definitions(ENABLE_MODULE_RECOVERY=1)
-  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_13_recovery.h)
+  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_14_recovery.h)
 endif()
 
 if(SECP256K1_ENABLE_MODULE_ECDH)
   add_compile_definitions(ENABLE_MODULE_ECDH=1)
-  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_13_ecdh.h)
+  set_property(TARGET secp256k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/rustsecp256k1_v0_14_ecdh.h)
 endif()
 
-add_library(rustsecp256k1_v0_13_precomputed OBJECT EXCLUDE_FROM_ALL
+add_library(rustsecp256k1_v0_14_precomputed OBJECT EXCLUDE_FROM_ALL
   precomputed_ecmult.c
   precomputed_ecmult_gen.c
 )
 
 # Add objects explicitly rather than linking to the object libs to keep them
 # from being exported.
-target_sources(secp256k1 PRIVATE secp256k1.c $<TARGET_OBJECTS:rustsecp256k1_v0_13_precomputed>)
+target_sources(secp256k1 PRIVATE secp256k1.c $<TARGET_OBJECTS:rustsecp256k1_v0_14_precomputed>)
 
 if(NOT SECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES)
   target_compile_definitions(secp256k1 PRIVATE SECP256K1_NO_API_VISIBILITY_ATTRIBUTES)
@@ -60,18 +69,18 @@ endif()
 
 # Create a helper lib that parent projects can use to link secp256k1 into a
 # static lib.
-add_library(rustsecp256k1_v0_13_objs INTERFACE)
-target_sources(rustsecp256k1_v0_13_objs INTERFACE $<TARGET_OBJECTS:secp256k1> $<TARGET_OBJECTS:rustsecp256k1_v0_13_precomputed>)
+add_library(rustsecp256k1_v0_14_objs INTERFACE)
+target_sources(rustsecp256k1_v0_14_objs INTERFACE $<TARGET_OBJECTS:secp256k1> $<TARGET_OBJECTS:rustsecp256k1_v0_14_precomputed>)
 
-add_library(rustsecp256k1_v0_13_asm INTERFACE)
+add_library(rustsecp256k1_v0_14_asm INTERFACE)
 if(SECP256K1_ASM STREQUAL "arm32")
-  add_library(rustsecp256k1_v0_13_asm_arm OBJECT EXCLUDE_FROM_ALL)
-  target_sources(rustsecp256k1_v0_13_asm_arm PUBLIC
+  add_library(rustsecp256k1_v0_14_asm_arm OBJECT EXCLUDE_FROM_ALL)
+  target_sources(rustsecp256k1_v0_14_asm_arm PUBLIC
     asm/field_10x26_arm.s
   )
-  target_sources(secp256k1 PRIVATE $<TARGET_OBJECTS:rustsecp256k1_v0_13_asm_arm>)
-  target_sources(rustsecp256k1_v0_13_objs INTERFACE $<TARGET_OBJECTS:rustsecp256k1_v0_13_asm_arm>)
-  target_link_libraries(rustsecp256k1_v0_13_asm INTERFACE rustsecp256k1_v0_13_asm_arm)
+  target_sources(secp256k1 PRIVATE $<TARGET_OBJECTS:rustsecp256k1_v0_14_asm_arm>)
+  target_sources(rustsecp256k1_v0_14_objs INTERFACE $<TARGET_OBJECTS:rustsecp256k1_v0_14_asm_arm>)
+  target_link_libraries(rustsecp256k1_v0_14_asm INTERFACE rustsecp256k1_v0_14_asm_arm)
 endif()
 
 if(WIN32)
@@ -83,74 +92,75 @@ endif()
 # Object libs don't know if they're being built for a shared or static lib.
 # Grab the PIC property from secp256k1 which knows.
 get_target_property(use_pic secp256k1 POSITION_INDEPENDENT_CODE)
-set_target_properties(rustsecp256k1_v0_13_precomputed PROPERTIES POSITION_INDEPENDENT_CODE ${use_pic})
+set_target_properties(rustsecp256k1_v0_14_precomputed PROPERTIES POSITION_INDEPENDENT_CODE ${use_pic})
 
 # Add the include path for parent projects so that they don't have to manually add it.
 target_include_directories(secp256k1 INTERFACE
   $<BUILD_INTERFACE:$<$<NOT:$<BOOL:${PROJECT_IS_TOP_LEVEL}>>:${PROJECT_SOURCE_DIR}/include>>
 )
-set_target_properties(rustsecp256k1_v0_13_objs PROPERTIES
+set_target_properties(rustsecp256k1_v0_14_objs PROPERTIES
   INTERFACE_COMPILE_DEFINITIONS "$<TARGET_PROPERTY:secp256k1,INTERFACE_COMPILE_DEFINITIONS>"
   INTERFACE_INCLUDE_DIRECTORIES "$<TARGET_PROPERTY:secp256k1,INTERFACE_INCLUDE_DIRECTORIES>"
 )
 
-# This emulates Libtool to make sure Libtool and CMake agree on the ABI version,
-# see below "Calculate the version variables" in build-aux/ltmain.sh.
-math(EXPR ${PROJECT_NAME}_soversion "${${PROJECT_NAME}_LIB_VERSION_CURRENT} - ${${PROJECT_NAME}_LIB_VERSION_AGE}")
-set_target_properties(secp256k1 PROPERTIES
-  SOVERSION ${${PROJECT_NAME}_soversion}
+include(SetLibtoolAbiVersion)
+set_libtool_abi_version(secp256k1
+  ${${PROJECT_NAME}_LIB_VERSION_CURRENT}
+  ${${PROJECT_NAME}_LIB_VERSION_REVISION}
+  ${${PROJECT_NAME}_LIB_VERSION_AGE}
 )
-if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|FreeBSD)$")
-  set_target_properties(secp256k1 PROPERTIES
-    VERSION ${${PROJECT_NAME}_soversion}.${${PROJECT_NAME}_LIB_VERSION_AGE}.${${PROJECT_NAME}_LIB_VERSION_REVISION}
-  )
-elseif(APPLE)
-  math(EXPR ${PROJECT_NAME}_compatibility_version "${${PROJECT_NAME}_LIB_VERSION_CURRENT} + 1")
-  set_target_properties(secp256k1 PROPERTIES
-    MACHO_COMPATIBILITY_VERSION ${${PROJECT_NAME}_compatibility_version}
-    MACHO_CURRENT_VERSION ${${PROJECT_NAME}_compatibility_version}.${${PROJECT_NAME}_LIB_VERSION_REVISION}
-  )
-  unset(${PROJECT_NAME}_compatibility_version)
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
-  set(${PROJECT_NAME}_windows "secp256k1")
-  if(MSVC)
-    set(${PROJECT_NAME}_windows "${PROJECT_NAME}")
-  endif()
-  set_target_properties(secp256k1 PROPERTIES
-    ARCHIVE_OUTPUT_NAME "${${PROJECT_NAME}_windows}"
-    RUNTIME_OUTPUT_NAME "${${PROJECT_NAME}_windows}-${${PROJECT_NAME}_soversion}"
-  )
-  unset(${PROJECT_NAME}_windows)
-endif()
-unset(${PROJECT_NAME}_soversion)
 
 if(SECP256K1_BUILD_BENCHMARK)
   add_executable(bench bench.c)
   target_link_libraries(bench secp256k1)
   add_executable(bench_internal bench_internal.c)
-  target_link_libraries(bench_internal rustsecp256k1_v0_13_precomputed rustsecp256k1_v0_13_asm)
+  target_link_libraries(bench_internal rustsecp256k1_v0_14_precomputed rustsecp256k1_v0_14_asm)
   add_executable(bench_ecmult bench_ecmult.c)
-  target_link_libraries(bench_ecmult rustsecp256k1_v0_13_precomputed rustsecp256k1_v0_13_asm)
+  target_link_libraries(bench_ecmult rustsecp256k1_v0_14_precomputed rustsecp256k1_v0_14_asm)
 endif()
 
 if(SECP256K1_BUILD_TESTS)
-  add_executable(noverify_tests tests.c)
-  target_link_libraries(noverify_tests rustsecp256k1_v0_13_precomputed rustsecp256k1_v0_13_asm)
-  add_test(NAME rustsecp256k1_v0_13_noverify_tests COMMAND noverify_tests)
-  if(NOT CMAKE_BUILD_TYPE STREQUAL "Coverage")
-    add_executable(tests tests.c)
-    target_compile_definitions(tests PRIVATE VERIFY)
-    target_link_libraries(tests rustsecp256k1_v0_13_precomputed rustsecp256k1_v0_13_asm)
-    add_test(NAME rustsecp256k1_v0_13_tests COMMAND tests)
+  include(CheckIncludeFile)
+  check_include_file(sys/types.h HAVE_SYS_TYPES_H)
+  check_include_file(sys/wait.h HAVE_SYS_WAIT_H)
+  check_include_file(unistd.h HAVE_UNISTD_H)
+
+  set(TEST_DEFINITIONS "")
+  if(HAVE_SYS_TYPES_H AND HAVE_SYS_WAIT_H AND HAVE_UNISTD_H)
+    list(APPEND TEST_DEFINITIONS SUPPORTS_CONCURRENCY=1)
   endif()
+
+  function(add_executable_and_tests exe_name verify_definition)
+    add_executable(${exe_name} tests.c)
+    target_link_libraries(${exe_name} rustsecp256k1_v0_14_precomputed rustsecp256k1_v0_14_asm)
+    target_compile_definitions(${exe_name} PRIVATE ${verify_definition} ${TEST_DEFINITIONS})
+    include(DiscoverTests)
+    discover_tests(${exe_name}
+      DISCOVERY_ARGS        "--list_tests"
+      DISCOVERY_MATCH       "^\\t\\\\[ *[0-9]+\\\\] ([^ ].*)$"
+      TEST_NAME_REPLACEMENT "secp256k1.${exe_name}.\\\\1"
+      TEST_ARGS_REPLACEMENT "--target=\\\\1 --log=1"
+      PROPERTIES
+        LABELS "rustsecp256k1_v0_14_${exe_name}"
+    )
+  endfunction()
+
+  add_executable_and_tests(noverify_tests "")
+  if(NOT CMAKE_BUILD_TYPE STREQUAL "Coverage")
+    add_executable_and_tests(tests VERIFY)
+  endif()
+  unset(TEST_DEFINITIONS)
 endif()
 
 if(SECP256K1_BUILD_EXHAUSTIVE_TESTS)
-  # Note: do not include rustsecp256k1_v0_13_precomputed in exhaustive_tests (it uses runtime-generated tables).
+  # Note: do not include rustsecp256k1_v0_14_precomputed in exhaustive_tests (it uses runtime-generated tables).
   add_executable(exhaustive_tests tests_exhaustive.c)
-  target_link_libraries(exhaustive_tests rustsecp256k1_v0_13_asm)
+  target_link_libraries(exhaustive_tests rustsecp256k1_v0_14_asm)
   target_compile_definitions(exhaustive_tests PRIVATE $<$<NOT:$<CONFIG:Coverage>>:VERIFY>)
-  add_test(NAME rustsecp256k1_v0_13_exhaustive_tests COMMAND exhaustive_tests)
+  add_test(NAME secp256k1.exhaustive_tests COMMAND exhaustive_tests)
+  set_tests_properties(secp256k1.exhaustive_tests PROPERTIES
+    LABELS rustsecp256k1_v0_14_exhaustive
+  )
 endif()
 
 if(SECP256K1_BUILD_CTIME_TESTS)

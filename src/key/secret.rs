@@ -194,7 +194,7 @@ impl SecretKey {
         let mut sk = [0u8; constants::SECRET_KEY_SIZE];
         unsafe {
             let ret = ffi::secp256k1_keypair_sec(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 sk.as_mut_c_ptr(),
                 keypair.as_c_ptr(),
             );
@@ -213,10 +213,8 @@ impl SecretKey {
     #[must_use = "you forgot to use the negated secret key"]
     pub fn negate(mut self) -> SecretKey {
         unsafe {
-            let res = ffi::secp256k1_ec_seckey_negate(
-                ffi::secp256k1_context_no_precomp,
-                self.as_mut_c_ptr(),
-            );
+            let res =
+                ffi::secp256k1_ec_seckey_negate(ffi::secp256k1_context_static, self.as_mut_c_ptr());
             debug_assert_eq!(res, 1);
         }
         self
@@ -231,7 +229,7 @@ impl SecretKey {
     pub fn add_tweak(mut self, tweak: &Scalar) -> Result<SecretKey, Error> {
         unsafe {
             if ffi::secp256k1_ec_seckey_tweak_add(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 self.as_mut_c_ptr(),
                 tweak.as_c_ptr(),
             ) != 1
@@ -252,7 +250,7 @@ impl SecretKey {
     pub fn mul_tweak(mut self, tweak: &Scalar) -> Result<SecretKey, Error> {
         unsafe {
             if ffi::secp256k1_ec_seckey_tweak_mul(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 self.as_mut_c_ptr(),
                 tweak.as_c_ptr(),
             ) != 1

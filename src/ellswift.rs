@@ -85,7 +85,7 @@ impl ElligatorSwift {
         let mut ell_out = [0u8; constants::ELLSWIFT_ENCODING_SIZE];
         unsafe {
             let ret = ffi::secp256k1_ellswift_create(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 ell_out.as_mut_c_ptr(),
                 secret_key.as_c_ptr(),
                 rand.as_ptr(),
@@ -196,7 +196,7 @@ impl ElligatorSwift {
         let p: Party = party.into();
         unsafe {
             let ret = ffi::secp256k1_ellswift_xdh(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 shared_secret.as_mut_c_ptr(),
                 ellswift_a.as_c_ptr(),
                 ellswift_b.as_c_ptr(),
@@ -230,7 +230,7 @@ impl ElligatorSwift {
         let p: Party = party.into();
         unsafe {
             let ret = ffi::secp256k1_ellswift_xdh(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 shared_secret.as_mut_c_ptr(),
                 ellswift_a.0.as_c_ptr(),
                 ellswift_b.0.as_c_ptr(),
@@ -249,7 +249,7 @@ impl ElligatorSwift {
         let mut ell_out = [0u8; constants::ELLSWIFT_ENCODING_SIZE];
         unsafe {
             let ret = ffi::secp256k1_ellswift_encode(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 ell_out.as_mut_c_ptr(),
                 pk.as_c_ptr(),
                 rnd32.as_ptr(),
@@ -265,7 +265,7 @@ impl ElligatorSwift {
             let mut pk = ffi::PublicKey::new();
 
             let ret = ffi::secp256k1_ellswift_decode(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 pk.as_mut_c_ptr(),
                 ell.as_c_ptr(),
             );

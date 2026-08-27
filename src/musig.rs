@@ -501,7 +501,7 @@ impl PartialSignature {
         let mut data = MaybeUninit::<[u8; PART_SIG_SERIALIZED_SIZE]>::uninit();
         unsafe {
             if ffi::secp256k1_musig_partial_sig_serialize(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 data.as_mut_ptr() as *mut u8,
                 self.as_ptr(),
             ) == 0
@@ -523,7 +523,7 @@ impl PartialSignature {
         let mut partial_sig = MaybeUninit::<ffi::MusigPartialSignature>::uninit();
         unsafe {
             if ffi::secp256k1_musig_partial_sig_parse(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 partial_sig.as_mut_ptr(),
                 data.as_ptr(),
             ) == 0
@@ -632,7 +632,7 @@ impl KeyAggCache {
         unsafe {
             let mut pk = PublicKey::from(ffi::PublicKey::new());
             if ffi::secp256k1_musig_pubkey_get(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 pk.as_mut_c_ptr(),
                 self.as_ptr(),
             ) == 0
@@ -1064,7 +1064,7 @@ impl PublicNonce {
         let mut data = [0; PUBNONCE_SERIALIZED_SIZE];
         unsafe {
             if ffi::secp256k1_musig_pubnonce_serialize(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 data.as_mut_ptr(),
                 self.as_ptr(),
             ) == 0
@@ -1086,7 +1086,7 @@ impl PublicNonce {
         let mut pub_nonce = MaybeUninit::<ffi::MusigPubNonce>::uninit();
         unsafe {
             if ffi::secp256k1_musig_pubnonce_parse(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 pub_nonce.as_mut_ptr(),
                 data.as_ptr(),
             ) == 0
@@ -1251,7 +1251,7 @@ impl AggregatedNonce {
         let mut data = [0; AGGNONCE_SERIALIZED_SIZE];
         unsafe {
             if ffi::secp256k1_musig_aggnonce_serialize(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 data.as_mut_ptr(),
                 self.as_ptr(),
             ) == 0
@@ -1274,7 +1274,7 @@ impl AggregatedNonce {
         let mut aggnonce = MaybeUninit::<ffi::MusigAggNonce>::uninit();
         unsafe {
             if ffi::secp256k1_musig_aggnonce_parse(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 aggnonce.as_mut_ptr(),
                 data.as_ptr(),
             ) == 0
@@ -1641,7 +1641,7 @@ impl Session {
             );
 
             if ffi::secp256k1_musig_partial_sig_agg(
-                ffi::secp256k1_context_no_precomp,
+                ffi::secp256k1_context_static,
                 sig.as_mut_ptr(),
                 self.as_ptr(),
                 partial_sigs_ref.as_ptr(),
