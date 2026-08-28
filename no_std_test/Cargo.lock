@@ -93,7 +93,7 @@ checksum = "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c"
 
 [[package]]
 name = "secp256k1"
-version = "0.33.0"
+version = "0.33.1"
 dependencies = [
  "rand",
  "secp256k1-sys",
