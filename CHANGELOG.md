@@ -2,8 +2,9 @@
 
 Metadata-only release; no code changes.
 
-* Point the crates.io `repository`/`homepage` metadata at
-  https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1 instead of GitHub.
+* Point the crates.io `repository`/`homepage` metadata of both crates at
+  https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1 instead of GitHub
+  (`secp256k1-sys` released as `0.14.1`).
 * Link to the changelog on `master` from `README.md` so it is prominent on
   crates.io.
 
