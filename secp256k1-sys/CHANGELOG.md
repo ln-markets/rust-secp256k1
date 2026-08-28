@@ -1,3 +1,10 @@
+# 0.14.0 - 2026-08-27
+
+* Update libsecp256k1 to [v0.8.0](https://github.com/bitcoin-core/secp256k1/releases/tag/v0.8.0) [#943](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/943)
+* Add `secp256k1_musig_nonce_gen_counter` binding [#941](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/941)
+* Add `secp256k1_tagged_sha256` binding [#941](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/941)
+* Drop `SECP256K1_API` from vendored symbols [#930](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/930)
+
 # 0.13.0 - 2026-01-12
 
 * Update libsecp256k1 to [v0.7.0](https://github.com/bitcoin-core/secp256k1/releases/tag/v0.7.0).

@@ -71,12 +71,12 @@ impl SharedSecret {
     pub fn as_secret_bytes(&self) -> &[u8; SHARED_SECRET_SIZE] { &self.0 }
 
     /// Returns the shared secret as a byte value.
-    #[deprecated(since = "TBD", note = "Use `to_secret_bytes` instead.")]
+    #[deprecated(since = "0.33.0", note = "Use `to_secret_bytes` instead.")]
     #[inline]
     pub fn secret_bytes(&self) -> [u8; SHARED_SECRET_SIZE] { self.to_secret_bytes() }
 
     /// Creates a shared secret from `bytes` array.
-    #[deprecated(since = "TBD", note = "Use `from_secret_bytes` instead.")]
+    #[deprecated(since = "0.33.0", note = "Use `from_secret_bytes` instead.")]
     #[inline]
     pub fn from_bytes(bytes: [u8; SHARED_SECRET_SIZE]) -> SharedSecret { SharedSecret(bytes) }
 

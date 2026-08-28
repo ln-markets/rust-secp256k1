@@ -153,7 +153,7 @@ impl ElligatorSwift {
     /// # }
     ///
     /// ```
-    #[deprecated(since = "TBD", note = "use from_pubkey_with_rnd instead")]
+    #[deprecated(since = "0.33.0", note = "use from_pubkey_with_rnd instead")]
     pub fn from_pubkey(pk: PublicKey) -> ElligatorSwift { Self::encode(pk, [0u8; 32]) }
 
     /// Computes the [`ElligatorSwift`] encoding for a valid public key usin 32 bytes of randomness.

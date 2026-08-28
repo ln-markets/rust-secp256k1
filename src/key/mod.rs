@@ -117,7 +117,7 @@ impl PublicKey {
 
     /// Creates a new public key from a [`SecretKey`].
     #[inline]
-    #[deprecated(since = "TBD", note = "use from_secret_key instead")]
+    #[deprecated(since = "0.33.0", note = "use from_secret_key instead")]
     pub fn from_secret_key_global(sk: &SecretKey) -> PublicKey { PublicKey::from_secret_key(sk) }
 
     /// Creates a public key directly from a slice.
@@ -601,7 +601,7 @@ impl Keypair {
     /// # Errors
     ///
     /// [`Error::InvalidSecretKey`] if the encoded number is an invalid scalar.
-    #[deprecated(since = "TBD", note = "Use `from_secret_bytes` instead.")]
+    #[deprecated(since = "0.33.0", note = "Use `from_secret_bytes` instead.")]
     #[inline]
     pub fn from_seckey_byte_array(
         data: [u8; constants::SECRET_KEY_SIZE],
@@ -700,7 +700,7 @@ impl Keypair {
     /// Generates a new random secret key.
     #[inline]
     #[cfg(feature = "rand")]
-    #[deprecated(since = "TBD", note = "use Keypair::new instead")]
+    #[deprecated(since = "0.33.0", note = "use Keypair::new instead")]
     pub fn new_global<R: ::rand::Rng + ?Sized>(rng: &mut R) -> Keypair { Keypair::new(rng) }
 
     /// Returns the secret bytes for this key pair.
@@ -710,7 +710,7 @@ impl Keypair {
     }
 
     /// Returns the secret bytes for this key pair.
-    #[deprecated(since = "TBD", note = "use to_secret_bytes instead")]
+    #[deprecated(since = "0.33.0", note = "use to_secret_bytes instead")]
     #[inline]
     pub fn secret_bytes(&self) -> [u8; constants::SECRET_KEY_SIZE] { self.to_secret_bytes() }
 
@@ -1005,7 +1005,7 @@ impl XOnlyPublicKey {
         }
     }
 
-    #[deprecated(since = "TBD", note = "Use `to_byte_array` instead.")]
+    #[deprecated(since = "0.33.0", note = "Use `to_byte_array` instead.")]
     #[inline]
     /// Serializes the key as a byte-encoded x coordinate value (32 bytes).
     pub fn serialize(&self) -> [u8; constants::SCHNORR_PUBLIC_KEY_SIZE] { self.to_byte_array() }

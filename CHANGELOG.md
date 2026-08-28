@@ -1,4 +1,8 @@
-# 0.32.0 - 2025-10-02
+# 0.33.0 - 2026-08-27
+
+We released `0.32.0-beta.0`, `0.32.0-beta.1`, `0.32.0-beta.2` before
+working out that this number scheme does not play nicely with `cargo`;
+this release supersedes those betas and `0.32.0` will never be released.
 
 ### Remove `Secp256k1` from public API functions
 
@@ -17,10 +21,21 @@ And we also did:
 * Remove the `bitcoin-hashes` feature (and dependency) [#837](https://github.com/rust-bitcoin/rust-secp256k1/pull/837)
 * Introduce `Arbitrary` crate and add `PublicKey` arbitrary impl [#826](https://github.com/rust-bitcoin/rust-secp256k1/pull/826)
 * Add arbitrary impl for types used in `PSBT`s [#828](https://github.com/rust-bitcoin/rust-secp256k1/pull/828)
+* Reorder `verify_ecdsa` args to match those of `verify_schnorr` (`sig` now comes before `msg`) [#751](https://github.com/rust-bitcoin/rust-secp256k1/pull/751)
 * `secp256k1-sys`: Fix lowmemory feature [#799](https://github.com/rust-bitcoin/rust-secp256k1/pull/799)
 * Improve `RecoveryId` conversion functions [#800](https://github.com/rust-bitcoin/rust-secp256k1/pull/800)
 * Explicitly set `RecoveryId` value [#801](https://github.com/rust-bitcoin/rust-secp256k1/pull/801)
+* Add `from_secret_bytes`, `to_secret_bytes`, and `as_secret_bytes` to `SecretKey`; deprecate `from_slice` and `secret_bytes` [#842](https://github.com/rust-bitcoin/rust-secp256k1/pull/842)
+* Delete code deprecated since v0.30.0 (`ThirtyTwoByteHash`, `ElligatorSwiftParty`, `Message::from_slice`, and FFI `as_ptr`/`as_mut_ptr` methods) [#854](https://github.com/rust-bitcoin/rust-secp256k1/pull/854)
 * Rename `secret_bytes` to `to_secret_bytes` (in `Keypair` and `ecdh::SharedSecret`) [#863](https://github.com/rust-bitcoin/rust-secp256k1/pull/863)
+* Add `non_secure_erase` to `musig::SessionSecretRand`, `musig::SecretNonce`, and `ElligatorSwiftSharedSecret` [#883](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/883)
+* Add `ElligatorSwift::from_byte_array` and `ElligatorSwift::to_byte_array` [#888](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/888)
+* Implement `AsRef<[u8]>` for `ElligatorSwiftSharedSecret` [#890](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/890)
+* Introduce randomness in ElligatorSwift encoding and deprecate `ElligatorSwift::from_pubkey` in favor of `from_pubkey_with_rnd` [#895](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/895)
+* Remove `Verification` generic from `XOnlyPublicKey::verify` [#916](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/916)
+* Implement `str::FromStr` and `serde::{Serialize, Deserialize}` for `Scalar` [#931](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/931)
+* Add `Keypair::from_key_parts` to cheaply construct `Keypair` [#940](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/940)
+* Update libsecp256k1 to v0.8.0 (`secp256k1-sys` v0.14.0) [#943](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/943)
 * Remove `AsRef` and `Borrow` impls from `SecretKey` and `ecdh::SharedSecret` [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
 * Implement `Hash` for `SecretKey` [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
 * Add `XOnlyPublicKey::to_byte_array`, `Keypair::from_secret_bytes`, and `ecdh::SharedSecret::as_secret_bytes`/`from_secret_bytes`; deprecate `XOnlyPublicKey::serialize`, `Keypair::from_seckey_byte_array`, and `ecdh::SharedSecret::from_bytes` [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
@@ -39,6 +54,31 @@ Done as an initial PR [#716](https://github.com/rust-bitcoin/rust-secp256k1/pull
 * [#805](https://github.com/rust-bitcoin/rust-secp256k1/pull/805)
 * [#941](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/941)
 * [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944)
+
+## Migrating from beta for MuSig2 users
+
+If you used the MuSig2 API in the `0.32.0` betas, note the following changes:
+
+* Bugfix: the beta docs for `SessionSecretRand::assume_unique_per_nonce_gen`
+  recommended using the output of a stable monotonic counter as the session
+  randomness. This is only safe when secret key material is mixed into the
+  nonce derivation; otherwise a co-signer who can predict these bytes can
+  recompute your secret nonce and extract your secret key from your partial
+  signature. The constructor now takes a `&SecretKey` and mixes it in
+  (matching BIP-327's NonceGen), and `KeyAggCache::nonce_gen` now takes the
+  signer's `Keypair` along with a non-repeating counter [#941](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/941).
+  The old unkeyed behavior remains available as
+  `SessionSecretRand::assume_uniformly_random` and
+  `KeyAggCache::nonce_gen_with_uniform_randomness` for callers who genuinely
+  have uniformly random, secret bytes.
+* The `SessionSecretRand` API was changed to better match the `SecretKey`
+  API: the byte accessors are now `to_secret_bytes`/`as_secret_bytes`, the
+  `Debug` output is redacted, and the `AsRef`/`Borrow` impls were removed
+  [#944](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/944).
+* We did significant cleanups overall to the `musig` module docs; users may
+  find it worthwhile rereading them [#933](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/933),
+  [#934](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/934),
+  [#936](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/936).
 
 # 0.31.1 - 2025-06-23
 

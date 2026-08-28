@@ -370,7 +370,7 @@ pub fn sign_low_r(msg: impl Into<Message>, sk: &SecretKey) -> Signature {
 impl<C: Signing> Secp256k1<C> {
     /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
     /// Requires a signing-capable context.
-    #[deprecated(since = "0.32.0", note = "use ecdsa::sign instead")]
+    #[deprecated(since = "0.33.0", note = "use ecdsa::sign instead")]
     pub fn sign_ecdsa(&self, msg: impl Into<Message>, sk: &SecretKey) -> Signature {
         self::sign(msg, sk)
     }
@@ -380,7 +380,7 @@ impl<C: Signing> Secp256k1<C> {
     /// one of the hash operations during nonce generation. This is useful when multiple
     /// signatures are needed for the same [`Message`] and [`SecretKey`] while still using RFC6979.
     /// Requires a signing-capable context.
-    #[deprecated(since = "0.32.0", note = "use ecdsa::sign_with_noncedata instead")]
+    #[deprecated(since = "0.33.0", note = "use ecdsa::sign_with_noncedata instead")]
     pub fn sign_ecdsa_with_noncedata(
         &self,
         msg: impl Into<Message>,
@@ -396,7 +396,7 @@ impl<C: Signing> Secp256k1<C> {
     /// of signing operation performed by this function is exponential in the
     /// number of bytes grinded.
     /// Requires a signing capable context.
-    #[deprecated(since = "0.32.0", note = "use ecdsa::sign_grind_r instead")]
+    #[deprecated(since = "0.33.0", note = "use ecdsa::sign_grind_r instead")]
     pub fn sign_ecdsa_grind_r(
         &self,
         msg: impl Into<Message>,
@@ -412,7 +412,7 @@ impl<C: Signing> Secp256k1<C> {
     /// signature implementation of bitcoin core. In average, this function
     /// will perform two signing operations.
     /// Requires a signing capable context.
-    #[deprecated(since = "0.32.0", note = "use ecdsa::sign_low_r instead")]
+    #[deprecated(since = "0.33.0", note = "use ecdsa::sign_low_r instead")]
     pub fn sign_ecdsa_low_r(&self, msg: impl Into<Message>, sk: &SecretKey) -> Signature {
         self::sign_low_r(msg, sk)
     }
@@ -445,7 +445,7 @@ impl<C: Verification> Secp256k1<C> {
     ///
     /// Returns [`Error::IncorrectSignature`] if `sig` is not a valid signature for `msg` and `pk`.
     #[inline]
-    #[deprecated(since = "0.32.0", note = "use ecdsa::verify instead")]
+    #[deprecated(since = "0.33.0", note = "use ecdsa::verify instead")]
     pub fn verify_ecdsa(
         &self,
         msg: impl Into<Message>,

@@ -246,7 +246,7 @@ impl<C: Signing> Secp256k1<C> {
     /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
     /// Requires a signing-capable context.
     #[deprecated(
-        since = "0.32.0",
+        since = "0.33.0",
         note = "use RecoverableSignature::sign_ecdsa_recoverable instead"
     )]
     pub fn sign_ecdsa_recoverable(
@@ -266,7 +266,7 @@ impl<C: Signing> Secp256k1<C> {
     ///
     /// [`SecretKey`]: crate::SecretKey
     #[deprecated(
-        since = "0.32.0",
+        since = "0.33.0",
         note = "use RecoverableSignature::sign_ecdsa_recoverable_with_noncedata instead"
     )]
     pub fn sign_ecdsa_recoverable_with_noncedata(
@@ -282,7 +282,7 @@ impl<C: Signing> Secp256k1<C> {
 impl<C: Verification> Secp256k1<C> {
     /// Determines the public key for which `sig` is a valid signature for
     /// `msg`. Requires a verify-capable context.
-    #[deprecated(since = "0.32.0", note = "use sig.recover_ecdsa instead")]
+    #[deprecated(since = "0.33.0", note = "use sig.recover_ecdsa instead")]
     pub fn recover_ecdsa(
         &self,
         msg: impl Into<Message>,

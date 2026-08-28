@@ -172,7 +172,7 @@ impl SecretKey {
     }
 
     /// Converts a 32-byte array to a secret key.
-    #[deprecated(since = "0.32.0", note = "use from_secret_bytes instead")]
+    #[deprecated(since = "0.33.0", note = "use from_secret_bytes instead")]
     pub fn from_byte_array(data: [u8; constants::SECRET_KEY_SIZE]) -> Result<SecretKey, Error> {
         Self::from_secret_bytes(data)
     }
@@ -205,7 +205,7 @@ impl SecretKey {
 
     /// Returns the secret key as a byte value.
     #[inline]
-    #[deprecated(since = "0.32.0", note = "use to_secret_bytes instead")]
+    #[deprecated(since = "0.33.0", note = "use to_secret_bytes instead")]
     pub fn secret_bytes(&self) -> [u8; constants::SECRET_KEY_SIZE] { self.to_secret_bytes() }
 
     /// Negates the secret key.
