@@ -7,6 +7,10 @@
     <a href="https://docs.rs/secp256k1"><img alt="API Docs" src="https://img.shields.io/badge/docs.rs-secp256k1-green"/></a>
     <a href="https://releases.rs/docs/1.63.0/"><img alt="Rustc Version 1.63.0+" src="https://img.shields.io/badge/rustc-1.63.0.0%2B-lightgrey.svg"/></a>
   </p>
+
+  <p>
+    <a href="https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/src/branch/master/CHANGELOG.md">Changelog</a>
+  </p>
 </div>
 
 `rust-secp256k1` is a wrapper around [libsecp256k1](https://github.com/bitcoin-core/secp256k1), a C

@@ -1,3 +1,13 @@
+# 0.33.1 - 2026-08-28
+
+Metadata-only release; no code changes.
+
+* Point the crates.io `repository`/`homepage` metadata of both crates at
+  https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1 instead of GitHub
+  (`secp256k1-sys` released as `0.14.1`).
+* Link to the changelog on `master` from `README.md` so it is prominent on
+  crates.io.
+
 # 0.33.0 - 2026-08-27
 
 We released `0.32.0-beta.0`, `0.32.0-beta.1`, `0.32.0-beta.2` before

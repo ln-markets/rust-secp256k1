@@ -1,3 +1,11 @@
+# 0.14.1 - 2026-08-28
+
+Metadata-only release; no code changes.
+
+* Point the crates.io `repository`/`homepage` metadata at
+  https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1 instead of GitHub.
+* Fix the `LICENSE` badge link in `README.md` to point at git.rust-bitcoin.org.
+
 # 0.14.0 - 2026-08-27
 
 * Update libsecp256k1 to [v0.8.0](https://github.com/bitcoin-core/secp256k1/releases/tag/v0.8.0) [#943](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/943)
