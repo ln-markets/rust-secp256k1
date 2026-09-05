@@ -1,3 +1,8 @@
+# Unreleased
+
+* Change `ecdsa::Signature::from_compact` to accept `[u8; 64]` instead of `&[u8]`,
+  enforcing compact-signature length at compile time.
+
 # 0.33.1 - 2026-08-28
 
 Metadata-only release; no code changes.

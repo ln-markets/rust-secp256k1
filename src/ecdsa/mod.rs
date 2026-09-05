@@ -73,17 +73,36 @@ impl Signature {
         }
     }
 
-    /// Converts a 64-byte compact-encoded byte slice to a signature
+    /// Converts a 64-byte compact-encoded byte array to a signature.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use secp256k1::ecdsa::Signature;
+    ///
+    /// let bytes = [
+    ///     0x66, 0x73, 0xff, 0xad, 0x21, 0x47, 0x74, 0x1f,
+    ///     0x04, 0x77, 0x2b, 0x6f, 0x92, 0x1f, 0x0b, 0xa6,
+    ///     0xaf, 0x0c, 0x1e, 0x77, 0xfc, 0x43, 0x9e, 0x65,
+    ///     0xc3, 0x6d, 0xed, 0xf4, 0x09, 0x2e, 0x88, 0x98,
+    ///     0x4c, 0x1a, 0x97, 0x16, 0x52, 0xe0, 0xad, 0xa8,
+    ///     0x80, 0x12, 0x0e, 0xf8, 0x02, 0x5e, 0x70, 0x9f,
+    ///     0xff, 0x20, 0x80, 0xc4, 0xa3, 0x9a, 0xae, 0x06,
+    ///     0x8d, 0x12, 0xee, 0xd0, 0x09, 0xb6, 0x8c, 0x89,
+    /// ];
+    /// let signature = Signature::from_compact(bytes).unwrap();
+    /// assert_eq!(signature.serialize_compact(), bytes);
+    ///
+    /// // Convert a slice to an array, checking its length before parsing.
+    /// let slice: &[u8] = &bytes;
+    /// let signature = Signature::from_compact(slice.try_into().unwrap()).unwrap();
+    /// assert_eq!(signature.serialize_compact(), bytes);
+    /// ```
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` is not exactly 64 bytes long or does not
-    /// represent a valid signature.
-    pub fn from_compact(data: &[u8]) -> Result<Signature, Error> {
-        if data.len() != 64 {
-            return Err(Error::InvalidSignature);
-        }
-
+    /// Returns [`Error::InvalidSignature`] if `data` does not represent a valid signature.
+    pub fn from_compact(data: [u8; 64]) -> Result<Signature, Error> {
         unsafe {
             let mut ret = ffi::Signature::new();
             if ffi::secp256k1_ecdsa_signature_parse_compact(
@@ -546,7 +565,7 @@ mod tests {
         bytes[..32].copy_from_slice(&r.to_be_bytes());
         bytes[32..].copy_from_slice(&s.to_be_bytes());
 
-        assert!(Signature::from_compact(&bytes).is_ok())
+        assert!(Signature::from_compact(bytes).is_ok())
     }
 
     #[test]
@@ -557,7 +576,7 @@ mod tests {
         bytes[..32].copy_from_slice(&r.to_be_bytes());
         bytes[32..].copy_from_slice(&s.to_be_bytes());
 
-        assert!(Signature::from_compact(&bytes).is_ok())
+        assert!(Signature::from_compact(bytes).is_ok())
     }
 
     #[test]
@@ -569,7 +588,7 @@ mod tests {
         bytes[32..].copy_from_slice(&s.to_be_bytes());
         bytes[31] += 1;
 
-        assert!(Signature::from_compact(&bytes).is_err())
+        assert!(Signature::from_compact(bytes).is_err())
     }
 
     #[test]
@@ -581,6 +600,6 @@ mod tests {
         bytes[32..].copy_from_slice(&s.to_be_bytes());
         bytes[63] += 1;
 
-        assert!(Signature::from_compact(&bytes).is_err())
+        assert!(Signature::from_compact(bytes).is_err())
     }
 }
