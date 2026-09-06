@@ -37,7 +37,9 @@ Contributions to this library are welcome. A few guidelines:
 ### Benchmarks
 
 We use a custom Rust compiler configuration conditional to guard the bench mark code. To run the
-bench marks use: `RUSTFLAGS='--cfg=bench' cargo +nightly bench --features=recovery`.
+bench marks use: `RUSTFLAGS='--cfg=bench' cargo +nightly bench --features=rand,recovery`.
+These features enable all current benchmarks without enabling `lowmemory`, which changes benchmark
+performance.
 
 ### A note on `non_secure_erase`
 

@@ -26,6 +26,22 @@ jobs:
       - name: "Run tests"
         run: cargo rbmt --lock-file ${{ matrix.dep }} test --toolchain ${{ matrix.toolchain }} --baseline ${{ forgejo.event.pull_request.base.sha || forgejo.event.before }}
 
+  Bench:
+    runs-on: debian-trixie
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.forgejo/actions/setup-rbmt
+      # Exercise all feature-gated benchmarks in CI. The README avoids
+      # all-features because lowmemory changes benchmark performance.
+      - name: Run benchmarks with all features
+        env:
+          RUSTFLAGS: "--cfg=bench"
+        run: |
+          RUSTUP_TOOLCHAIN="$(cargo rbmt toolchains --nightly)" \
+            cargo rbmt run --toolchain=nightly -- bench --all-features
+
   Check:
     runs-on: debian-trixie
     strategy:
