@@ -26,6 +26,19 @@
   previously used, consider using `secp256k1_context_static` instead.
 * Update secp256k1-sys to version 0.15.0, which includes bindings to
   libsecp256k1's silentpayments module.
+* Add support for BIP-0352 Silent Payments behind the new `silent_payments`
+  feature [#1065](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/1065):
+    - New module `silent_payments::sender`: `Recipient` struct,
+      `create_outputs`, and `CreateOutputError`.
+    - New module `silent_payments::recipient`: `Label` (with
+      `parse`/`serialize`/`create`), `create_labeled_spend_pubkey`,
+      `PrevoutsSummary::create`, `scan_outputs` (requires `std`), `FoundOutput`
+      (with `output`/`tweak`/`label`), error types `LabelCreateError`,
+      `LabelParseError`, `LabeledSpendPubkeyCreateError`,
+      `PrevoutsSummaryError`, `ScanError`
+    - The constant `RECIPIENT_GROUP_LIMIT` is defined at `silent_payments`
+      module root level.
+    - New `silent_payments` example.
 
 # 0.33.1 - 2026-08-28
 
