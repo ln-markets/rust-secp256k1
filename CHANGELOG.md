@@ -1,3 +1,17 @@
+# Unreleased
+
+* Add support for BIP-352 Silent Payments behind the new `silentpayments`
+  feature [#909](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/909):
+    - New module `silentpayments::sender`: `Recipient` struct,
+      `create_outputs`, and `CreateOutputError`.
+    - New module `silentpayments::recipient`: `Label` (with
+      `parse`/`serialize`/`create`), `create_labeled_spend_pubkey`,
+      `PrevoutsSummary::create`, `scan_outputs`, `FoundOutput` (with
+      `output`/`tweak`/`label`), error types `LabelError`,
+      `LabeledSpendPubkeyCreationError`, `PrevoutsSummaryError`,
+      `ScanningError`; constant `RECIPIENT_GROUP_LIMIT`.
+    - New `silentpayments` example.
+
 # 0.33.1 - 2026-08-28
 
 Metadata-only release; no code changes.
