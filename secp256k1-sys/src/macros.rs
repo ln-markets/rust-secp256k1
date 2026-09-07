@@ -61,12 +61,20 @@ macro_rules! impl_array_newtype {
 
             fn as_c_ptr(&self) -> *const Self::Target {
                 let &$thing(ref dat) = self;
-                dat.as_ptr()
+                if $len == 0 {
+                    core::ptr::null()
+                } else {
+                    dat.as_ptr()
+                }
             }
 
             fn as_mut_c_ptr(&mut self) -> *mut Self::Target {
                 let &mut $thing(ref mut dat) = self;
-                dat.as_mut_ptr()
+                if $len == 0 {
+                    core::ptr::null_mut()
+                } else {
+                    dat.as_mut_ptr()
+                }
             }
         }
     };
