@@ -49,7 +49,7 @@ mod self_contained_context {
                         <= core::mem::size_of::<[AlignedType; MAX_PREALLOC_SIZE]>(),
                     "prealloc size exceeds our guessed compile-time upper bound",
                 );
-                ffi::secp256k1_context_preallocated_clone(other, self.buf());
+                self.1 = Some(ffi::secp256k1_context_preallocated_clone(other, self.buf()));
             }
         }
 
