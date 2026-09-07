@@ -1536,10 +1536,7 @@ mod fuzz_dummy {
         ) -> NonNull<Context>;
     }
 
-    #[cfg(feature = "lowmemory")]
-    const CTX_SIZE: usize = 1024 * 65;
-    #[cfg(not(feature = "lowmemory"))]
-    const CTX_SIZE: usize = 1024 * (1024 + 128);
+    const CTX_SIZE: usize = 512;
     // Contexts
     pub unsafe fn secp256k1_context_preallocated_size(flags: c_uint) -> size_t {
         assert!(
