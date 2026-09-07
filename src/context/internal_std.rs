@@ -16,7 +16,7 @@ thread_local! {
 /// Borrows the global context and does some operation on it.
 ///
 /// If `rerandomize_seed` is provided, then [`rerandomize_global_context`] is called on the context
-/// after the operation. This argument should be provided alongside any operation that uses secret
+/// before the operation. This argument should be provided alongside any operation that uses secret
 /// data (e.g. signing, but not verification). If you have random data available, it should be
 /// provided here; it will be mixed with the current random state as well as the system RNG if it is
 /// available. If you do not have any random data, it is fine to provide all zeros, or a counter, or
@@ -38,7 +38,7 @@ pub fn with_global_context<T, Ctx: Context, F: FnOnce(&Secp256k1<Ctx>) -> T>(
 /// Borrows the global context as a raw pointer and does some operation on it.
 ///
 /// If `rerandomize_seed` is provided, then [`rerandomize_global_context`] is called on the context
-/// after the operation. This argument should be provided alongside any operation that uses secret
+/// before the operation. This argument should be provided alongside any operation that uses secret
 /// data (e.g. signing, but not verification). If you have random data available, it should be
 /// provided here; it will be mixed with the current random state as well as the system RNG if it is
 /// available. If you do not have any random data, it is fine to provide all zeros, or a counter, or
@@ -49,13 +49,13 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
     rerandomize_seed: Option<&[u8; 32]>,
 ) -> T {
     SECP256K1.with(|secp| {
-        let borrow = secp.borrow();
-        let ret = f(borrow.ctx);
-        drop(borrow);
-
         if let Some(seed) = rerandomize_seed {
             rerandomize_global_context(seed);
         }
+
+        let borrow = secp.borrow();
+        let ret = f(borrow.ctx);
+        drop(borrow);
         ret
     })
 }
