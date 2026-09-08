@@ -68,7 +68,9 @@ macro_rules! impl_display_secret {
 ///
 /// [`Display`]: fmt::Display
 /// [`Debug`]: fmt::Debug
-#[derive(Copy, Clone, PartialEq, Eq, Hash)]
+// The derived `Hash` hashes the same bytes that the manual constant-time `PartialEq` compares.
+#[allow(clippy::derived_hash_with_manual_eq)]
+#[derive(Copy, Clone, Hash)]
 pub struct DisplaySecret {
     secret: [u8; SECRET_KEY_SIZE],
 }
@@ -91,6 +93,16 @@ impl fmt::Display for DisplaySecret {
         Ok(())
     }
 }
+
+impl PartialEq for DisplaySecret {
+    /// This implementation is designed to be constant time to help prevent side channel attacks.
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        crate::secret::compare_array_eq_const(&self.secret, &other.secret)
+    }
+}
+
+impl Eq for DisplaySecret {}
 
 impl SecretKey {
     /// Formats the explicit byte value of the secret key kept inside the type as a
