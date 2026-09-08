@@ -23,6 +23,7 @@ pub use internal::{rerandomize_global_context, with_global_context, with_raw_glo
 /// Module implementing a singleton pattern for a global [`Secp256k1`] context.
 pub mod global {
 
+    use core::cell::UnsafeCell;
     use std::ops::Deref;
     use std::sync::Once;
 
@@ -44,15 +45,23 @@ pub mod global {
         type Target = Secp256k1<All>;
 
         #[allow(unused_mut)] // Unused when `rand` + `std` is not enabled.
-        #[allow(static_mut_refs)] // The "proper" way to do this is with OnceLock (MSRV 1.70) or LazyLock (MSRV 1.80)
-                                  // See https://doc.rust-lang.org/nightly/edition-guide/rust-2024/static-mut-references.html
         fn deref(&self) -> &Self::Target {
+            struct ContextCell(UnsafeCell<Option<Secp256k1<All>>>);
+
+            // SAFETY: The only write is synchronized by ONCE. All readers wait for
+            // initialization to complete, then share the context immutably.
+            unsafe impl Sync for ContextCell {}
+
             static ONCE: Once = Once::new();
-            static mut CONTEXT: Option<Secp256k1<All>> = None;
+            static CONTEXT: ContextCell = ContextCell(UnsafeCell::new(None));
             ONCE.call_once(|| unsafe {
-                CONTEXT = Some(Secp256k1::new());
+                // SAFETY: ONCE ensures exclusive access during initialization,
+                // before any references to the context are returned.
+                *CONTEXT.0.get() = Some(Secp256k1::new());
             });
-            unsafe { CONTEXT.as_ref().unwrap() }
+            // SAFETY: ONCE has published the initialized context, which is never
+            // mutated again and lives for the lifetime of the program.
+            unsafe { (&*CONTEXT.0.get()).as_ref().unwrap() }
         }
     }
 }
