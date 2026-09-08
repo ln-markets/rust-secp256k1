@@ -1,3 +1,9 @@
+> [!WARNING]
+> `silent-payment-secp256k1` is a vendored version of the `secp256k1` package
+> with additional code to support silent payments as specified by BIP 352.
+>
+> This is a WIP published for experimental purposes only.
+
 <div align="center">
   <h1>Rust Secp256k1</h1>
 

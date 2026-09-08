@@ -104,6 +104,7 @@ impl SecretKey {
     /// ```
     /// # #[cfg(feature = "std")] {
     /// # use std::str::FromStr;
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::SecretKey;
     /// let key = SecretKey::from_str("0000000000000000000000000000000000000000000000000000000000000001").unwrap();
     ///
@@ -140,6 +141,7 @@ impl Keypair {
     /// ```
     /// # #[cfg(feature = "std")] {
     /// # use std::str::FromStr;
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{Keypair, SecretKey};
     ///
     /// let key = SecretKey::from_str("0000000000000000000000000000000000000000000000000000000000000001").unwrap();
@@ -175,6 +177,7 @@ impl SharedSecret {
     /// # #[cfg(not(secp256k1_fuzz))]
     /// # #[cfg(feature = "std")] {
     /// # use std::str::FromStr;
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{SecretKey, PublicKey};
     /// use secp256k1::ecdh::SharedSecret;
     ///
@@ -210,6 +213,7 @@ impl SessionSecretRand {
     /// # Examples
     ///
     /// ```
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::musig::SessionSecretRand;
     ///
     /// let secret = SessionSecretRand::assume_uniformly_random([0x01; 32]);

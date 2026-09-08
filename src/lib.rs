@@ -24,6 +24,7 @@
 //!
 //! ```rust
 //! # #[cfg(all(feature = "rand", feature = "std"))] {
+//! use silent_payments_secp256k1 as secp256k1;
 //! use secp256k1::rand;
 //! use secp256k1::{ecdsa, Message};
 //!
@@ -49,6 +50,7 @@
 //!
 //! ```rust
 //! # #[cfg(all(feature = "rand", feature = "std"))] {
+//! use silent_payments_secp256k1 as secp256k1;
 //! use secp256k1::{rand, Message};
 //!
 //! // See previous example regarding this constant.
@@ -71,6 +73,7 @@
 //!
 //! ```rust
 //! # #[cfg(feature = "alloc")] {
+//! use silent_payments_secp256k1 as secp256k1;
 //! use secp256k1::{ecdsa, Message, SecretKey, PublicKey};
 //! # fn compute_hash(_: &[u8]) -> [u8; 32] { [0xab; 32] }
 //!
@@ -89,6 +92,7 @@
 //!
 //! ```rust
 //! # #[cfg(feature = "alloc")] {
+//! use silent_payments_secp256k1 as secp256k1;
 //! use secp256k1::{ecdsa, Message, PublicKey};
 //!
 //! let public_key = PublicKey::from_slice(&[

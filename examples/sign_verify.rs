@@ -13,7 +13,7 @@
 //! An example of such a type is `bitcoin::LegacySighash` from rust-bitcoin.
 //!
 
-extern crate secp256k1;
+extern crate silent_payments_secp256k1 as secp256k1;
 
 use secp256k1::{ecdsa, Error, Message, PublicKey, SecretKey};
 

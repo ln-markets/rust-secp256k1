@@ -20,6 +20,7 @@ const SHARED_SECRET_SIZE: usize = constants::SECRET_KEY_SIZE;
 ///
 /// ```
 /// # #[cfg(all(feature = "rand", feature = "std"))] {
+/// # use silent_payments_secp256k1 as secp256k1;
 /// # use secp256k1::{rand, ecdh::SharedSecret};
 /// let (sk1, pk1) = secp256k1::generate_keypair(&mut rand::rng());
 /// let (sk2, pk2) = secp256k1::generate_keypair(&mut rand::rng());

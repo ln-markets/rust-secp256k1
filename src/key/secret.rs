@@ -41,6 +41,7 @@ mod encapsulate {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{rand, SecretKey};
     ///
     /// let secret_key = SecretKey::new(&mut rand::rng());
@@ -89,6 +90,7 @@ mod encapsulate {
         /// # Examples
         ///
         /// ```
+        /// use silent_payments_secp256k1 as secp256k1;
         /// use secp256k1::SecretKey;
         /// let sk = SecretKey::from_secret_bytes([0xcd; 32]).expect("32 bytes, within curve order");
         /// ```
@@ -156,6 +158,7 @@ impl SecretKey {
     ///
     /// ```
     /// # #[cfg(all(feature = "std", feature =  "rand"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{rand, SecretKey};
     /// let secret_key = SecretKey::new(&mut rand::rng());
     /// # }
@@ -183,6 +186,7 @@ impl SecretKey {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{rand, SecretKey, Keypair};
     ///
     /// let keypair = Keypair::new(&mut rand::rng());

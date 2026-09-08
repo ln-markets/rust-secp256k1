@@ -427,6 +427,7 @@ impl<C: Verification> Secp256k1<C> {
     ///
     /// ```rust
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{rand, Secp256k1, Message, Error};
     /// #
     /// # let secp = Secp256k1::new();
@@ -463,6 +464,7 @@ impl<C: Verification> Secp256k1<C> {
 ///
 /// ```rust
 /// # #[cfg(all(feature = "rand", feature = "std"))] {
+/// # use silent_payments_secp256k1 as secp256k1;
 /// # use secp256k1::{rand, ecdsa, Message, Error};
 /// #
 /// # let (secret_key, public_key) = secp256k1::generate_keypair(&mut rand::rng());

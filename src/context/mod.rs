@@ -183,6 +183,7 @@ mod alloc_only {
         /// follows:
         /// ```
         /// # #[cfg(all(feature = "rand", feature = "std"))] {
+        /// # use silent_payments_secp256k1 as secp256k1;
         /// # use secp256k1::Secp256k1;
         /// # use secp256k1::rand::{rng, RngCore};
         /// let mut ctx = Secp256k1::new();
