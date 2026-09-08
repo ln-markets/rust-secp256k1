@@ -232,6 +232,7 @@ impl fmt::Display for InvalidTweakErr {
 /// ```rust
 /// # #[cfg(feature = "std")]
 /// # #[cfg(feature = "rand")] {
+/// # use silent_payments_secp256k1 as secp256k1;
 /// # use secp256k1::{PublicKey, SecretKey};
 /// # use secp256k1::musig::{new_nonce_pair, SessionSecretRand};
 /// // The session secret must be sampled uniformly at random and kept secret.
@@ -360,6 +361,7 @@ pub fn new_nonce_pair(
 /// ```rust
 /// # #[cfg(feature = "std")]
 /// # #[cfg(feature = "rand")] {
+/// # use silent_payments_secp256k1 as secp256k1;
 /// # use secp256k1::{Keypair, SecretKey};
 /// # use secp256k1::musig::new_nonce_pair_counter;
 /// let keypair = Keypair::from_secret_key(&SecretKey::new(&mut rand::rng()));
@@ -568,6 +570,7 @@ impl KeyAggCache {
     /// ```rust
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::KeyAggCache;
     /// # let sk1 = SecretKey::new(&mut rand::rng());
@@ -667,6 +670,7 @@ impl KeyAggCache {
     /// # #[cfg(not(secp256k1_fuzz))]
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{Scalar, SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::KeyAggCache;
     /// # let sk1 = SecretKey::new(&mut rand::rng());
@@ -727,6 +731,7 @@ impl KeyAggCache {
     /// # #[cfg(not(secp256k1_fuzz))]
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{Scalar, SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::KeyAggCache;
     /// # let sk1 = SecretKey::new(&mut rand::rng());
@@ -806,6 +811,7 @@ impl KeyAggCache {
     /// ```rust
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::KeyAggCache;
     /// # let sk1 = SecretKey::new(&mut rand::rng());
@@ -880,6 +886,7 @@ impl KeyAggCache {
     /// ```rust
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{KeyAggCache, SessionSecretRand};
     /// # let sk1 = SecretKey::new(&mut rand::rng());
@@ -1185,6 +1192,7 @@ impl AggregatedNonce {
     /// ```rust
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache};
     /// # let sk1 = SecretKey::new(&mut rand::rng());
@@ -1356,6 +1364,7 @@ impl Session {
     /// ```rust
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, Session};
     /// # let sk1 = SecretKey::new(&mut rand::rng());
@@ -1489,6 +1498,7 @@ impl Session {
     /// # #[cfg(not(secp256k1_fuzz))]
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, Session};
     /// # let sk1 = SecretKey::new(&mut rand::rng());
@@ -1573,6 +1583,7 @@ impl Session {
     /// # #[cfg(not(secp256k1_fuzz))]
     /// # #[cfg(feature = "std")]
     /// # #[cfg(feature = "rand")] {
+    /// # use silent_payments_secp256k1 as secp256k1;
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, PartialSignature, Session};
     /// # let sk1 = SecretKey::new(&mut rand::rng());

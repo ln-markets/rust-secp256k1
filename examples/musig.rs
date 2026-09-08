@@ -1,4 +1,4 @@
-extern crate secp256k1;
+extern crate silent_payments_secp256k1 as secp256k1;
 
 use secp256k1::musig::{
     new_nonce_pair, AggregatedNonce, KeyAggCache, PartialSignature, PublicNonce, Session,

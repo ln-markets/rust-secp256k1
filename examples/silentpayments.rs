@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use secp256k1::{silentpayments, Keypair, PublicKey, SecretKey, XOnlyPublicKey};
+use silent_payments_secp256k1 as secp256k1;
 
 const N_INPUTS: usize = 2;
 const N_OUTPUTS: usize = 3;

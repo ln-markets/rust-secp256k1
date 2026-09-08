@@ -34,6 +34,7 @@ use crate::{constants, ecdsa, from_hex, schnorr, Message, Scalar, Secp256k1};
 ///
 /// ```
 /// # #[cfg(feature =  "alloc")] {
+/// use silent_payments_secp256k1 as secp256k1;
 /// use secp256k1::{SecretKey, PublicKey};
 ///
 /// let secret_key = SecretKey::from_secret_bytes([0xcd; 32]).expect("32 bytes, within curve order");
@@ -89,6 +90,7 @@ impl PublicKey {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{rand, SecretKey, PublicKey};
     ///
     /// let secret_key = SecretKey::new(&mut rand::rng());
@@ -195,6 +197,7 @@ impl PublicKey {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{rand, PublicKey, Keypair};
     ///
     /// let keypair = Keypair::new(&mut rand::rng());
@@ -330,6 +333,7 @@ impl PublicKey {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::rand;
     ///
     /// let mut rng = rand::rng();
@@ -355,6 +359,7 @@ impl PublicKey {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{rand, PublicKey};
     ///
     /// let mut rng = rand::rng();
@@ -488,6 +493,7 @@ impl<'de> serde::Deserialize<'de> for PublicKey {
 ///
 /// ```
 /// # #[cfg(all(feature = "rand", feature = "std"))] {
+/// use silent_payments_secp256k1 as secp256k1;
 /// use secp256k1::{rand, Keypair};
 ///
 /// let (secret_key, public_key) = secp256k1::generate_keypair(&mut rand::rng());
@@ -547,6 +553,7 @@ impl Keypair {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{rand, Keypair, Parity, SecretKey};
     ///
     /// let sk = SecretKey::new(&mut rand::rng());
@@ -660,6 +667,7 @@ impl Keypair {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{rand, SecretKey, Keypair};
     ///
     /// let keypair = Keypair::new(&mut rand::rng());
@@ -727,6 +735,7 @@ impl Keypair {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{Keypair, Scalar};
     ///
     /// let tweak = Scalar::random();
@@ -903,6 +912,7 @@ impl CPtr for Keypair {
 ///
 /// ```
 /// # #[cfg(all(feature = "rand", feature = "std"))] {
+/// use silent_payments_secp256k1 as secp256k1;
 /// use secp256k1::{rand, Keypair, XOnlyPublicKey};
 ///
 /// let keypair = Keypair::new(&mut rand::rng());
@@ -1042,6 +1052,7 @@ impl XOnlyPublicKey {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{Keypair, Scalar, XOnlyPublicKey};
     ///
     /// let tweak = Scalar::random();
@@ -1107,6 +1118,7 @@ impl XOnlyPublicKey {
     ///
     /// ```
     /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// use silent_payments_secp256k1 as secp256k1;
     /// use secp256k1::{Keypair, Scalar};
     ///
     /// let tweak = Scalar::random();

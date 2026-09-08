@@ -7,6 +7,7 @@ use secp256k1::{
     ecdh, ecdsa, ellswift, schnorr, Keypair, Message, Parity, PublicKey, Scalar, SecretKey,
     XOnlyPublicKey,
 };
+use silent_payments_secp256k1 as secp256k1;
 
 /// A struct that includes all public non-error enums.
 #[derive(Debug, PartialEq, Eq, Copy, Clone)]

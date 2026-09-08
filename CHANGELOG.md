@@ -1,4 +1,4 @@
-# Unreleased
+# silent-payments-secp256k1 v0.1.0 - 2026-09-08
 
 * Add support for BIP-352 Silent Payments behind the new `silentpayments`
   feature [#909](https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1/pulls/909):

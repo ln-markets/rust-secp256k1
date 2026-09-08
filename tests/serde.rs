@@ -1,8 +1,8 @@
 #![cfg(feature = "serde")]
 
 extern crate bincode;
-extern crate secp256k1;
 extern crate serde_cbor;
+extern crate silent_payments_secp256k1 as secp256k1;
 
 use secp256k1::{musig, Keypair, PublicKey, SecretKey, XOnlyPublicKey};
 
