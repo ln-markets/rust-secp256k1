@@ -213,15 +213,8 @@ mod alloc_only {
                 phantom: PhantomData,
             };
 
-            #[cfg(all(
-                not(target_arch = "wasm32"),
-                feature = "rand",
-                feature = "std",
-                not(feature = "global-context-less-secure")
-            ))]
-            {
-                ctx.randomize(&mut rand::rng());
-            }
+            #[cfg(all(feature = "std", feature = "rand"))]
+            ctx.randomize(&mut rand::rng());
 
             #[allow(clippy::let_and_return)] // as for unused_mut
             ctx

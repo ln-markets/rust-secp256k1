@@ -176,6 +176,9 @@ use core::marker::PhantomData;
 use core::ptr::NonNull;
 use core::{fmt, mem, str};
 
+#[cfg(feature = "rand")]
+use rand::TryRngCore as _;
+
 use crate::ffi::types::AlignedType;
 use crate::ffi::CPtr;
 
@@ -378,7 +381,8 @@ impl<C: Context> Secp256k1<C> {
     #[cfg(feature = "rand")]
     pub fn randomize<R: rand::Rng + ?Sized>(&mut self, rng: &mut R) {
         let mut seed = [0u8; 32];
-        rng.fill_bytes(&mut seed);
+        #[allow(clippy::needless_borrow)] // With minimal rand, the reborrow is needed
+        let _ = (&mut *rng).try_fill_bytes(&mut seed);
         self.seeded_randomize(&seed);
     }
 

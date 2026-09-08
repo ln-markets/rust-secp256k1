@@ -5,6 +5,8 @@ use std::marker::PhantomData;
 use std::mem::ManuallyDrop;
 use std::ptr::NonNull;
 
+#[cfg(feature = "rand")]
+use rand::TryRngCore;
 use secp256k1_sys as ffi;
 
 use crate::{All, Context, Secp256k1};
@@ -71,7 +73,8 @@ pub fn rerandomize_global_context(seed: &[u8; 32]) {
         // If we have access to the thread rng then use it as well.
         #[cfg(feature = "rand")]
         {
-            let mut new_seed: [u8; 32] = rand::random();
+            let mut new_seed = [0u8; 32];
+            let _ = rand::rng().try_fill_bytes(&mut new_seed);
             for (new, byte) in new_seed.iter_mut().zip(seed.iter()) {
                 *new ^= *byte;
             }
