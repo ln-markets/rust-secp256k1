@@ -115,11 +115,11 @@ impl SchnorrSigExtraParams {
     /// Create a new SchnorrSigExtraParams properly initialized.
     ///
     /// `nonce_fp`: pointer to a nonce generation function. If NULL
-    /// rustsecp256k1_v0_14_nonce_function_bip340 is used
+    /// rust_sp_secp256k1_v0_1_nonce_function_bip340 is used
     ///
     /// `ndata`: pointer to arbitrary data used by the nonce generation function
     /// (can be NULL). If it is non-NULL and
-    /// rustsecp256k1_v0_14_nonce_function_bip340 is used,
+    /// rust_sp_secp256k1_v0_1_nonce_function_bip340 is used,
     /// then ndata must be a pointer to 32-byte auxiliary randomness as per
     /// BIP-340.
     pub fn new(nonce_fp: SchnorrNonceFn, ndata: *const c_void) -> Self {
@@ -537,49 +537,52 @@ extern "C" {
     /// Default ECDH hash function
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ecdh_hash_function_default"
+        link_name = "rust_sp_secp256k1_v0_1_ecdh_hash_function_default"
     )]
     pub static secp256k1_ecdh_hash_function_default: EcdhHashFn;
 
     /// Default ECDH hash function for BIP324 key establishment
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ellswift_xdh_hash_function_bip324"
+        link_name = "rust_sp_secp256k1_v0_1_ellswift_xdh_hash_function_bip324"
     )]
     pub static secp256k1_ellswift_xdh_hash_function_bip324: EllswiftEcdhHashFn;
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_nonce_function_rfc6979"
+        link_name = "rust_sp_secp256k1_v0_1_nonce_function_rfc6979"
     )]
     pub static secp256k1_nonce_function_rfc6979: NonceFn;
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_nonce_function_default"
+        link_name = "rust_sp_secp256k1_v0_1_nonce_function_default"
     )]
     pub static secp256k1_nonce_function_default: NonceFn;
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_nonce_function_bip340"
+        link_name = "rust_sp_secp256k1_v0_1_nonce_function_bip340"
     )]
     pub static secp256k1_nonce_function_bip340: SchnorrNonceFn;
 
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_context_static")]
+    #[cfg_attr(
+        not(rust_secp_no_symbol_renaming),
+        link_name = "rust_sp_secp256k1_v0_1_context_static"
+    )]
     pub static secp256k1_context_static: *const Context;
 
     // Contexts
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_context_preallocated_destroy"
+        link_name = "rust_sp_secp256k1_v0_1_context_preallocated_destroy"
     )]
     pub fn secp256k1_context_preallocated_destroy(cx: NonNull<Context>);
 
     // Signatures
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ecdsa_signature_parse_der"
+        link_name = "rust_sp_secp256k1_v0_1_ecdsa_signature_parse_der"
     )]
     pub fn secp256k1_ecdsa_signature_parse_der(
         cx: *const Context,
@@ -590,7 +593,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ecdsa_signature_parse_compact"
+        link_name = "rust_sp_secp256k1_v0_1_ecdsa_signature_parse_compact"
     )]
     pub fn secp256k1_ecdsa_signature_parse_compact(
         cx: *const Context,
@@ -600,7 +603,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ecdsa_signature_parse_der_lax"
+        link_name = "rust_sp_secp256k1_v0_1_ecdsa_signature_parse_der_lax"
     )]
     pub fn ecdsa_signature_parse_der_lax(
         cx: *const Context,
@@ -611,7 +614,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ecdsa_signature_serialize_der"
+        link_name = "rust_sp_secp256k1_v0_1_ecdsa_signature_serialize_der"
     )]
     pub fn secp256k1_ecdsa_signature_serialize_der(
         cx: *const Context,
@@ -622,7 +625,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ecdsa_signature_serialize_compact"
+        link_name = "rust_sp_secp256k1_v0_1_ecdsa_signature_serialize_compact"
     )]
     pub fn secp256k1_ecdsa_signature_serialize_compact(
         cx: *const Context,
@@ -632,7 +635,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ecdsa_signature_normalize"
+        link_name = "rust_sp_secp256k1_v0_1_ecdsa_signature_normalize"
     )]
     pub fn secp256k1_ecdsa_signature_normalize(
         cx: *const Context,
@@ -643,19 +646,19 @@ extern "C" {
     // Secret Keys
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_seckey_verify"
+        link_name = "rust_sp_secp256k1_v0_1_ec_seckey_verify"
     )]
     pub fn secp256k1_ec_seckey_verify(cx: *const Context, sk: *const c_uchar) -> c_int;
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_seckey_negate"
+        link_name = "rust_sp_secp256k1_v0_1_ec_seckey_negate"
     )]
     pub fn secp256k1_ec_seckey_negate(cx: *const Context, sk: *mut c_uchar) -> c_int;
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_seckey_tweak_add"
+        link_name = "rust_sp_secp256k1_v0_1_ec_seckey_tweak_add"
     )]
     pub fn secp256k1_ec_seckey_tweak_add(
         cx: *const Context,
@@ -664,7 +667,7 @@ extern "C" {
     ) -> c_int;
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_seckey_tweak_mul"
+        link_name = "rust_sp_secp256k1_v0_1_ec_seckey_tweak_mul"
     )]
     pub fn secp256k1_ec_seckey_tweak_mul(
         cx: *const Context,
@@ -672,14 +675,14 @@ extern "C" {
         tweak: *const c_uchar,
     ) -> c_int;
 
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_keypair_sec")]
+    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rust_sp_secp256k1_v0_1_keypair_sec")]
     pub fn secp256k1_keypair_sec(
         cx: *const Context,
         output_seckey: *mut c_uchar,
         keypair: *const Keypair,
     ) -> c_int;
 
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_keypair_pub")]
+    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rust_sp_secp256k1_v0_1_keypair_pub")]
     pub fn secp256k1_keypair_pub(
         cx: *const Context,
         output_pubkey: *mut PublicKey,
@@ -688,7 +691,7 @@ extern "C" {
     // Elligator Swift
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ellswift_encode"
+        link_name = "rust_sp_secp256k1_v0_1_ellswift_encode"
     )]
     pub fn secp256k1_ellswift_encode(
         ctx: *const Context,
@@ -698,7 +701,7 @@ extern "C" {
     ) -> c_int;
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ellswift_decode"
+        link_name = "rust_sp_secp256k1_v0_1_ellswift_decode"
     )]
     pub fn secp256k1_ellswift_decode(
         ctx: *const Context,
@@ -707,7 +710,7 @@ extern "C" {
     ) -> c_int;
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ellswift_create"
+        link_name = "rust_sp_secp256k1_v0_1_ellswift_create"
     )]
     pub fn secp256k1_ellswift_create(
         ctx: *const Context,
@@ -715,7 +718,10 @@ extern "C" {
         seckey32: *const c_uchar,
         aux_rand32: *const c_uchar,
     ) -> c_int;
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_ellswift_xdh")]
+    #[cfg_attr(
+        not(rust_secp_no_symbol_renaming),
+        link_name = "rust_sp_secp256k1_v0_1_ellswift_xdh"
+    )]
     pub fn secp256k1_ellswift_xdh(
         ctx: *const Context,
         output: *mut c_uchar,
@@ -729,7 +735,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_pubnonce_parse"
+        link_name = "rust_sp_secp256k1_v0_1_musig_pubnonce_parse"
     )]
     pub fn secp256k1_musig_pubnonce_parse(
         cx: *const Context,
@@ -739,7 +745,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_pubnonce_serialize"
+        link_name = "rust_sp_secp256k1_v0_1_musig_pubnonce_serialize"
     )]
     pub fn secp256k1_musig_pubnonce_serialize(
         cx: *const Context,
@@ -749,7 +755,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_aggnonce_parse"
+        link_name = "rust_sp_secp256k1_v0_1_musig_aggnonce_parse"
     )]
     pub fn secp256k1_musig_aggnonce_parse(
         cx: *const Context,
@@ -759,7 +765,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_aggnonce_serialize"
+        link_name = "rust_sp_secp256k1_v0_1_musig_aggnonce_serialize"
     )]
     pub fn secp256k1_musig_aggnonce_serialize(
         cx: *const Context,
@@ -769,7 +775,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_partial_sig_parse"
+        link_name = "rust_sp_secp256k1_v0_1_musig_partial_sig_parse"
     )]
     pub fn secp256k1_musig_partial_sig_parse(
         cx: *const Context,
@@ -779,7 +785,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_partial_sig_serialize"
+        link_name = "rust_sp_secp256k1_v0_1_musig_partial_sig_serialize"
     )]
     pub fn secp256k1_musig_partial_sig_serialize(
         cx: *const Context,
@@ -789,7 +795,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_pubkey_agg"
+        link_name = "rust_sp_secp256k1_v0_1_musig_pubkey_agg"
     )]
     pub fn secp256k1_musig_pubkey_agg(
         cx: *const Context,
@@ -801,7 +807,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_pubkey_get"
+        link_name = "rust_sp_secp256k1_v0_1_musig_pubkey_get"
     )]
     pub fn secp256k1_musig_pubkey_get(
         cx: *const Context,
@@ -811,7 +817,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_pubkey_ec_tweak_add"
+        link_name = "rust_sp_secp256k1_v0_1_musig_pubkey_ec_tweak_add"
     )]
     pub fn secp256k1_musig_pubkey_ec_tweak_add(
         cx: *const Context,
@@ -822,7 +828,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_pubkey_xonly_tweak_add"
+        link_name = "rust_sp_secp256k1_v0_1_musig_pubkey_xonly_tweak_add"
     )]
     pub fn secp256k1_musig_pubkey_xonly_tweak_add(
         cx: *const Context,
@@ -833,7 +839,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_nonce_gen"
+        link_name = "rust_sp_secp256k1_v0_1_musig_nonce_gen"
     )]
     pub fn secp256k1_musig_nonce_gen(
         cx: *const Context,
@@ -849,7 +855,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_nonce_gen_counter"
+        link_name = "rust_sp_secp256k1_v0_1_musig_nonce_gen_counter"
     )]
     pub fn secp256k1_musig_nonce_gen_counter(
         cx: *const Context,
@@ -864,7 +870,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_nonce_agg"
+        link_name = "rust_sp_secp256k1_v0_1_musig_nonce_agg"
     )]
     pub fn secp256k1_musig_nonce_agg(
         cx: *const Context,
@@ -875,7 +881,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_nonce_process"
+        link_name = "rust_sp_secp256k1_v0_1_musig_nonce_process"
     )]
     pub fn secp256k1_musig_nonce_process(
         cx: *const Context,
@@ -887,7 +893,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_partial_sign"
+        link_name = "rust_sp_secp256k1_v0_1_musig_partial_sign"
     )]
     pub fn secp256k1_musig_partial_sign(
         cx: *const Context,
@@ -900,7 +906,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_partial_sig_verify"
+        link_name = "rust_sp_secp256k1_v0_1_musig_partial_sig_verify"
     )]
     pub fn secp256k1_musig_partial_sig_verify(
         cx: *const Context,
@@ -913,7 +919,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_musig_partial_sig_agg"
+        link_name = "rust_sp_secp256k1_v0_1_musig_partial_sig_agg"
     )]
     pub fn secp256k1_musig_partial_sig_agg(
         cx: *const Context,
@@ -923,14 +929,20 @@ extern "C" {
         n_sigs: size_t,
     ) -> c_int;
 
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_ec_pubkey_sort")]
+    #[cfg_attr(
+        not(rust_secp_no_symbol_renaming),
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_sort"
+    )]
     pub fn secp256k1_ec_pubkey_sort(
         ctx: *const Context,
         pubkeys: *mut *const PublicKey,
         n_pubkeys: size_t,
     ) -> c_int;
 
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_tagged_sha256")]
+    #[cfg_attr(
+        not(rust_secp_no_symbol_renaming),
+        link_name = "rust_sp_secp256k1_v0_1_tagged_sha256"
+    )]
     pub fn secp256k1_tagged_sha256(
         cx: *const Context,
         hash32: *mut c_uchar,
@@ -950,7 +962,7 @@ pub mod silentpayments {
         extern "C" {
             #[cfg_attr(
                 not(rust_secp_no_symbol_renaming),
-                link_name = "rustsecp256k1_v0_14_silentpayments_sender_create_outputs"
+                link_name = "rust_sp_secp256k1_v0_1_silentpayments_sender_create_outputs"
             )]
             pub fn create_outputs(
                 ctx: *const Context,
@@ -986,7 +998,7 @@ pub mod silentpayments {
         extern "C" {
             #[cfg_attr(
                 not(rust_secp_no_symbol_renaming),
-                link_name = "rustsecp256k1_v0_14_silentpayments_recipient_label_parse"
+                link_name = "rust_sp_secp256k1_v0_1_silentpayments_recipient_label_parse"
             )]
             pub fn label_parse(
                 ctx: *const Context,
@@ -996,7 +1008,7 @@ pub mod silentpayments {
 
             #[cfg_attr(
                 not(rust_secp_no_symbol_renaming),
-                link_name = "rustsecp256k1_v0_14_silentpayments_recipient_label_serialize"
+                link_name = "rust_sp_secp256k1_v0_1_silentpayments_recipient_label_serialize"
             )]
             pub fn label_serialize(
                 ctx: *const Context,
@@ -1006,7 +1018,7 @@ pub mod silentpayments {
 
             #[cfg_attr(
                 not(rust_secp_no_symbol_renaming),
-                link_name = "rustsecp256k1_v0_14_silentpayments_recipient_label_create"
+                link_name = "rust_sp_secp256k1_v0_1_silentpayments_recipient_label_create"
             )]
             pub fn label_create(
                 ctx: *const Context,
@@ -1018,7 +1030,7 @@ pub mod silentpayments {
 
             #[cfg_attr(
                 not(rust_secp_no_symbol_renaming),
-                link_name = "rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey"
+                link_name = "rust_sp_secp256k1_v0_1_silentpayments_recipient_create_labeled_spend_pubkey"
             )]
             pub fn create_labeled_spend_pubkey(
                 ctx: *const Context,
@@ -1029,7 +1041,7 @@ pub mod silentpayments {
 
             #[cfg_attr(
                 not(rust_secp_no_symbol_renaming),
-                link_name = "rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create"
+                link_name = "rust_sp_secp256k1_v0_1_silentpayments_recipient_prevouts_summary_create"
             )]
             pub fn prevouts_summary_create(
                 ctx: *const Context,
@@ -1043,7 +1055,7 @@ pub mod silentpayments {
 
             #[cfg_attr(
                 not(rust_secp_no_symbol_renaming),
-                link_name = "rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs"
+                link_name = "rust_sp_secp256k1_v0_1_silentpayments_recipient_scan_outputs"
             )]
             pub fn scan_outputs(
                 ctx: *const Context,
@@ -1154,13 +1166,13 @@ extern "C" {
     // Contexts
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_context_preallocated_size"
+        link_name = "rust_sp_secp256k1_v0_1_context_preallocated_size"
     )]
     pub fn secp256k1_context_preallocated_size(flags: c_uint) -> size_t;
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_context_preallocated_create"
+        link_name = "rust_sp_secp256k1_v0_1_context_preallocated_create"
     )]
     pub fn secp256k1_context_preallocated_create(
         prealloc: NonNull<c_void>,
@@ -1169,13 +1181,13 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_context_preallocated_clone_size"
+        link_name = "rust_sp_secp256k1_v0_1_context_preallocated_clone_size"
     )]
     pub fn secp256k1_context_preallocated_clone_size(cx: *const Context) -> size_t;
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_context_preallocated_clone"
+        link_name = "rust_sp_secp256k1_v0_1_context_preallocated_clone"
     )]
     pub fn secp256k1_context_preallocated_clone(
         cx: *const Context,
@@ -1184,13 +1196,13 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_context_randomize"
+        link_name = "rust_sp_secp256k1_v0_1_context_randomize"
     )]
     pub fn secp256k1_context_randomize(cx: NonNull<Context>, seed32: *const c_uchar) -> c_int;
     // Pubkeys
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_pubkey_parse"
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_parse"
     )]
     pub fn secp256k1_ec_pubkey_parse(
         cx: *const Context,
@@ -1201,7 +1213,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_pubkey_serialize"
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_serialize"
     )]
     pub fn secp256k1_ec_pubkey_serialize(
         cx: *const Context,
@@ -1214,7 +1226,7 @@ extern "C" {
     // EC
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_pubkey_create"
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_create"
     )]
     pub fn secp256k1_ec_pubkey_create(
         cx: *const Context,
@@ -1224,11 +1236,14 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_pubkey_negate"
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_negate"
     )]
     pub fn secp256k1_ec_pubkey_negate(cx: *const Context, pk: *mut PublicKey) -> c_int;
 
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_ec_pubkey_cmp")]
+    #[cfg_attr(
+        not(rust_secp_no_symbol_renaming),
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_cmp"
+    )]
     pub fn secp256k1_ec_pubkey_cmp(
         cx: *const Context,
         pubkey1: *const PublicKey,
@@ -1237,7 +1252,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_pubkey_tweak_add"
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_tweak_add"
     )]
     pub fn secp256k1_ec_pubkey_tweak_add(
         cx: *const Context,
@@ -1247,7 +1262,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_pubkey_tweak_mul"
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_tweak_mul"
     )]
     pub fn secp256k1_ec_pubkey_tweak_mul(
         cx: *const Context,
@@ -1257,7 +1272,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_ec_pubkey_combine"
+        link_name = "rust_sp_secp256k1_v0_1_ec_pubkey_combine"
     )]
     pub fn secp256k1_ec_pubkey_combine(
         cx: *const Context,
@@ -1266,7 +1281,7 @@ extern "C" {
         n: size_t,
     ) -> c_int;
 
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_ecdh")]
+    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rust_sp_secp256k1_v0_1_ecdh")]
     pub fn secp256k1_ecdh(
         cx: *const Context,
         output: *mut c_uchar,
@@ -1277,7 +1292,10 @@ extern "C" {
     ) -> c_int;
 
     // ECDSA
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_ecdsa_verify")]
+    #[cfg_attr(
+        not(rust_secp_no_symbol_renaming),
+        link_name = "rust_sp_secp256k1_v0_1_ecdsa_verify"
+    )]
     pub fn secp256k1_ecdsa_verify(
         cx: *const Context,
         sig: *const Signature,
@@ -1285,7 +1303,7 @@ extern "C" {
         pk: *const PublicKey,
     ) -> c_int;
 
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_ecdsa_sign")]
+    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rust_sp_secp256k1_v0_1_ecdsa_sign")]
     pub fn secp256k1_ecdsa_sign(
         cx: *const Context,
         sig: *mut Signature,
@@ -1298,7 +1316,7 @@ extern "C" {
     // Schnorr Signatures
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_schnorrsig_sign32"
+        link_name = "rust_sp_secp256k1_v0_1_schnorrsig_sign32"
     )]
     pub fn secp256k1_schnorrsig_sign32(
         cx: *const Context,
@@ -1311,7 +1329,7 @@ extern "C" {
     // Schnorr Signatures with extra parameters (see [`SchnorrSigExtraParams`])
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_schnorrsig_sign_custom"
+        link_name = "rust_sp_secp256k1_v0_1_schnorrsig_sign_custom"
     )]
     pub fn secp256k1_schnorrsig_sign_custom(
         cx: *const Context,
@@ -1324,7 +1342,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_schnorrsig_verify"
+        link_name = "rust_sp_secp256k1_v0_1_schnorrsig_verify"
     )]
     pub fn secp256k1_schnorrsig_verify(
         cx: *const Context,
@@ -1335,7 +1353,10 @@ extern "C" {
     ) -> c_int;
 
     // Extra keys
-    #[cfg_attr(not(rust_secp_no_symbol_renaming), link_name = "rustsecp256k1_v0_14_keypair_create")]
+    #[cfg_attr(
+        not(rust_secp_no_symbol_renaming),
+        link_name = "rust_sp_secp256k1_v0_1_keypair_create"
+    )]
     pub fn secp256k1_keypair_create(
         cx: *const Context,
         keypair: *mut Keypair,
@@ -1344,7 +1365,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_xonly_pubkey_parse"
+        link_name = "rust_sp_secp256k1_v0_1_xonly_pubkey_parse"
     )]
     pub fn secp256k1_xonly_pubkey_parse(
         cx: *const Context,
@@ -1354,7 +1375,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_xonly_pubkey_serialize"
+        link_name = "rust_sp_secp256k1_v0_1_xonly_pubkey_serialize"
     )]
     pub fn secp256k1_xonly_pubkey_serialize(
         cx: *const Context,
@@ -1364,7 +1385,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_xonly_pubkey_from_pubkey"
+        link_name = "rust_sp_secp256k1_v0_1_xonly_pubkey_from_pubkey"
     )]
     pub fn secp256k1_xonly_pubkey_from_pubkey(
         cx: *const Context,
@@ -1375,7 +1396,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_xonly_pubkey_cmp"
+        link_name = "rust_sp_secp256k1_v0_1_xonly_pubkey_cmp"
     )]
     pub fn secp256k1_xonly_pubkey_cmp(
         cx: *const Context,
@@ -1385,7 +1406,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_xonly_pubkey_tweak_add"
+        link_name = "rust_sp_secp256k1_v0_1_xonly_pubkey_tweak_add"
     )]
     pub fn secp256k1_xonly_pubkey_tweak_add(
         cx: *const Context,
@@ -1396,7 +1417,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_keypair_xonly_pub"
+        link_name = "rust_sp_secp256k1_v0_1_keypair_xonly_pub"
     )]
     pub fn secp256k1_keypair_xonly_pub(
         cx: *const Context,
@@ -1407,7 +1428,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_keypair_xonly_tweak_add"
+        link_name = "rust_sp_secp256k1_v0_1_keypair_xonly_tweak_add"
     )]
     pub fn secp256k1_keypair_xonly_tweak_add(
         cx: *const Context,
@@ -1417,7 +1438,7 @@ extern "C" {
 
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
-        link_name = "rustsecp256k1_v0_14_xonly_pubkey_tweak_add_check"
+        link_name = "rust_sp_secp256k1_v0_1_xonly_pubkey_tweak_add_check"
     )]
     pub fn secp256k1_xonly_pubkey_tweak_add_check(
         cx: *const Context,
@@ -1445,7 +1466,7 @@ extern "C" {
 /// The newly created secp256k1 raw context.
 #[cfg(all(feature = "alloc", not(rust_secp_no_symbol_renaming)))]
 pub unsafe fn secp256k1_context_create(flags: c_uint) -> NonNull<Context> {
-    rustsecp256k1_v0_14_context_create(flags)
+    rust_sp_secp256k1_v0_1_context_create(flags)
 }
 
 /// A reimplementation of the C function [`secp256k1_context_create`] in rust.
@@ -1454,7 +1475,7 @@ pub unsafe fn secp256k1_context_create(flags: c_uint) -> NonNull<Context> {
 #[no_mangle]
 #[allow(clippy::missing_safety_doc)] // Documented above.
 #[cfg(all(feature = "alloc", not(rust_secp_no_symbol_renaming)))]
-pub unsafe extern "C" fn rustsecp256k1_v0_14_context_create(flags: c_uint) -> NonNull<Context> {
+pub unsafe extern "C" fn rust_sp_secp256k1_v0_1_context_create(flags: c_uint) -> NonNull<Context> {
     use core::mem;
 
     use crate::alloc::alloc;
@@ -1488,13 +1509,13 @@ pub unsafe extern "C" fn rustsecp256k1_v0_14_context_create(flags: c_uint) -> No
 ///  `ctx` must be a valid pointer to a block of memory created using [`secp256k1_context_create`].
 #[cfg(all(feature = "alloc", not(rust_secp_no_symbol_renaming)))]
 pub unsafe fn secp256k1_context_destroy(ctx: NonNull<Context>) {
-    rustsecp256k1_v0_14_context_destroy(ctx)
+    rust_sp_secp256k1_v0_1_context_destroy(ctx)
 }
 
 #[no_mangle]
 #[allow(clippy::missing_safety_doc)] // Documented above.
 #[cfg(all(feature = "alloc", not(rust_secp_no_symbol_renaming)))]
-pub unsafe extern "C" fn rustsecp256k1_v0_14_context_destroy(mut ctx: NonNull<Context>) {
+pub unsafe extern "C" fn rust_sp_secp256k1_v0_1_context_destroy(mut ctx: NonNull<Context>) {
     use crate::alloc::alloc;
     secp256k1_context_preallocated_destroy(ctx);
     let ctx: *mut Context = ctx.as_mut();
@@ -1530,7 +1551,7 @@ pub unsafe extern "C" fn rustsecp256k1_v0_14_context_destroy(mut ctx: NonNull<Co
 /// For exact safety constraints see [`std::slice::from_raw_parts`] and [`std::str::from_utf8_unchecked`].
 #[no_mangle]
 #[cfg(not(rust_secp_no_symbol_renaming))]
-pub unsafe extern "C" fn rustsecp256k1_v0_14_default_illegal_callback_fn(
+pub unsafe extern "C" fn rust_sp_secp256k1_v0_1_default_illegal_callback_fn(
     message: *const c_char,
     _data: *mut c_void,
 ) {
@@ -1561,7 +1582,7 @@ pub unsafe extern "C" fn rustsecp256k1_v0_14_default_illegal_callback_fn(
 /// For exact safety constraints see [`std::slice::from_raw_parts`] and [`std::str::from_utf8_unchecked`].
 #[no_mangle]
 #[cfg(not(rust_secp_no_symbol_renaming))]
-pub unsafe extern "C" fn rustsecp256k1_v0_14_default_error_callback_fn(
+pub unsafe extern "C" fn rust_sp_secp256k1_v0_1_default_error_callback_fn(
     message: *const c_char,
     _data: *mut c_void,
 ) {
@@ -1733,12 +1754,12 @@ mod fuzz_dummy {
     compile_error!("We do not support fuzzing with rust_secp_no_symbol_renaming");
 
     extern "C" {
-        fn rustsecp256k1_v0_14_context_preallocated_size(flags: c_uint) -> size_t;
-        fn rustsecp256k1_v0_14_context_preallocated_create(
+        fn rust_sp_secp256k1_v0_1_context_preallocated_size(flags: c_uint) -> size_t;
+        fn rust_sp_secp256k1_v0_1_context_preallocated_create(
             prealloc: NonNull<c_void>,
             flags: c_uint,
         ) -> NonNull<Context>;
-        fn rustsecp256k1_v0_14_context_preallocated_clone(
+        fn rust_sp_secp256k1_v0_1_context_preallocated_clone(
             cx: *const Context,
             prealloc: NonNull<c_void>,
         ) -> NonNull<Context>;
@@ -1751,7 +1772,7 @@ mod fuzz_dummy {
     // Contexts
     pub unsafe fn secp256k1_context_preallocated_size(flags: c_uint) -> size_t {
         assert!(
-            rustsecp256k1_v0_14_context_preallocated_size(flags) + std::mem::size_of::<c_uint>()
+            rust_sp_secp256k1_v0_1_context_preallocated_size(flags) + std::mem::size_of::<c_uint>()
                 <= CTX_SIZE
         );
         CTX_SIZE
@@ -1777,13 +1798,13 @@ mod fuzz_dummy {
                 have_ctx = HAVE_PREALLOCATED_CONTEXT.swap(HAVE_CONTEXT_WORKING, Ordering::AcqRel);
                 if have_ctx == HAVE_CONTEXT_NONE {
                     assert!(
-                        rustsecp256k1_v0_14_context_preallocated_size(
+                        rust_sp_secp256k1_v0_1_context_preallocated_size(
                             SECP256K1_START_SIGN | SECP256K1_START_VERIFY
                         ) + std::mem::size_of::<c_uint>()
                             <= CTX_SIZE
                     );
                     assert_eq!(
-                        rustsecp256k1_v0_14_context_preallocated_create(
+                        rust_sp_secp256k1_v0_1_context_preallocated_create(
                             NonNull::new_unchecked(
                                 PREALLOCATED_CONTEXT[..].as_mut_ptr() as *mut c_void
                             ),
@@ -1830,7 +1851,7 @@ mod fuzz_dummy {
             (prealloc.as_ptr() as *mut u8).add(CTX_SIZE).sub(std::mem::size_of::<c_uint>());
         let flags = (orig_ptr as *mut c_uint).read();
         (new_ptr as *mut c_uint).write(flags);
-        rustsecp256k1_v0_14_context_preallocated_clone(cx, prealloc)
+        rust_sp_secp256k1_v0_1_context_preallocated_clone(cx, prealloc)
     }
 
     pub unsafe fn secp256k1_context_randomize(

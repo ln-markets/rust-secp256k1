@@ -14,15 +14,15 @@
 #include "ecmult.h"
 #include "ecmult_gen.h"
 
-static int rustsecp256k1_v0_14_eckey_pubkey_parse(rustsecp256k1_v0_14_ge *elem, const unsigned char *pub, size_t size);
+static int rust_sp_secp256k1_v0_1_eckey_pubkey_parse(rust_sp_secp256k1_v0_1_ge *elem, const unsigned char *pub, size_t size);
 /** Serialize a group element (that is not allowed to be infinity) to a compressed public key (33 bytes). */
-static void rustsecp256k1_v0_14_eckey_pubkey_serialize33(rustsecp256k1_v0_14_ge *elem, unsigned char *pub33);
+static void rust_sp_secp256k1_v0_1_eckey_pubkey_serialize33(rust_sp_secp256k1_v0_1_ge *elem, unsigned char *pub33);
 /** Serialize a group element (that is not allowed to be infinity) to an uncompressed public key (65 bytes). */
-static void rustsecp256k1_v0_14_eckey_pubkey_serialize65(rustsecp256k1_v0_14_ge *elem, unsigned char *pub65);
+static void rust_sp_secp256k1_v0_1_eckey_pubkey_serialize65(rust_sp_secp256k1_v0_1_ge *elem, unsigned char *pub65);
 
-static int rustsecp256k1_v0_14_eckey_privkey_tweak_add(rustsecp256k1_v0_14_scalar *key, const rustsecp256k1_v0_14_scalar *tweak);
-static int rustsecp256k1_v0_14_eckey_pubkey_tweak_add(rustsecp256k1_v0_14_ge *key, const rustsecp256k1_v0_14_scalar *tweak);
-static int rustsecp256k1_v0_14_eckey_privkey_tweak_mul(rustsecp256k1_v0_14_scalar *key, const rustsecp256k1_v0_14_scalar *tweak);
-static int rustsecp256k1_v0_14_eckey_pubkey_tweak_mul(rustsecp256k1_v0_14_ge *key, const rustsecp256k1_v0_14_scalar *tweak);
+static int rust_sp_secp256k1_v0_1_eckey_privkey_tweak_add(rust_sp_secp256k1_v0_1_scalar *key, const rust_sp_secp256k1_v0_1_scalar *tweak);
+static int rust_sp_secp256k1_v0_1_eckey_pubkey_tweak_add(rust_sp_secp256k1_v0_1_ge *key, const rust_sp_secp256k1_v0_1_scalar *tweak);
+static int rust_sp_secp256k1_v0_1_eckey_privkey_tweak_mul(rust_sp_secp256k1_v0_1_scalar *key, const rust_sp_secp256k1_v0_1_scalar *tweak);
+static int rust_sp_secp256k1_v0_1_eckey_pubkey_tweak_mul(rust_sp_secp256k1_v0_1_ge *key, const rust_sp_secp256k1_v0_1_scalar *tweak);
 
 #endif /* SECP256K1_ECKEY_H */

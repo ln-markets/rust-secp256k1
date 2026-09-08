@@ -34,7 +34,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 #=============================
 # Configurable options
 #=============================
-if(librustsecp256k1_v0_14_IS_TOP_LEVEL)
+if(librust_sp_secp256k1_v0_1_IS_TOP_LEVEL)
   option(BUILD_SHARED_LIBS "Build shared libraries." ON)
 endif()
 

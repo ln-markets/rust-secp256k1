@@ -16,9 +16,9 @@ extern "C" {
 #include "util_local_visibility.h"
 
 #ifdef EXHAUSTIVE_TEST_ORDER
-static rustsecp256k1_v0_14_ge_storage rustsecp256k1_v0_14_ecmult_gen_prec_table[COMB_BLOCKS][COMB_POINTS];
+static rust_sp_secp256k1_v0_1_ge_storage rust_sp_secp256k1_v0_1_ecmult_gen_prec_table[COMB_BLOCKS][COMB_POINTS];
 #else
-SECP256K1_LOCAL_VAR const rustsecp256k1_v0_14_ge_storage rustsecp256k1_v0_14_ecmult_gen_prec_table[COMB_BLOCKS][COMB_POINTS];
+SECP256K1_LOCAL_VAR const rust_sp_secp256k1_v0_1_ge_storage rust_sp_secp256k1_v0_1_ecmult_gen_prec_table[COMB_BLOCKS][COMB_POINTS];
 #endif /* defined(EXHAUSTIVE_TEST_ORDER) */
 
 #ifdef __cplusplus

@@ -1,3 +1,10 @@
+> [!WARNING]
+> `silent-payment-secp256k1-sys` is a vendored version of the `secp256k1-sys`
+> package with additional code to expose the silent payment primitives exposed
+> by the C library `libsecp256k1`.
+>
+> This is a WIP published for experimental purposes only.
+
 <div align="center">
   <h1>Rust secp256k1-sys</h1>
 
@@ -15,7 +22,7 @@ Provides low-level bindings to the C FFI exposed by [libsecp256k1](https://githu
 
 The default build process is to build using the vendored `libsecp256k1` sources in the `depend`
 directory. These sources are prefixed with a special rust-secp256k1-sys-specific prefix
-`rustsecp256k1_v0_14_`.
+`rust_sp_secp256k1_v0_1_`.
 
 This prefix ensures that no symbol collision can happen:
 

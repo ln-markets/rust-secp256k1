@@ -15,25 +15,25 @@
 #include "hash.h"
 #include "util.h"
 
-static uint64_t rustsecp256k1_v0_14_test_state[4];
+static uint64_t rust_sp_secp256k1_v0_1_test_state[4];
 
 SECP256K1_INLINE static void testrand_seed(const unsigned char *seed16) {
     static const unsigned char PREFIX[] = {'s', 'e', 'c', 'p', '2', '5', '6', 'k', '1', ' ', 't', 'e', 's', 't', ' ', 'i', 'n', 'i', 't'};
     unsigned char out32[32];
-    rustsecp256k1_v0_14_sha256 hash;
+    rust_sp_secp256k1_v0_1_sha256 hash;
     int i;
-    const rustsecp256k1_v0_14_hash_ctx *hash_ctx = rustsecp256k1_v0_14_get_hash_context(rustsecp256k1_v0_14_context_static);
+    const rust_sp_secp256k1_v0_1_hash_ctx *hash_ctx = rust_sp_secp256k1_v0_1_get_hash_context(rust_sp_secp256k1_v0_1_context_static);
 
     /* Use SHA256(PREFIX || seed16) as initial state. */
-    rustsecp256k1_v0_14_sha256_initialize(&hash);
-    rustsecp256k1_v0_14_sha256_write(hash_ctx, &hash, PREFIX, sizeof(PREFIX));
-    rustsecp256k1_v0_14_sha256_write(hash_ctx, &hash, seed16, 16);
-    rustsecp256k1_v0_14_sha256_finalize(hash_ctx, &hash, out32);
+    rust_sp_secp256k1_v0_1_sha256_initialize(&hash);
+    rust_sp_secp256k1_v0_1_sha256_write(hash_ctx, &hash, PREFIX, sizeof(PREFIX));
+    rust_sp_secp256k1_v0_1_sha256_write(hash_ctx, &hash, seed16, 16);
+    rust_sp_secp256k1_v0_1_sha256_finalize(hash_ctx, &hash, out32);
     for (i = 0; i < 4; ++i) {
         uint64_t s = 0;
         int j;
         for (j = 0; j < 8; ++j) s = (s << 8) | out32[8*i + j];
-        rustsecp256k1_v0_14_test_state[i] = s;
+        rust_sp_secp256k1_v0_1_test_state[i] = s;
     }
 }
 
@@ -43,14 +43,14 @@ SECP256K1_INLINE static uint64_t rotl(const uint64_t x, int k) {
 
 SECP256K1_INLINE static uint64_t testrand64(void) {
     /* Test-only Xoshiro256++ RNG. See https://prng.di.unimi.it/ */
-    const uint64_t result = rotl(rustsecp256k1_v0_14_test_state[0] + rustsecp256k1_v0_14_test_state[3], 23) + rustsecp256k1_v0_14_test_state[0];
-    const uint64_t t = rustsecp256k1_v0_14_test_state[1] << 17;
-    rustsecp256k1_v0_14_test_state[2] ^= rustsecp256k1_v0_14_test_state[0];
-    rustsecp256k1_v0_14_test_state[3] ^= rustsecp256k1_v0_14_test_state[1];
-    rustsecp256k1_v0_14_test_state[1] ^= rustsecp256k1_v0_14_test_state[2];
-    rustsecp256k1_v0_14_test_state[0] ^= rustsecp256k1_v0_14_test_state[3];
-    rustsecp256k1_v0_14_test_state[2] ^= t;
-    rustsecp256k1_v0_14_test_state[3] = rotl(rustsecp256k1_v0_14_test_state[3], 45);
+    const uint64_t result = rotl(rust_sp_secp256k1_v0_1_test_state[0] + rust_sp_secp256k1_v0_1_test_state[3], 23) + rust_sp_secp256k1_v0_1_test_state[0];
+    const uint64_t t = rust_sp_secp256k1_v0_1_test_state[1] << 17;
+    rust_sp_secp256k1_v0_1_test_state[2] ^= rust_sp_secp256k1_v0_1_test_state[0];
+    rust_sp_secp256k1_v0_1_test_state[3] ^= rust_sp_secp256k1_v0_1_test_state[1];
+    rust_sp_secp256k1_v0_1_test_state[1] ^= rust_sp_secp256k1_v0_1_test_state[2];
+    rust_sp_secp256k1_v0_1_test_state[0] ^= rust_sp_secp256k1_v0_1_test_state[3];
+    rust_sp_secp256k1_v0_1_test_state[2] ^= t;
+    rust_sp_secp256k1_v0_1_test_state[3] = rotl(rust_sp_secp256k1_v0_1_test_state[3], 45);
     return result;
 }
 

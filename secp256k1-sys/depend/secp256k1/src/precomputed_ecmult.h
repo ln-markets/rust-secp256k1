@@ -25,12 +25,12 @@ extern "C" {
 #    else
 #        error No known generator for the specified exhaustive test group order.
 #    endif
-static rustsecp256k1_v0_14_ge_storage rustsecp256k1_v0_14_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
-static rustsecp256k1_v0_14_ge_storage rustsecp256k1_v0_14_pre_g_128[ECMULT_TABLE_SIZE(WINDOW_G)];
+static rust_sp_secp256k1_v0_1_ge_storage rust_sp_secp256k1_v0_1_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
+static rust_sp_secp256k1_v0_1_ge_storage rust_sp_secp256k1_v0_1_pre_g_128[ECMULT_TABLE_SIZE(WINDOW_G)];
 #else /* !defined(EXHAUSTIVE_TEST_ORDER) */
 #    define WINDOW_G ECMULT_WINDOW_SIZE
-SECP256K1_LOCAL_VAR const rustsecp256k1_v0_14_ge_storage rustsecp256k1_v0_14_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
-SECP256K1_LOCAL_VAR const rustsecp256k1_v0_14_ge_storage rustsecp256k1_v0_14_pre_g_128[ECMULT_TABLE_SIZE(WINDOW_G)];
+SECP256K1_LOCAL_VAR const rust_sp_secp256k1_v0_1_ge_storage rust_sp_secp256k1_v0_1_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
+SECP256K1_LOCAL_VAR const rust_sp_secp256k1_v0_1_ge_storage rust_sp_secp256k1_v0_1_pre_g_128[ECMULT_TABLE_SIZE(WINDOW_G)];
 #endif /* defined(EXHAUSTIVE_TEST_ORDER) */
 
 #ifdef __cplusplus

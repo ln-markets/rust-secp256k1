@@ -26,7 +26,7 @@
  * COMB_SPACING * COMB_TEETH consecutive bits in the input.
  *
  * The size of the precomputed table is COMB_BLOCKS * (1 << (COMB_TEETH - 1))
- * rustsecp256k1_v0_14_ge_storages.
+ * rust_sp_secp256k1_v0_1_ge_storages.
  *
  * The number of point additions equals COMB_BLOCKS * COMB_SPACING. Each point
  * addition involves a cmov from (1 << (COMB_TEETH - 1)) table entries and a
@@ -36,7 +36,7 @@
 
 #if defined(EXHAUSTIVE_TEST_ORDER)
 /* We need to control these values for exhaustive tests because
- * the table cannot have infinities in them (rustsecp256k1_v0_14_ge_storage
+ * the table cannot have infinities in them (rust_sp_secp256k1_v0_1_ge_storage
  * doesn't support infinities) */
 #  undef COMB_BLOCKS
 #  undef COMB_TEETH
@@ -125,21 +125,21 @@ typedef struct {
      *
      * This expression lets us use scalar blinding and optimize the comb precomputation. See
      * ecmult_gen_impl.h for more details. */
-    rustsecp256k1_v0_14_scalar scalar_offset;
-    rustsecp256k1_v0_14_ge ge_offset;
+    rust_sp_secp256k1_v0_1_scalar scalar_offset;
+    rust_sp_secp256k1_v0_1_ge ge_offset;
 
     /* Factor used for projective blinding. This value is used to rescale the Z
      * coordinate of the first table lookup. */
-    rustsecp256k1_v0_14_fe proj_blind;
-} rustsecp256k1_v0_14_ecmult_gen_context;
+    rust_sp_secp256k1_v0_1_fe proj_blind;
+} rust_sp_secp256k1_v0_1_ecmult_gen_context;
 
-static void rustsecp256k1_v0_14_ecmult_gen_context_build(rustsecp256k1_v0_14_ecmult_gen_context* ctx, const rustsecp256k1_v0_14_hash_ctx *hash_ctx);
-static void rustsecp256k1_v0_14_ecmult_gen_context_clear(rustsecp256k1_v0_14_ecmult_gen_context* ctx);
+static void rust_sp_secp256k1_v0_1_ecmult_gen_context_build(rust_sp_secp256k1_v0_1_ecmult_gen_context* ctx, const rust_sp_secp256k1_v0_1_hash_ctx *hash_ctx);
+static void rust_sp_secp256k1_v0_1_ecmult_gen_context_clear(rust_sp_secp256k1_v0_1_ecmult_gen_context* ctx);
 
 /** Multiply with the generator: R = a*G */
-static void rustsecp256k1_v0_14_ecmult_gen_gej(const rustsecp256k1_v0_14_ecmult_gen_context* ctx, rustsecp256k1_v0_14_gej *r, const rustsecp256k1_v0_14_scalar *a);
-static void rustsecp256k1_v0_14_ecmult_gen_ge(const rustsecp256k1_v0_14_ecmult_gen_context* ctx, rustsecp256k1_v0_14_ge *r, const rustsecp256k1_v0_14_scalar *a);
+static void rust_sp_secp256k1_v0_1_ecmult_gen_gej(const rust_sp_secp256k1_v0_1_ecmult_gen_context* ctx, rust_sp_secp256k1_v0_1_gej *r, const rust_sp_secp256k1_v0_1_scalar *a);
+static void rust_sp_secp256k1_v0_1_ecmult_gen_ge(const rust_sp_secp256k1_v0_1_ecmult_gen_context* ctx, rust_sp_secp256k1_v0_1_ge *r, const rust_sp_secp256k1_v0_1_scalar *a);
 
-static void rustsecp256k1_v0_14_ecmult_gen_blind(rustsecp256k1_v0_14_ecmult_gen_context *ctx, const rustsecp256k1_v0_14_hash_ctx *hash_ctx, const unsigned char *seed32);
+static void rust_sp_secp256k1_v0_1_ecmult_gen_blind(rust_sp_secp256k1_v0_1_ecmult_gen_context *ctx, const rust_sp_secp256k1_v0_1_hash_ctx *hash_ctx, const unsigned char *seed32);
 
 #endif /* SECP256K1_ECMULT_GEN_H */

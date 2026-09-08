@@ -13,10 +13,10 @@
 /**
  * Multiply: R = q*A (in constant-time for q)
  */
-static void rustsecp256k1_v0_14_ecmult_const(rustsecp256k1_v0_14_gej *r, const rustsecp256k1_v0_14_ge *a, const rustsecp256k1_v0_14_scalar *q);
+static void rust_sp_secp256k1_v0_1_ecmult_const(rust_sp_secp256k1_v0_1_gej *r, const rust_sp_secp256k1_v0_1_ge *a, const rust_sp_secp256k1_v0_1_scalar *q);
 
 /**
- * Same as rustsecp256k1_v0_14_ecmult_const, but takes in an x coordinate of the base point
+ * Same as rust_sp_secp256k1_v0_1_ecmult_const, but takes in an x coordinate of the base point
  * only, specified as fraction n/d (numerator/denominator). Only the x coordinate of the result is
  * returned.
  *
@@ -27,11 +27,11 @@ static void rustsecp256k1_v0_14_ecmult_const(rustsecp256k1_v0_14_gej *r, const r
  *
  * Constant time in the value of q, but not any other inputs.
  */
-static int rustsecp256k1_v0_14_ecmult_const_xonly(
-    rustsecp256k1_v0_14_fe *r,
-    const rustsecp256k1_v0_14_fe *n,
-    const rustsecp256k1_v0_14_fe *d,
-    const rustsecp256k1_v0_14_scalar *q,
+static int rust_sp_secp256k1_v0_1_ecmult_const_xonly(
+    rust_sp_secp256k1_v0_1_fe *r,
+    const rust_sp_secp256k1_v0_1_fe *n,
+    const rust_sp_secp256k1_v0_1_fe *d,
+    const rust_sp_secp256k1_v0_1_scalar *q,
     int known_on_curve
 );
 

@@ -8,7 +8,7 @@
 
 /** This file demonstrates how to use the MuSig module to create a
  *  3-of-3 multisignature. Additionally, see the documentation in
- *  include/rustsecp256k1_v0_14_musig.h and doc/musig.md.
+ *  include/rust_sp_secp256k1_v0_1_musig.h and doc/musig.md.
  */
 
 #include <stdio.h>
@@ -24,20 +24,20 @@
 #include "examples_util.h"
 
 struct signer_secrets {
-    rustsecp256k1_v0_14_keypair keypair;
-    rustsecp256k1_v0_14_musig_secnonce secnonce;
+    rust_sp_secp256k1_v0_1_keypair keypair;
+    rust_sp_secp256k1_v0_1_musig_secnonce secnonce;
 };
 
 struct signer {
-    rustsecp256k1_v0_14_pubkey pubkey;
-    rustsecp256k1_v0_14_musig_pubnonce pubnonce;
-    rustsecp256k1_v0_14_musig_partial_sig partial_sig;
+    rust_sp_secp256k1_v0_1_pubkey pubkey;
+    rust_sp_secp256k1_v0_1_musig_pubnonce pubnonce;
+    rust_sp_secp256k1_v0_1_musig_partial_sig partial_sig;
 };
 
  /* Number of public keys involved in creating the aggregate signature */
 #define N_SIGNERS 3
 /* Create a key pair, store it in signer_secrets->keypair and signer->pubkey */
-static int create_keypair(const rustsecp256k1_v0_14_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer) {
+static int create_keypair(const rust_sp_secp256k1_v0_1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer) {
     unsigned char seckey[32];
 
     if (!fill_random(seckey, sizeof(seckey))) {
@@ -48,10 +48,10 @@ static int create_keypair(const rustsecp256k1_v0_14_context* ctx, struct signer_
      * secret key is zero or out of range (greater than secp256k1's order). Note
      * that the probability of this occurring is negligible with a properly
      * functioning random number generator. */
-    if (!rustsecp256k1_v0_14_keypair_create(ctx, &signer_secrets->keypair, seckey)) {
+    if (!rust_sp_secp256k1_v0_1_keypair_create(ctx, &signer_secrets->keypair, seckey)) {
         return 0;
     }
-    if (!rustsecp256k1_v0_14_keypair_pub(ctx, &signer->pubkey, &signer_secrets->keypair)) {
+    if (!rust_sp_secp256k1_v0_1_keypair_pub(ctx, &signer->pubkey, &signer_secrets->keypair)) {
         return 0;
     }
 
@@ -61,8 +61,8 @@ static int create_keypair(const rustsecp256k1_v0_14_context* ctx, struct signer_
 
 /* Tweak the pubkey corresponding to the provided keyagg cache, update the cache
  * and return the tweaked aggregate pk. */
-static int tweak(const rustsecp256k1_v0_14_context* ctx, rustsecp256k1_v0_14_xonly_pubkey *agg_pk, rustsecp256k1_v0_14_musig_keyagg_cache *cache) {
-    rustsecp256k1_v0_14_pubkey output_pk;
+static int tweak(const rust_sp_secp256k1_v0_1_context* ctx, rust_sp_secp256k1_v0_1_xonly_pubkey *agg_pk, rust_sp_secp256k1_v0_1_musig_keyagg_cache *cache) {
+    rust_sp_secp256k1_v0_1_pubkey output_pk;
     /* For BIP 32 tweaking the plain_tweak is set to a hash as defined in BIP
      * 32. */
     unsigned char plain_tweak[32] = "this could be a BIP32 tweak....";
@@ -73,59 +73,59 @@ static int tweak(const rustsecp256k1_v0_14_context* ctx, rustsecp256k1_v0_14_xon
 
     /* Plain tweaking which, for example, allows deriving multiple child
      * public keys from a single aggregate key using BIP32 */
-    if (!rustsecp256k1_v0_14_musig_pubkey_ec_tweak_add(ctx, NULL, cache, plain_tweak)) {
+    if (!rust_sp_secp256k1_v0_1_musig_pubkey_ec_tweak_add(ctx, NULL, cache, plain_tweak)) {
         return 0;
     }
     /* Note that we did not provide an output_pk argument, because the
      * resulting pk is also saved in the cache and so if one is just interested
      * in signing, the output_pk argument is unnecessary. On the other hand, if
      * one is not interested in signing, the same output_pk can be obtained by
-     * calling `rustsecp256k1_v0_14_musig_pubkey_get` right after key aggregation to get
-     * the full pubkey and then call `rustsecp256k1_v0_14_ec_pubkey_tweak_add`. */
+     * calling `rust_sp_secp256k1_v0_1_musig_pubkey_get` right after key aggregation to get
+     * the full pubkey and then call `rust_sp_secp256k1_v0_1_ec_pubkey_tweak_add`. */
 
     /* Xonly tweaking which, for example, allows creating Taproot commitments */
-    if (!rustsecp256k1_v0_14_musig_pubkey_xonly_tweak_add(ctx, &output_pk, cache, xonly_tweak)) {
+    if (!rust_sp_secp256k1_v0_1_musig_pubkey_xonly_tweak_add(ctx, &output_pk, cache, xonly_tweak)) {
         return 0;
     }
     /* Note that if we wouldn't care about signing, we can arrive at the same
      * output_pk by providing the untweaked public key to
-     * `rustsecp256k1_v0_14_xonly_pubkey_tweak_add` (after converting it to an xonly pubkey
-     * if necessary with `rustsecp256k1_v0_14_xonly_pubkey_from_pubkey`). */
+     * `rust_sp_secp256k1_v0_1_xonly_pubkey_tweak_add` (after converting it to an xonly pubkey
+     * if necessary with `rust_sp_secp256k1_v0_1_xonly_pubkey_from_pubkey`). */
 
     /* Now we convert the output_pk to an xonly pubkey to allow to later verify
      * the Schnorr signature against it. For this purpose we can ignore the
      * `pk_parity` output argument; we would need it if we would have to open
      * the Taproot commitment. */
-    if (!rustsecp256k1_v0_14_xonly_pubkey_from_pubkey(ctx, agg_pk, NULL, &output_pk)) {
+    if (!rust_sp_secp256k1_v0_1_xonly_pubkey_from_pubkey(ctx, agg_pk, NULL, &output_pk)) {
         return 0;
     }
     return 1;
 }
 
 /* Sign a message hash with the given key pairs and store the result in sig */
-static int sign(const rustsecp256k1_v0_14_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer, const rustsecp256k1_v0_14_musig_keyagg_cache *cache, const unsigned char *msg32, unsigned char *sig64) {
+static int sign(const rust_sp_secp256k1_v0_1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer, const rust_sp_secp256k1_v0_1_musig_keyagg_cache *cache, const unsigned char *msg32, unsigned char *sig64) {
     int i;
-    const rustsecp256k1_v0_14_musig_pubnonce *pubnonces[N_SIGNERS];
-    const rustsecp256k1_v0_14_musig_partial_sig *partial_sigs[N_SIGNERS];
+    const rust_sp_secp256k1_v0_1_musig_pubnonce *pubnonces[N_SIGNERS];
+    const rust_sp_secp256k1_v0_1_musig_partial_sig *partial_sigs[N_SIGNERS];
     /* The same for all signers */
-    rustsecp256k1_v0_14_musig_session session;
-    rustsecp256k1_v0_14_musig_aggnonce agg_pubnonce;
+    rust_sp_secp256k1_v0_1_musig_session session;
+    rust_sp_secp256k1_v0_1_musig_aggnonce agg_pubnonce;
 
     for (i = 0; i < N_SIGNERS; i++) {
         unsigned char seckey[32];
         unsigned char session_secrand[32];
         /* Create random session ID. It is absolutely necessary that the session ID
-         * is unique for every call of rustsecp256k1_v0_14_musig_nonce_gen. Otherwise
+         * is unique for every call of rust_sp_secp256k1_v0_1_musig_nonce_gen. Otherwise
          * it's trivial for an attacker to extract the secret key! */
         if (!fill_random(session_secrand, sizeof(session_secrand))) {
             return 0;
         }
-        if (!rustsecp256k1_v0_14_keypair_sec(ctx, seckey, &signer_secrets[i].keypair)) {
+        if (!rust_sp_secp256k1_v0_1_keypair_sec(ctx, seckey, &signer_secrets[i].keypair)) {
             return 0;
         }
         /* Initialize session and create secret nonce for signing and public
          * nonce to send to the other signers. */
-        if (!rustsecp256k1_v0_14_musig_nonce_gen(ctx, &signer_secrets[i].secnonce, &signer[i].pubnonce, session_secrand, seckey, &signer[i].pubkey, msg32, NULL, NULL)) {
+        if (!rust_sp_secp256k1_v0_1_musig_nonce_gen(ctx, &signer_secrets[i].secnonce, &signer[i].pubnonce, session_secrand, seckey, &signer[i].pubkey, msg32, NULL, NULL)) {
             return 0;
         }
         pubnonces[i] = &signer[i].pubnonce;
@@ -134,23 +134,23 @@ static int sign(const rustsecp256k1_v0_14_context* ctx, struct signer_secrets *s
     }
 
     /* Communication round 1: Every signer sends their pubnonce to the
-     * coordinator. The coordinator runs rustsecp256k1_v0_14_musig_nonce_agg and sends
+     * coordinator. The coordinator runs rust_sp_secp256k1_v0_1_musig_nonce_agg and sends
      * agg_pubnonce to each signer */
-    if (!rustsecp256k1_v0_14_musig_nonce_agg(ctx, &agg_pubnonce, pubnonces, N_SIGNERS)) {
+    if (!rust_sp_secp256k1_v0_1_musig_nonce_agg(ctx, &agg_pubnonce, pubnonces, N_SIGNERS)) {
         return 0;
     }
 
     /* Every signer creates a partial signature */
     for (i = 0; i < N_SIGNERS; i++) {
         /* Initialize the signing session by processing the aggregate nonce */
-        if (!rustsecp256k1_v0_14_musig_nonce_process(ctx, &session, &agg_pubnonce, msg32, cache)) {
+        if (!rust_sp_secp256k1_v0_1_musig_nonce_process(ctx, &session, &agg_pubnonce, msg32, cache)) {
             return 0;
         }
         /* partial_sign will clear the secnonce by setting it to 0. That's because
          * you must _never_ reuse the secnonce (or use the same session_secrand to
          * create a secnonce). If you do, you effectively reuse the nonce and
          * leak the secret key. */
-        if (!rustsecp256k1_v0_14_musig_partial_sign(ctx, &signer[i].partial_sig, &signer_secrets[i].secnonce, &signer_secrets[i].keypair, cache, &session)) {
+        if (!rust_sp_secp256k1_v0_1_musig_partial_sign(ctx, &signer[i].partial_sig, &signer_secrets[i].secnonce, &signer_secrets[i].keypair, cache, &session)) {
             return 0;
         }
         partial_sigs[i] = &signer[i].partial_sig;
@@ -160,7 +160,7 @@ static int sign(const rustsecp256k1_v0_14_context* ctx, struct signer_secrets *s
     for (i = 0; i < N_SIGNERS; i++) {
         /* To check whether signing was successful, it suffices to either verify
          * the aggregate signature with the aggregate public key using
-         * rustsecp256k1_v0_14_schnorrsig_verify, or verify all partial signatures of all
+         * rust_sp_secp256k1_v0_1_schnorrsig_verify, or verify all partial signatures of all
          * signers individually. Verifying the aggregate signature is cheaper but
          * verifying the individual partial signatures has the advantage that it
          * can be used to determine which of the partial signatures are invalid
@@ -169,26 +169,26 @@ static int sign(const rustsecp256k1_v0_14_context* ctx, struct signer_secrets *s
          * fine to first verify the aggregate sig, and only verify the individual
          * sigs if it does not work.
          */
-        if (!rustsecp256k1_v0_14_musig_partial_sig_verify(ctx, &signer[i].partial_sig, &signer[i].pubnonce, &signer[i].pubkey, cache, &session)) {
+        if (!rust_sp_secp256k1_v0_1_musig_partial_sig_verify(ctx, &signer[i].partial_sig, &signer[i].pubnonce, &signer[i].pubkey, cache, &session)) {
             return 0;
         }
     }
-    return rustsecp256k1_v0_14_musig_partial_sig_agg(ctx, sig64, &session, partial_sigs, N_SIGNERS);
+    return rust_sp_secp256k1_v0_1_musig_partial_sig_agg(ctx, sig64, &session, partial_sigs, N_SIGNERS);
 }
 
 int main(void) {
-    rustsecp256k1_v0_14_context* ctx;
+    rust_sp_secp256k1_v0_1_context* ctx;
     int i;
     struct signer_secrets signer_secrets[N_SIGNERS];
     struct signer signers[N_SIGNERS];
-    const rustsecp256k1_v0_14_pubkey *pubkeys_ptr[N_SIGNERS];
-    rustsecp256k1_v0_14_xonly_pubkey agg_pk;
-    rustsecp256k1_v0_14_musig_keyagg_cache cache;
+    const rust_sp_secp256k1_v0_1_pubkey *pubkeys_ptr[N_SIGNERS];
+    rust_sp_secp256k1_v0_1_xonly_pubkey agg_pk;
+    rust_sp_secp256k1_v0_1_musig_keyagg_cache cache;
     unsigned char msg[32] = "this_could_be_the_hash_of_a_msg";
     unsigned char sig[64];
 
     /* Create a secp256k1 context */
-    ctx = rustsecp256k1_v0_14_context_create(SECP256K1_CONTEXT_NONE);
+    ctx = rust_sp_secp256k1_v0_1_context_create(SECP256K1_CONTEXT_NONE);
     printf("Creating key pairs......");
     fflush(stdout);
     for (i = 0; i < N_SIGNERS; i++) {
@@ -200,14 +200,14 @@ int main(void) {
     }
     printf("ok\n");
 
-    /* The aggregate public key produced by rustsecp256k1_v0_14_musig_pubkey_agg depends
+    /* The aggregate public key produced by rust_sp_secp256k1_v0_1_musig_pubkey_agg depends
      * on the order of the provided public keys. If there is no canonical order
      * of the signers, the individual public keys can optionally be sorted with
-     * rustsecp256k1_v0_14_ec_pubkey_sort to ensure that the aggregate public key is
+     * rust_sp_secp256k1_v0_1_ec_pubkey_sort to ensure that the aggregate public key is
      * independent of the order of signers. */
     printf("Sorting public keys.....");
     fflush(stdout);
-    if (!rustsecp256k1_v0_14_ec_pubkey_sort(ctx, pubkeys_ptr, N_SIGNERS)) {
+    if (!rust_sp_secp256k1_v0_1_ec_pubkey_sort(ctx, pubkeys_ptr, N_SIGNERS)) {
         printf("FAILED\n");
         return EXIT_FAILURE;
     }
@@ -216,9 +216,9 @@ int main(void) {
     printf("Combining public keys...");
     fflush(stdout);
     /* If you just want to aggregate and not sign, you can call
-     * rustsecp256k1_v0_14_musig_pubkey_agg with the keyagg_cache argument set to NULL
+     * rust_sp_secp256k1_v0_1_musig_pubkey_agg with the keyagg_cache argument set to NULL
      * while providing a non-NULL agg_pk argument. */
-    if (!rustsecp256k1_v0_14_musig_pubkey_agg(ctx, NULL, &cache, pubkeys_ptr, N_SIGNERS)) {
+    if (!rust_sp_secp256k1_v0_1_musig_pubkey_agg(ctx, NULL, &cache, pubkeys_ptr, N_SIGNERS)) {
         printf("FAILED\n");
         return EXIT_FAILURE;
     }
@@ -240,7 +240,7 @@ int main(void) {
     printf("ok\n");
     printf("Verifying signature.....");
     fflush(stdout);
-    if (!rustsecp256k1_v0_14_schnorrsig_verify(ctx, sig, msg, 32, &agg_pk)) {
+    if (!rust_sp_secp256k1_v0_1_schnorrsig_verify(ctx, sig, msg, 32, &agg_pk)) {
         printf("FAILED\n");
         return EXIT_FAILURE;
     }
@@ -256,6 +256,6 @@ int main(void) {
     for (i = 0; i < N_SIGNERS; i++) {
         secure_erase(&signer_secrets[i], sizeof(signer_secrets[i]));
     }
-    rustsecp256k1_v0_14_context_destroy(ctx);
+    rust_sp_secp256k1_v0_1_context_destroy(ctx);
     return EXIT_SUCCESS;
 }

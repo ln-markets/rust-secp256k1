@@ -211,19 +211,11 @@ dependencies = [
  "hex_lit",
  "rand",
  "rand_xoshiro",
- "secp256k1-sys",
  "serde",
  "serde_cbor",
  "serde_test",
+ "silent-payments-secp256k1-sys",
  "wasm-bindgen-test",
-]
-
-[[package]]
-name = "secp256k1-sys"
-version = "0.14.2"
-dependencies = [
- "cc",
- "libc",
 ]
 
 [[package]]
@@ -250,6 +242,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "482765e11e55174e2d74a611674d09ed96712c00e0777e305a0c416dfef5fa40"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "silent-payments-secp256k1-sys"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "libc",
 ]
 
 [[package]]

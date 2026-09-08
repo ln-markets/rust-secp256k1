@@ -19,7 +19,7 @@
 #include "../../hsort.h"
 
 /** magic bytes for ensuring prevouts_summary objects were initialized correctly. */
-static const unsigned char rustsecp256k1_v0_14_silentpayments_prevouts_summary_magic[4] = { 0xa7, 0x1c, 0xd3, 0x5e };
+static const unsigned char rust_sp_secp256k1_v0_1_silentpayments_prevouts_summary_magic[4] = { 0xa7, 0x1c, 0xd3, 0x5e };
 
 /** Sort an array of Silent Payments recipients. This is used to group recipients by scan pubkey to
  *  ensure the correct values of k are used when creating multiple outputs for a recipient.
@@ -27,11 +27,11 @@ static const unsigned char rustsecp256k1_v0_14_silentpayments_prevouts_summary_m
  *  order, i.e. within scan pubkey groups, the spend pubkeys appear in the same order as they were
  *  passed in.
  */
-static int rustsecp256k1_v0_14_silentpayments_recipient_sort_cmp(const void* pk1, const void* pk2, void *ctx) {
-    const rustsecp256k1_v0_14_silentpayments_recipient *r1 = *(const rustsecp256k1_v0_14_silentpayments_recipient **)pk1;
-    const rustsecp256k1_v0_14_silentpayments_recipient *r2 = *(const rustsecp256k1_v0_14_silentpayments_recipient **)pk2;
+static int rust_sp_secp256k1_v0_1_silentpayments_recipient_sort_cmp(const void* pk1, const void* pk2, void *ctx) {
+    const rust_sp_secp256k1_v0_1_silentpayments_recipient *r1 = *(const rust_sp_secp256k1_v0_1_silentpayments_recipient **)pk1;
+    const rust_sp_secp256k1_v0_1_silentpayments_recipient *r2 = *(const rust_sp_secp256k1_v0_1_silentpayments_recipient **)pk2;
 
-    const int ret = rustsecp256k1_v0_14_ec_pubkey_cmp((rustsecp256k1_v0_14_context *)ctx, &r1->scan_pubkey, &r2->scan_pubkey);
+    const int ret = rust_sp_secp256k1_v0_1_ec_pubkey_cmp((rust_sp_secp256k1_v0_1_context *)ctx, &r1->scan_pubkey, &r2->scan_pubkey);
     if (ret != 0) {
         return ret;
     } else {
@@ -39,14 +39,14 @@ static int rustsecp256k1_v0_14_silentpayments_recipient_sort_cmp(const void* pk1
     }
 }
 
-static void rustsecp256k1_v0_14_silentpayments_recipient_sort(const rustsecp256k1_v0_14_context* ctx, const rustsecp256k1_v0_14_silentpayments_recipient **recipients, size_t n_recipients) {
+static void rust_sp_secp256k1_v0_1_silentpayments_recipient_sort(const rust_sp_secp256k1_v0_1_context* ctx, const rust_sp_secp256k1_v0_1_silentpayments_recipient **recipients, size_t n_recipients) {
     /* Suppress wrong warning (fixed in MSVC 19.33) */
     #if defined(_MSC_VER) && (_MSC_VER < 1933)
     #pragma warning(push)
     #pragma warning(disable: 4090)
     #endif
 
-    rustsecp256k1_v0_14_hsort(recipients, n_recipients, sizeof(*recipients), rustsecp256k1_v0_14_silentpayments_recipient_sort_cmp, (void *)ctx);
+    rust_sp_secp256k1_v0_1_hsort(recipients, n_recipients, sizeof(*recipients), rust_sp_secp256k1_v0_1_silentpayments_recipient_sort_cmp, (void *)ctx);
 
     #if defined(_MSC_VER) && (_MSC_VER < 1933)
     #pragma warning(pop)
@@ -54,26 +54,26 @@ static void rustsecp256k1_v0_14_silentpayments_recipient_sort(const rustsecp256k
 }
 
 /** Set hash state to the BIP340 tagged hash midstate for "BIP0352/Inputs". */
-static void rustsecp256k1_v0_14_silentpayments_sha256_init_inputs(rustsecp256k1_v0_14_sha256* hash) {
+static void rust_sp_secp256k1_v0_1_silentpayments_sha256_init_inputs(rust_sp_secp256k1_v0_1_sha256* hash) {
     static const uint32_t midstate[8] = {
         0xd4143ffcul, 0x012ea4b5ul, 0x36e21c8ful, 0xf7ec7b54ul,
         0x4dd4e2acul, 0x9bcaa0a4ul, 0xe244899bul, 0xcd06903eul
     };
-    rustsecp256k1_v0_14_sha256_initialize_midstate(hash, 64, midstate);
+    rust_sp_secp256k1_v0_1_sha256_initialize_midstate(hash, 64, midstate);
 }
 
 /** Callers must ensure that pubkey_sum is not the point at infinity before calling this function. */
-static int rustsecp256k1_v0_14_silentpayments_calculate_input_hash_scalar(const rustsecp256k1_v0_14_hash_ctx *hash_ctx, rustsecp256k1_v0_14_scalar *input_hash_scalar, const unsigned char *outpoint_smallest36, rustsecp256k1_v0_14_ge *pubkey_sum) {
-    rustsecp256k1_v0_14_sha256 hash;
+static int rust_sp_secp256k1_v0_1_silentpayments_calculate_input_hash_scalar(const rust_sp_secp256k1_v0_1_hash_ctx *hash_ctx, rust_sp_secp256k1_v0_1_scalar *input_hash_scalar, const unsigned char *outpoint_smallest36, rust_sp_secp256k1_v0_1_ge *pubkey_sum) {
+    rust_sp_secp256k1_v0_1_sha256 hash;
     unsigned char pubkey_sum_ser[33];
     unsigned char input_hash[32];
     int overflow;
 
-    rustsecp256k1_v0_14_silentpayments_sha256_init_inputs(&hash);
-    rustsecp256k1_v0_14_sha256_write(hash_ctx, &hash, outpoint_smallest36, 36);
-    rustsecp256k1_v0_14_eckey_pubkey_serialize33(pubkey_sum, pubkey_sum_ser);
-    rustsecp256k1_v0_14_sha256_write(hash_ctx, &hash, pubkey_sum_ser, sizeof(pubkey_sum_ser));
-    rustsecp256k1_v0_14_sha256_finalize(hash_ctx, &hash, input_hash);
+    rust_sp_secp256k1_v0_1_silentpayments_sha256_init_inputs(&hash);
+    rust_sp_secp256k1_v0_1_sha256_write(hash_ctx, &hash, outpoint_smallest36, 36);
+    rust_sp_secp256k1_v0_1_eckey_pubkey_serialize33(pubkey_sum, pubkey_sum_ser);
+    rust_sp_secp256k1_v0_1_sha256_write(hash_ctx, &hash, pubkey_sum_ser, sizeof(pubkey_sum_ser));
+    rust_sp_secp256k1_v0_1_sha256_finalize(hash_ctx, &hash, input_hash);
     /* Convert input_hash to a scalar.
      *
      * This can only fail if the output of the hash function is zero or greater than or equal to the curve order, which
@@ -81,58 +81,58 @@ static int rustsecp256k1_v0_14_silentpayments_calculate_input_hash_scalar(const 
      * since returning an error here would result in an untestable branch in the code. But in this case, we return
      * an error to ensure strict compliance with BIP0352.
      */
-    rustsecp256k1_v0_14_scalar_set_b32(input_hash_scalar, input_hash, &overflow);
-    return (!rustsecp256k1_v0_14_scalar_is_zero(input_hash_scalar)) & (!overflow);
+    rust_sp_secp256k1_v0_1_scalar_set_b32(input_hash_scalar, input_hash, &overflow);
+    return (!rust_sp_secp256k1_v0_1_scalar_is_zero(input_hash_scalar)) & (!overflow);
 }
 
-static void rustsecp256k1_v0_14_silentpayments_create_shared_secret(unsigned char *shared_secret33, const rustsecp256k1_v0_14_ge *public_component, const rustsecp256k1_v0_14_scalar *secret_component) {
-    rustsecp256k1_v0_14_gej ss_j;
-    rustsecp256k1_v0_14_ge ss;
+static void rust_sp_secp256k1_v0_1_silentpayments_create_shared_secret(unsigned char *shared_secret33, const rust_sp_secp256k1_v0_1_ge *public_component, const rust_sp_secp256k1_v0_1_scalar *secret_component) {
+    rust_sp_secp256k1_v0_1_gej ss_j;
+    rust_sp_secp256k1_v0_1_ge ss;
 
-    VERIFY_CHECK(!rustsecp256k1_v0_14_ge_is_infinity(public_component));
-    VERIFY_CHECK(!rustsecp256k1_v0_14_scalar_is_zero(secret_component));
+    VERIFY_CHECK(!rust_sp_secp256k1_v0_1_ge_is_infinity(public_component));
+    VERIFY_CHECK(!rust_sp_secp256k1_v0_1_scalar_is_zero(secret_component));
 
-    rustsecp256k1_v0_14_ecmult_const(&ss_j, public_component, secret_component);
-    rustsecp256k1_v0_14_ge_set_gej(&ss, &ss_j);
+    rust_sp_secp256k1_v0_1_ecmult_const(&ss_j, public_component, secret_component);
+    rust_sp_secp256k1_v0_1_ge_set_gej(&ss, &ss_j);
 
     /* serialize shared secret in constant-time */
-    rustsecp256k1_v0_14_fe_normalize(&ss.x);
-    rustsecp256k1_v0_14_fe_normalize(&ss.y);
-    shared_secret33[0] = SECP256K1_TAG_PUBKEY_EVEN | rustsecp256k1_v0_14_fe_is_odd(&ss.y);
-    rustsecp256k1_v0_14_fe_get_b32(&shared_secret33[1], &ss.x);
+    rust_sp_secp256k1_v0_1_fe_normalize(&ss.x);
+    rust_sp_secp256k1_v0_1_fe_normalize(&ss.y);
+    shared_secret33[0] = SECP256K1_TAG_PUBKEY_EVEN | rust_sp_secp256k1_v0_1_fe_is_odd(&ss.y);
+    rust_sp_secp256k1_v0_1_fe_get_b32(&shared_secret33[1], &ss.x);
 
     /* Leaking these values would break indistinguishability of the transaction, so clear them. */
-    rustsecp256k1_v0_14_ge_clear(&ss);
-    rustsecp256k1_v0_14_gej_clear(&ss_j);
+    rust_sp_secp256k1_v0_1_ge_clear(&ss);
+    rust_sp_secp256k1_v0_1_gej_clear(&ss_j);
 }
 
 /** Set hash state to the BIP340 tagged hash midstate for "BIP0352/SharedSecret". */
-static void rustsecp256k1_v0_14_silentpayments_sha256_init_sharedsecret(rustsecp256k1_v0_14_sha256* hash) {
+static void rust_sp_secp256k1_v0_1_silentpayments_sha256_init_sharedsecret(rust_sp_secp256k1_v0_1_sha256* hash) {
     static const uint32_t midstate[8] = {
         0x88831537ul, 0x5127079bul, 0x69c2137bul, 0xab0303e6ul,
         0x98fa21faul, 0x4a888523ul, 0xbd99daabul, 0xf25e5e0aul
     };
-    rustsecp256k1_v0_14_sha256_initialize_midstate(hash, 64, midstate);
+    rust_sp_secp256k1_v0_1_sha256_initialize_midstate(hash, 64, midstate);
 }
 
-static int rustsecp256k1_v0_14_silentpayments_create_output_tweak(const rustsecp256k1_v0_14_context *ctx, rustsecp256k1_v0_14_scalar *t_k_scalar, const unsigned char *shared_secret33, uint32_t k) {
-    const rustsecp256k1_v0_14_hash_ctx *hash_ctx = rustsecp256k1_v0_14_get_hash_context(ctx);
-    rustsecp256k1_v0_14_sha256 hash;
+static int rust_sp_secp256k1_v0_1_silentpayments_create_output_tweak(const rust_sp_secp256k1_v0_1_context *ctx, rust_sp_secp256k1_v0_1_scalar *t_k_scalar, const unsigned char *shared_secret33, uint32_t k) {
+    const rust_sp_secp256k1_v0_1_hash_ctx *hash_ctx = rust_sp_secp256k1_v0_1_get_hash_context(ctx);
+    rust_sp_secp256k1_v0_1_sha256 hash;
     unsigned char hash_ser[32];
     unsigned char k_serialized[4];
     int overflow;
 
     /* Compute hash(shared_secret || ser_32(k))  [sha256 with tag "BIP0352/SharedSecret"] */
-    rustsecp256k1_v0_14_silentpayments_sha256_init_sharedsecret(&hash);
-    rustsecp256k1_v0_14_sha256_write(hash_ctx, &hash, shared_secret33, 33);
-    rustsecp256k1_v0_14_write_be32(k_serialized, k);
-    rustsecp256k1_v0_14_sha256_write(hash_ctx, &hash, k_serialized, sizeof(k_serialized));
-    rustsecp256k1_v0_14_sha256_finalize(hash_ctx, &hash, hash_ser);
+    rust_sp_secp256k1_v0_1_silentpayments_sha256_init_sharedsecret(&hash);
+    rust_sp_secp256k1_v0_1_sha256_write(hash_ctx, &hash, shared_secret33, 33);
+    rust_sp_secp256k1_v0_1_write_be32(k_serialized, k);
+    rust_sp_secp256k1_v0_1_sha256_write(hash_ctx, &hash, k_serialized, sizeof(k_serialized));
+    rust_sp_secp256k1_v0_1_sha256_finalize(hash_ctx, &hash, hash_ser);
 
     /* The only thing that the attacker can do with the hashed secret is derive the final pubkeys.
      * On the side of the sender, we assume that will reveal those on the blockchain anyway.
      * On the side of the scanner, we assume that the caller wants to branch when a payment is found. */
-    rustsecp256k1_v0_14_declassify(ctx, hash_ser, sizeof(hash_ser));
+    rust_sp_secp256k1_v0_1_declassify(ctx, hash_ser, sizeof(hash_ser));
 
     /* Convert output tweak t_k to a scalar.
      *
@@ -141,29 +141,29 @@ static int rustsecp256k1_v0_14_silentpayments_create_output_tweak(const rustsecp
      * since returning an error here would result in an untestable branch in the code. But in this case, we return
      * an error to ensure strict compliance with BIP0352.
      */
-    rustsecp256k1_v0_14_scalar_set_b32(t_k_scalar, hash_ser, &overflow);
+    rust_sp_secp256k1_v0_1_scalar_set_b32(t_k_scalar, hash_ser, &overflow);
     /* Leaking this value would break indistinguishability of the transaction, so clear it. */
-    rustsecp256k1_v0_14_memclear_explicit(hash_ser, sizeof(hash_ser));
-    rustsecp256k1_v0_14_sha256_clear(&hash);
-    return (!rustsecp256k1_v0_14_scalar_is_zero(t_k_scalar)) & (!overflow);
+    rust_sp_secp256k1_v0_1_memclear_explicit(hash_ser, sizeof(hash_ser));
+    rust_sp_secp256k1_v0_1_sha256_clear(&hash);
+    return (!rust_sp_secp256k1_v0_1_scalar_is_zero(t_k_scalar)) & (!overflow);
 }
 
-static int rustsecp256k1_v0_14_silentpayments_create_output_pubkey(const rustsecp256k1_v0_14_context *ctx, rustsecp256k1_v0_14_xonly_pubkey *output_xonly, const unsigned char *shared_secret33, const rustsecp256k1_v0_14_pubkey *spend_pubkey, uint32_t k) {
-    rustsecp256k1_v0_14_ge output_ge;
-    rustsecp256k1_v0_14_scalar t_k_scalar;
+static int rust_sp_secp256k1_v0_1_silentpayments_create_output_pubkey(const rust_sp_secp256k1_v0_1_context *ctx, rust_sp_secp256k1_v0_1_xonly_pubkey *output_xonly, const unsigned char *shared_secret33, const rust_sp_secp256k1_v0_1_pubkey *spend_pubkey, uint32_t k) {
+    rust_sp_secp256k1_v0_1_ge output_ge;
+    rust_sp_secp256k1_v0_1_scalar t_k_scalar;
     /* Calculate the output tweak t_k and convert it to a scalar.
      *
      * Note: _create_output_tweak can only fail if the output of the hash function is zero or greater than or equal to
      * the curve order, which is statistically improbable. Returning an error here results in an untestable branch in
      * the code, but we do this anyways to ensure strict compliance with BIP0352.
      */
-    if (!rustsecp256k1_v0_14_silentpayments_create_output_tweak(ctx, &t_k_scalar, shared_secret33, k)) {
-        rustsecp256k1_v0_14_scalar_clear(&t_k_scalar);
+    if (!rust_sp_secp256k1_v0_1_silentpayments_create_output_tweak(ctx, &t_k_scalar, shared_secret33, k)) {
+        rust_sp_secp256k1_v0_1_scalar_clear(&t_k_scalar);
         return 0;
     }
 
-    if (!rustsecp256k1_v0_14_pubkey_load(ctx, &output_ge, spend_pubkey)) {
-        rustsecp256k1_v0_14_scalar_clear(&t_k_scalar);
+    if (!rust_sp_secp256k1_v0_1_pubkey_load(ctx, &output_ge, spend_pubkey)) {
+        rust_sp_secp256k1_v0_1_scalar_clear(&t_k_scalar);
         return 0;
     }
     /* `tweak_add` only fails if t_k_scalar * G = -spend_pubkey. Considering t_k is the output of a hash function, this
@@ -171,41 +171,41 @@ static int rustsecp256k1_v0_14_silentpayments_create_output_pubkey(const rustsec
      * to protect against this function being called with malicious inputs, i.e.,
      *     spend_pubkey = -(_create_output_tweak(shared_secret33, k))*G
      */
-    if (!rustsecp256k1_v0_14_eckey_pubkey_tweak_add(&output_ge, &t_k_scalar)) {
-        rustsecp256k1_v0_14_scalar_clear(&t_k_scalar);
+    if (!rust_sp_secp256k1_v0_1_eckey_pubkey_tweak_add(&output_ge, &t_k_scalar)) {
+        rust_sp_secp256k1_v0_1_scalar_clear(&t_k_scalar);
         return 0;
     }
-    rustsecp256k1_v0_14_fe_normalize_var(&output_ge.y);
-    rustsecp256k1_v0_14_extrakeys_ge_even_y(&output_ge);
-    rustsecp256k1_v0_14_xonly_pubkey_save(output_xonly, &output_ge);
+    rust_sp_secp256k1_v0_1_fe_normalize_var(&output_ge.y);
+    rust_sp_secp256k1_v0_1_extrakeys_ge_even_y(&output_ge);
+    rust_sp_secp256k1_v0_1_xonly_pubkey_save(output_xonly, &output_ge);
 
     /* Leaking this value would break indistinguishability of the transaction, so clear it. */
-    rustsecp256k1_v0_14_scalar_clear(&t_k_scalar);
+    rust_sp_secp256k1_v0_1_scalar_clear(&t_k_scalar);
     return 1;
 }
 
-int rustsecp256k1_v0_14_silentpayments_sender_create_outputs(
-    const rustsecp256k1_v0_14_context *ctx,
-    rustsecp256k1_v0_14_xonly_pubkey **generated_outputs,
-    const rustsecp256k1_v0_14_silentpayments_recipient **recipients,
+int rust_sp_secp256k1_v0_1_silentpayments_sender_create_outputs(
+    const rust_sp_secp256k1_v0_1_context *ctx,
+    rust_sp_secp256k1_v0_1_xonly_pubkey **generated_outputs,
+    const rust_sp_secp256k1_v0_1_silentpayments_recipient **recipients,
     size_t n_recipients,
     const unsigned char *outpoint_smallest36,
-    const rustsecp256k1_v0_14_keypair * const *keypairs,
+    const rust_sp_secp256k1_v0_1_keypair * const *keypairs,
     size_t n_keypairs,
     const unsigned char * const *seckeys,
     size_t n_seckeys
 ) {
     size_t i;
     uint32_t k;
-    rustsecp256k1_v0_14_scalar seckey_sum_scalar, addend, input_hash_scalar;
-    rustsecp256k1_v0_14_ge prevouts_pubkey_sum_ge;
+    rust_sp_secp256k1_v0_1_scalar seckey_sum_scalar, addend, input_hash_scalar;
+    rust_sp_secp256k1_v0_1_ge prevouts_pubkey_sum_ge;
     unsigned char shared_secret[33];
-    rustsecp256k1_v0_14_pubkey current_scan_pubkey;
+    rust_sp_secp256k1_v0_1_pubkey current_scan_pubkey;
     int ret, sum_is_zero;
 
     /* Sanity check inputs. */
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(rustsecp256k1_v0_14_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
+    ARG_CHECK(rust_sp_secp256k1_v0_1_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
     ARG_CHECK(generated_outputs != NULL);
     ARG_CHECK(recipients != NULL);
     ARG_CHECK(n_recipients > 0);
@@ -233,46 +233,46 @@ int rustsecp256k1_v0_14_silentpayments_sender_create_outputs(
         ARG_CHECK(recipients[i]->index == i);
     }
 
-    seckey_sum_scalar = rustsecp256k1_v0_14_scalar_zero;
+    seckey_sum_scalar = rust_sp_secp256k1_v0_1_scalar_zero;
     for (i = 0; i < n_seckeys; i++) {
-        ret = rustsecp256k1_v0_14_scalar_set_b32_seckey(&addend, seckeys[i]);
-        rustsecp256k1_v0_14_declassify(ctx, &ret, sizeof(ret));
+        ret = rust_sp_secp256k1_v0_1_scalar_set_b32_seckey(&addend, seckeys[i]);
+        rust_sp_secp256k1_v0_1_declassify(ctx, &ret, sizeof(ret));
         if (!ret) {
-            rustsecp256k1_v0_14_scalar_clear(&addend);
-            rustsecp256k1_v0_14_scalar_clear(&seckey_sum_scalar);
+            rust_sp_secp256k1_v0_1_scalar_clear(&addend);
+            rust_sp_secp256k1_v0_1_scalar_clear(&seckey_sum_scalar);
             return 0;
         }
-        rustsecp256k1_v0_14_scalar_add(&seckey_sum_scalar, &seckey_sum_scalar, &addend);
+        rust_sp_secp256k1_v0_1_scalar_add(&seckey_sum_scalar, &seckey_sum_scalar, &addend);
     }
     /* Secret keys used for taproot outputs have to be negated if they result in an odd point. This is to ensure
      * the sender and recipient can arrive at the same shared secret when using x-only public keys. */
     for (i = 0; i < n_keypairs; i++) {
-        rustsecp256k1_v0_14_ge addend_point;
-        ret = rustsecp256k1_v0_14_keypair_load(ctx, &addend, &addend_point, keypairs[i]);
-        rustsecp256k1_v0_14_declassify(ctx, &ret, sizeof(ret));
+        rust_sp_secp256k1_v0_1_ge addend_point;
+        ret = rust_sp_secp256k1_v0_1_keypair_load(ctx, &addend, &addend_point, keypairs[i]);
+        rust_sp_secp256k1_v0_1_declassify(ctx, &ret, sizeof(ret));
         if (!ret) {
-            rustsecp256k1_v0_14_scalar_clear(&addend);
-            rustsecp256k1_v0_14_scalar_clear(&seckey_sum_scalar);
+            rust_sp_secp256k1_v0_1_scalar_clear(&addend);
+            rust_sp_secp256k1_v0_1_scalar_clear(&seckey_sum_scalar);
             return 0;
         }
-        if (rustsecp256k1_v0_14_fe_is_odd(&addend_point.y)) {
-            rustsecp256k1_v0_14_scalar_negate(&addend, &addend);
+        if (rust_sp_secp256k1_v0_1_fe_is_odd(&addend_point.y)) {
+            rust_sp_secp256k1_v0_1_scalar_negate(&addend, &addend);
         }
-        rustsecp256k1_v0_14_scalar_add(&seckey_sum_scalar, &seckey_sum_scalar, &addend);
+        rust_sp_secp256k1_v0_1_scalar_add(&seckey_sum_scalar, &seckey_sum_scalar, &addend);
     }
     /* If there are any failures in loading/summing up the secret keys, fail early. */
-    sum_is_zero = rustsecp256k1_v0_14_scalar_is_zero(&seckey_sum_scalar);
-    rustsecp256k1_v0_14_declassify(ctx, &sum_is_zero, sizeof(sum_is_zero));
-    rustsecp256k1_v0_14_scalar_clear(&addend);
+    sum_is_zero = rust_sp_secp256k1_v0_1_scalar_is_zero(&seckey_sum_scalar);
+    rust_sp_secp256k1_v0_1_declassify(ctx, &sum_is_zero, sizeof(sum_is_zero));
+    rust_sp_secp256k1_v0_1_scalar_clear(&addend);
     if (sum_is_zero) {
-        rustsecp256k1_v0_14_scalar_clear(&seckey_sum_scalar);
+        rust_sp_secp256k1_v0_1_scalar_clear(&seckey_sum_scalar);
         return 0;
     }
-    rustsecp256k1_v0_14_ecmult_gen_ge(&ctx->ecmult_gen_ctx, &prevouts_pubkey_sum_ge, &seckey_sum_scalar);
+    rust_sp_secp256k1_v0_1_ecmult_gen_ge(&ctx->ecmult_gen_ctx, &prevouts_pubkey_sum_ge, &seckey_sum_scalar);
     /* We declassify the pubkey sum because serializing a group element (done in the
      * `_calculate_input_hash_scalar` call following) is not a constant-time operation.
      */
-    rustsecp256k1_v0_14_declassify(ctx, &prevouts_pubkey_sum_ge, sizeof(prevouts_pubkey_sum_ge));
+    rust_sp_secp256k1_v0_1_declassify(ctx, &prevouts_pubkey_sum_ge, sizeof(prevouts_pubkey_sum_ge));
 
     /* Calculate the input_hash and convert it to a scalar so that it can be multiplied with the summed up private keys, i.e., a_sum = a_sum * input_hash.
      * By multiplying the scalars together first, we can save an elliptic curve multiplication.
@@ -281,156 +281,156 @@ int rustsecp256k1_v0_14_silentpayments_sender_create_outputs(
      * curve order, which is statistically improbable. Returning an error here results in an untestable branch in the
      * code, but we do this anyways to ensure strict compliance with BIP0352.
      */
-    if (!rustsecp256k1_v0_14_silentpayments_calculate_input_hash_scalar(rustsecp256k1_v0_14_get_hash_context(ctx), &input_hash_scalar, outpoint_smallest36, &prevouts_pubkey_sum_ge)) {
-        rustsecp256k1_v0_14_scalar_clear(&seckey_sum_scalar);
+    if (!rust_sp_secp256k1_v0_1_silentpayments_calculate_input_hash_scalar(rust_sp_secp256k1_v0_1_get_hash_context(ctx), &input_hash_scalar, outpoint_smallest36, &prevouts_pubkey_sum_ge)) {
+        rust_sp_secp256k1_v0_1_scalar_clear(&seckey_sum_scalar);
         return 0;
     }
-    rustsecp256k1_v0_14_scalar_mul(&seckey_sum_scalar, &seckey_sum_scalar, &input_hash_scalar);
+    rust_sp_secp256k1_v0_1_scalar_mul(&seckey_sum_scalar, &seckey_sum_scalar, &input_hash_scalar);
     /* _recipient_sort sorts the array of recipients in place by their scan public keys (lexicographically).
      * This ensures that all recipients with the same scan public key are grouped together, as specified in BIP0352.
      *
      * More specifically, this ensures `k` is incremented from 0 to the number of requested outputs for each recipient group,
      * where a recipient group is all addresses with the same scan public key.
      */
-    rustsecp256k1_v0_14_silentpayments_recipient_sort(ctx, recipients, n_recipients);
+    rust_sp_secp256k1_v0_1_silentpayments_recipient_sort(ctx, recipients, n_recipients);
     current_scan_pubkey = recipients[0]->scan_pubkey;
     k = 0;  /* This is a dead store but clang will emit a false positive warning if we omit it. */
     for (i = 0; i < n_recipients; i++) {
-        if ((i == 0) || (rustsecp256k1_v0_14_ec_pubkey_cmp(ctx, &current_scan_pubkey, &recipients[i]->scan_pubkey) != 0)) {
+        if ((i == 0) || (rust_sp_secp256k1_v0_1_ec_pubkey_cmp(ctx, &current_scan_pubkey, &recipients[i]->scan_pubkey) != 0)) {
             /* If we are on a different scan pubkey, its time to recreate the shared secret and reset k to 0.
              * It's very unlikely the scan public key is invalid by this point, since this means the caller would
              * have created the _silentpayments_recipient object incorrectly, but just to be sure we still check that
              * the public key is valid.
              */
-            rustsecp256k1_v0_14_ge pk;
-            if (!rustsecp256k1_v0_14_pubkey_load(ctx, &pk, &recipients[i]->scan_pubkey)) {
-                rustsecp256k1_v0_14_scalar_clear(&seckey_sum_scalar);
+            rust_sp_secp256k1_v0_1_ge pk;
+            if (!rust_sp_secp256k1_v0_1_pubkey_load(ctx, &pk, &recipients[i]->scan_pubkey)) {
+                rust_sp_secp256k1_v0_1_scalar_clear(&seckey_sum_scalar);
                 /* Leaking this value would break indistinguishability of the transaction, so clear it. */
-                rustsecp256k1_v0_14_memclear_explicit(&shared_secret, sizeof(shared_secret));
+                rust_sp_secp256k1_v0_1_memclear_explicit(&shared_secret, sizeof(shared_secret));
                 return 0;
             }
             /* Creating the shared secret requires that the public and secret components are
              * non-infinity and non-zero, respectively. Note that the involved parts (input hash,
              * secret key sum, and scan public key) have all been verified at this point. */
-            rustsecp256k1_v0_14_silentpayments_create_shared_secret(shared_secret, &pk, &seckey_sum_scalar);
+            rust_sp_secp256k1_v0_1_silentpayments_create_shared_secret(shared_secret, &pk, &seckey_sum_scalar);
             k = 0;
         }
         /* If creating another output for the current recipient group exceeded the
          * protocol limit, fail, as the recipient wouldn't be guaranteed to find it. */
         if (k >= SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT) {
-            rustsecp256k1_v0_14_scalar_clear(&seckey_sum_scalar);
-            rustsecp256k1_v0_14_memclear_explicit(&shared_secret, sizeof(shared_secret));
+            rust_sp_secp256k1_v0_1_scalar_clear(&seckey_sum_scalar);
+            rust_sp_secp256k1_v0_1_memclear_explicit(&shared_secret, sizeof(shared_secret));
             return 0;
         }
-        if (!rustsecp256k1_v0_14_silentpayments_create_output_pubkey(ctx, generated_outputs[recipients[i]->index], shared_secret, &recipients[i]->spend_pubkey, k)) {
-            rustsecp256k1_v0_14_scalar_clear(&seckey_sum_scalar);
-            rustsecp256k1_v0_14_memclear_explicit(&shared_secret, sizeof(shared_secret));
+        if (!rust_sp_secp256k1_v0_1_silentpayments_create_output_pubkey(ctx, generated_outputs[recipients[i]->index], shared_secret, &recipients[i]->spend_pubkey, k)) {
+            rust_sp_secp256k1_v0_1_scalar_clear(&seckey_sum_scalar);
+            rust_sp_secp256k1_v0_1_memclear_explicit(&shared_secret, sizeof(shared_secret));
             return 0;
         }
         current_scan_pubkey = recipients[i]->scan_pubkey;
         k++;
     }
-    rustsecp256k1_v0_14_scalar_clear(&seckey_sum_scalar);
-    rustsecp256k1_v0_14_memclear_explicit(&shared_secret, sizeof(shared_secret));
+    rust_sp_secp256k1_v0_1_scalar_clear(&seckey_sum_scalar);
+    rust_sp_secp256k1_v0_1_memclear_explicit(&shared_secret, sizeof(shared_secret));
     return 1;
 }
 
 /** Set hash state to the BIP340 tagged hash midstate for "BIP0352/Label". */
-static void rustsecp256k1_v0_14_silentpayments_sha256_init_label(rustsecp256k1_v0_14_sha256* hash) {
+static void rust_sp_secp256k1_v0_1_silentpayments_sha256_init_label(rust_sp_secp256k1_v0_1_sha256* hash) {
     static const uint32_t midstate[8] = {
         0x26b95d63ul, 0x8bf1b740ul, 0x10a5986ful, 0x06a387a5ul,
         0x2d1c1c30ul, 0xd035951aul, 0x2d7f0f96ul, 0x29e3e0dbul
     };
-    rustsecp256k1_v0_14_sha256_initialize_midstate(hash, 64, midstate);
+    rust_sp_secp256k1_v0_1_sha256_initialize_midstate(hash, 64, midstate);
 }
 
-static const unsigned char rustsecp256k1_v0_14_silentpayments_label_magic[4] = { 0x27, 0x9d, 0x44, 0xba };
+static const unsigned char rust_sp_secp256k1_v0_1_silentpayments_label_magic[4] = { 0x27, 0x9d, 0x44, 0xba };
 
 /* Saves a group element into a label. Requires that the provided group element is not infinity. */
-static void rustsecp256k1_v0_14_silentpayments_label_save(rustsecp256k1_v0_14_silentpayments_label* label, const rustsecp256k1_v0_14_ge* ge) {
-    memcpy(&label->data[0], rustsecp256k1_v0_14_silentpayments_label_magic, 4);
-    rustsecp256k1_v0_14_ge_to_bytes(label->data + 4, ge);
+static void rust_sp_secp256k1_v0_1_silentpayments_label_save(rust_sp_secp256k1_v0_1_silentpayments_label* label, const rust_sp_secp256k1_v0_1_ge* ge) {
+    memcpy(&label->data[0], rust_sp_secp256k1_v0_1_silentpayments_label_magic, 4);
+    rust_sp_secp256k1_v0_1_ge_to_bytes(label->data + 4, ge);
 }
 
 /* Loads a group element from a label. Returns 1 unless the label wasn't properly initialized. */
-static int rustsecp256k1_v0_14_silentpayments_label_load(const rustsecp256k1_v0_14_context* ctx, rustsecp256k1_v0_14_ge* ge, const rustsecp256k1_v0_14_silentpayments_label* label) {
-    ARG_CHECK(rustsecp256k1_v0_14_memcmp_var(&label->data[0], rustsecp256k1_v0_14_silentpayments_label_magic, 4) == 0);
-    rustsecp256k1_v0_14_ge_from_bytes(ge, label->data + 4);
+static int rust_sp_secp256k1_v0_1_silentpayments_label_load(const rust_sp_secp256k1_v0_1_context* ctx, rust_sp_secp256k1_v0_1_ge* ge, const rust_sp_secp256k1_v0_1_silentpayments_label* label) {
+    ARG_CHECK(rust_sp_secp256k1_v0_1_memcmp_var(&label->data[0], rust_sp_secp256k1_v0_1_silentpayments_label_magic, 4) == 0);
+    rust_sp_secp256k1_v0_1_ge_from_bytes(ge, label->data + 4);
     return 1;
 }
 
-int rustsecp256k1_v0_14_silentpayments_recipient_label_parse(const rustsecp256k1_v0_14_context* ctx, rustsecp256k1_v0_14_silentpayments_label* label, const unsigned char *in33) {
-    rustsecp256k1_v0_14_ge ge;
+int rust_sp_secp256k1_v0_1_silentpayments_recipient_label_parse(const rust_sp_secp256k1_v0_1_context* ctx, rust_sp_secp256k1_v0_1_silentpayments_label* label, const unsigned char *in33) {
+    rust_sp_secp256k1_v0_1_ge ge;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(label != NULL);
     memset(label, 0, sizeof(*label));
     ARG_CHECK(in33 != NULL);
 
-    if (!rustsecp256k1_v0_14_eckey_pubkey_parse(&ge, in33, 33)) {
+    if (!rust_sp_secp256k1_v0_1_eckey_pubkey_parse(&ge, in33, 33)) {
         return 0;
     }
 
-    rustsecp256k1_v0_14_silentpayments_label_save(label, &ge);
+    rust_sp_secp256k1_v0_1_silentpayments_label_save(label, &ge);
     return 1;
 }
 
-int rustsecp256k1_v0_14_silentpayments_recipient_label_serialize(const rustsecp256k1_v0_14_context* ctx, unsigned char *out33, const rustsecp256k1_v0_14_silentpayments_label* label) {
-    rustsecp256k1_v0_14_ge ge;
+int rust_sp_secp256k1_v0_1_silentpayments_recipient_label_serialize(const rust_sp_secp256k1_v0_1_context* ctx, unsigned char *out33, const rust_sp_secp256k1_v0_1_silentpayments_label* label) {
+    rust_sp_secp256k1_v0_1_ge ge;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(out33 != NULL);
     memset(out33, 0, 33);
     ARG_CHECK(label != NULL);
 
-    if (!rustsecp256k1_v0_14_silentpayments_label_load(ctx, &ge, label)) {
+    if (!rust_sp_secp256k1_v0_1_silentpayments_label_load(ctx, &ge, label)) {
         return 0;
     }
-    rustsecp256k1_v0_14_eckey_pubkey_serialize33(&ge, out33);
+    rust_sp_secp256k1_v0_1_eckey_pubkey_serialize33(&ge, out33);
     return 1;
 }
 
-int rustsecp256k1_v0_14_silentpayments_recipient_label_create(const rustsecp256k1_v0_14_context *ctx, rustsecp256k1_v0_14_silentpayments_label *label, unsigned char *label_tweak32, const unsigned char *scan_key32, uint32_t m) {
-    rustsecp256k1_v0_14_sha256 hash;
+int rust_sp_secp256k1_v0_1_silentpayments_recipient_label_create(const rust_sp_secp256k1_v0_1_context *ctx, rust_sp_secp256k1_v0_1_silentpayments_label *label, unsigned char *label_tweak32, const unsigned char *scan_key32, uint32_t m) {
+    rust_sp_secp256k1_v0_1_sha256 hash;
     unsigned char m_serialized[4];
-    rustsecp256k1_v0_14_ge label_ge;
-    rustsecp256k1_v0_14_scalar label_tweak_scalar;
+    rust_sp_secp256k1_v0_1_ge label_ge;
+    rust_sp_secp256k1_v0_1_scalar label_tweak_scalar;
     int ret;
 
     /* Sanity check inputs. */
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(label != NULL);
     memset(label, 0, sizeof(*label));
-    ARG_CHECK(rustsecp256k1_v0_14_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
+    ARG_CHECK(rust_sp_secp256k1_v0_1_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
     ARG_CHECK(label_tweak32 != NULL);
     ARG_CHECK(scan_key32 != NULL);
 
     /* ensure that the passed scan key is valid, in order to avoid creating unspendable labels */
-    ret = rustsecp256k1_v0_14_ec_seckey_verify(ctx, scan_key32);
+    ret = rust_sp_secp256k1_v0_1_ec_seckey_verify(ctx, scan_key32);
 
     /* Compute hash(ser_256(b_scan) || ser_32(m))  [sha256 with tag "BIP0352/Label"] */
-    rustsecp256k1_v0_14_silentpayments_sha256_init_label(&hash);
-    rustsecp256k1_v0_14_sha256_write(rustsecp256k1_v0_14_get_hash_context(ctx), &hash, scan_key32, 32);
-    rustsecp256k1_v0_14_write_be32(m_serialized, m);
-    rustsecp256k1_v0_14_sha256_write(rustsecp256k1_v0_14_get_hash_context(ctx), &hash, m_serialized, sizeof(m_serialized));
-    rustsecp256k1_v0_14_sha256_finalize(rustsecp256k1_v0_14_get_hash_context(ctx), &hash, label_tweak32);
+    rust_sp_secp256k1_v0_1_silentpayments_sha256_init_label(&hash);
+    rust_sp_secp256k1_v0_1_sha256_write(rust_sp_secp256k1_v0_1_get_hash_context(ctx), &hash, scan_key32, 32);
+    rust_sp_secp256k1_v0_1_write_be32(m_serialized, m);
+    rust_sp_secp256k1_v0_1_sha256_write(rust_sp_secp256k1_v0_1_get_hash_context(ctx), &hash, m_serialized, sizeof(m_serialized));
+    rust_sp_secp256k1_v0_1_sha256_finalize(rust_sp_secp256k1_v0_1_get_hash_context(ctx), &hash, label_tweak32);
 
-    ret &= rustsecp256k1_v0_14_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &label_tweak_scalar, &label_ge, label_tweak32);
-    rustsecp256k1_v0_14_silentpayments_label_save(label, &label_ge);
-    rustsecp256k1_v0_14_memczero(label, sizeof(*label), !ret);
-    rustsecp256k1_v0_14_memczero(label_tweak32, 32, !ret);
+    ret &= rust_sp_secp256k1_v0_1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &label_tweak_scalar, &label_ge, label_tweak32);
+    rust_sp_secp256k1_v0_1_silentpayments_label_save(label, &label_ge);
+    rust_sp_secp256k1_v0_1_memczero(label, sizeof(*label), !ret);
+    rust_sp_secp256k1_v0_1_memczero(label_tweak32, 32, !ret);
 
-    rustsecp256k1_v0_14_scalar_clear(&label_tweak_scalar);
-    rustsecp256k1_v0_14_memclear_explicit(m_serialized, sizeof(m_serialized));
-    rustsecp256k1_v0_14_sha256_clear(&hash);
+    rust_sp_secp256k1_v0_1_scalar_clear(&label_tweak_scalar);
+    rust_sp_secp256k1_v0_1_memclear_explicit(m_serialized, sizeof(m_serialized));
+    rust_sp_secp256k1_v0_1_sha256_clear(&hash);
 
     return ret;
 }
 
-int rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(const rustsecp256k1_v0_14_context *ctx, rustsecp256k1_v0_14_pubkey *labeled_spend_pubkey, const rustsecp256k1_v0_14_pubkey *unlabeled_spend_pubkey, const rustsecp256k1_v0_14_silentpayments_label *label) {
-    rustsecp256k1_v0_14_ge labeled_spend_pubkey_ge, label_addend;
-    rustsecp256k1_v0_14_gej result_gej;
-    rustsecp256k1_v0_14_ge result_ge;
+int rust_sp_secp256k1_v0_1_silentpayments_recipient_create_labeled_spend_pubkey(const rust_sp_secp256k1_v0_1_context *ctx, rust_sp_secp256k1_v0_1_pubkey *labeled_spend_pubkey, const rust_sp_secp256k1_v0_1_pubkey *unlabeled_spend_pubkey, const rust_sp_secp256k1_v0_1_silentpayments_label *label) {
+    rust_sp_secp256k1_v0_1_ge labeled_spend_pubkey_ge, label_addend;
+    rust_sp_secp256k1_v0_1_gej result_gej;
+    rust_sp_secp256k1_v0_1_ge result_ge;
     int ret;
 
     /* Sanity check inputs. */
@@ -443,19 +443,19 @@ int rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(con
     /* Calculate labeled_spend_pubkey = unlabeled_spend_pubkey + label.
      * If either the label or spend public key is invalid, return early.
      */
-    ret = rustsecp256k1_v0_14_pubkey_load(ctx, &labeled_spend_pubkey_ge, unlabeled_spend_pubkey);
-    ret &= rustsecp256k1_v0_14_silentpayments_label_load(ctx, &label_addend, label);
+    ret = rust_sp_secp256k1_v0_1_pubkey_load(ctx, &labeled_spend_pubkey_ge, unlabeled_spend_pubkey);
+    ret &= rust_sp_secp256k1_v0_1_silentpayments_label_load(ctx, &label_addend, label);
     if (!ret) {
         return 0;
     }
-    rustsecp256k1_v0_14_gej_set_ge(&result_gej, &labeled_spend_pubkey_ge);
-    rustsecp256k1_v0_14_gej_add_ge_var(&result_gej, &result_gej, &label_addend, NULL);
-    if (rustsecp256k1_v0_14_gej_is_infinity(&result_gej)) {
+    rust_sp_secp256k1_v0_1_gej_set_ge(&result_gej, &labeled_spend_pubkey_ge);
+    rust_sp_secp256k1_v0_1_gej_add_ge_var(&result_gej, &result_gej, &label_addend, NULL);
+    if (rust_sp_secp256k1_v0_1_gej_is_infinity(&result_gej)) {
         return 0;
     }
 
-    rustsecp256k1_v0_14_ge_set_gej_var(&result_ge, &result_gej);
-    rustsecp256k1_v0_14_pubkey_save(labeled_spend_pubkey, &result_ge);
+    rust_sp_secp256k1_v0_1_ge_set_gej_var(&result_ge, &result_gej);
+    rust_sp_secp256k1_v0_1_pubkey_save(labeled_spend_pubkey, &result_ge);
 
     return 1;
 }
@@ -485,19 +485,19 @@ int rustsecp256k1_v0_14_silentpayments_recipient_create_labeled_spend_pubkey(con
  *  - `_recipient_prevouts_summary_create` always creates a prevouts_summary object with combined = false
  */
 
-int rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(
-    const rustsecp256k1_v0_14_context *ctx,
-    rustsecp256k1_v0_14_silentpayments_prevouts_summary *prevouts_summary,
+int rust_sp_secp256k1_v0_1_silentpayments_recipient_prevouts_summary_create(
+    const rust_sp_secp256k1_v0_1_context *ctx,
+    rust_sp_secp256k1_v0_1_silentpayments_prevouts_summary *prevouts_summary,
     const unsigned char *outpoint_smallest36,
-    const rustsecp256k1_v0_14_xonly_pubkey * const *xonly_pubkeys,
+    const rust_sp_secp256k1_v0_1_xonly_pubkey * const *xonly_pubkeys,
     size_t n_xonly_pubkeys,
-    const rustsecp256k1_v0_14_pubkey * const *pubkeys,
+    const rust_sp_secp256k1_v0_1_pubkey * const *pubkeys,
     size_t n_pubkeys
 ) {
     size_t i;
-    rustsecp256k1_v0_14_ge prevouts_pubkey_sum_ge, addend;
-    rustsecp256k1_v0_14_gej prevouts_pubkey_sum_gej;
-    rustsecp256k1_v0_14_scalar input_hash_scalar;
+    rust_sp_secp256k1_v0_1_ge prevouts_pubkey_sum_ge, addend;
+    rust_sp_secp256k1_v0_1_gej prevouts_pubkey_sum_gej;
+    rust_sp_secp256k1_v0_1_scalar input_hash_scalar;
 
     /* Sanity check inputs */
     VERIFY_CHECK(ctx != NULL);
@@ -529,36 +529,36 @@ int rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(
      *
      * This will also fail if any of the provided prevout public keys are malformed.
      */
-    rustsecp256k1_v0_14_gej_set_infinity(&prevouts_pubkey_sum_gej);
+    rust_sp_secp256k1_v0_1_gej_set_infinity(&prevouts_pubkey_sum_gej);
     for (i = 0; i < n_pubkeys; i++) {
-        if (!rustsecp256k1_v0_14_pubkey_load(ctx, &addend, pubkeys[i])) {
+        if (!rust_sp_secp256k1_v0_1_pubkey_load(ctx, &addend, pubkeys[i])) {
             return 0;
         }
-        rustsecp256k1_v0_14_gej_add_ge_var(&prevouts_pubkey_sum_gej, &prevouts_pubkey_sum_gej, &addend, NULL);
+        rust_sp_secp256k1_v0_1_gej_add_ge_var(&prevouts_pubkey_sum_gej, &prevouts_pubkey_sum_gej, &addend, NULL);
     }
     for (i = 0; i < n_xonly_pubkeys; i++) {
-        if (!rustsecp256k1_v0_14_xonly_pubkey_load(ctx, &addend, xonly_pubkeys[i])) {
+        if (!rust_sp_secp256k1_v0_1_xonly_pubkey_load(ctx, &addend, xonly_pubkeys[i])) {
             return 0;
         }
-        rustsecp256k1_v0_14_gej_add_ge_var(&prevouts_pubkey_sum_gej, &prevouts_pubkey_sum_gej, &addend, NULL);
+        rust_sp_secp256k1_v0_1_gej_add_ge_var(&prevouts_pubkey_sum_gej, &prevouts_pubkey_sum_gej, &addend, NULL);
     }
-    if (rustsecp256k1_v0_14_gej_is_infinity(&prevouts_pubkey_sum_gej)) {
+    if (rust_sp_secp256k1_v0_1_gej_is_infinity(&prevouts_pubkey_sum_gej)) {
         return 0;
     }
-    rustsecp256k1_v0_14_ge_set_gej_var(&prevouts_pubkey_sum_ge, &prevouts_pubkey_sum_gej);
+    rust_sp_secp256k1_v0_1_ge_set_gej_var(&prevouts_pubkey_sum_ge, &prevouts_pubkey_sum_gej);
     /* Calculate the input_hash and convert it to a scalar.
      *
      * Note: _input_hash_scalar can only fail if the output of the hash function is zero or greater than or equal to the
      * curve order, which is statistically improbable. Returning an error here results in an untestable branch in the
      * code, but we do this anyways to ensure strict compliance with BIP0352.
      */
-    if (!rustsecp256k1_v0_14_silentpayments_calculate_input_hash_scalar(rustsecp256k1_v0_14_get_hash_context(ctx), &input_hash_scalar, outpoint_smallest36, &prevouts_pubkey_sum_ge)) {
+    if (!rust_sp_secp256k1_v0_1_silentpayments_calculate_input_hash_scalar(rust_sp_secp256k1_v0_1_get_hash_context(ctx), &input_hash_scalar, outpoint_smallest36, &prevouts_pubkey_sum_ge)) {
         return 0;
     }
-    memcpy(&prevouts_summary->data[0], rustsecp256k1_v0_14_silentpayments_prevouts_summary_magic, 4);
+    memcpy(&prevouts_summary->data[0], rust_sp_secp256k1_v0_1_silentpayments_prevouts_summary_magic, 4);
     prevouts_summary->data[4] = 0;
-    rustsecp256k1_v0_14_ge_to_bytes(&prevouts_summary->data[5], &prevouts_pubkey_sum_ge);
-    rustsecp256k1_v0_14_scalar_get_b32(&prevouts_summary->data[5 + 64], &input_hash_scalar);
+    rust_sp_secp256k1_v0_1_ge_to_bytes(&prevouts_summary->data[5], &prevouts_pubkey_sum_ge);
+    rust_sp_secp256k1_v0_1_scalar_get_b32(&prevouts_summary->data[5 + 64], &input_hash_scalar);
     return 1;
 }
 
@@ -566,34 +566,34 @@ int rustsecp256k1_v0_14_silentpayments_recipient_prevouts_summary_create(
  * for serializing label candidates. As this is an expensive operation involving modular
  * inversion, we don't do this one by one for each tx output, but collect multiple label
  * candidates in Jacobian in order to apply Montgomery's trick for batch inversion (using
- * the function `rustsecp256k1_v0_14_ge_set_all_gej_var`). For transactions with a large number of
+ * the function `rust_sp_secp256k1_v0_1_ge_set_all_gej_var`). For transactions with a large number of
  * outputs, this speeds up scanning significantly (~2.5x). */
 enum { LABEL_BATCH_SIZE = 8 }; /* batch size expressed in number of tx outputs */
 
 /* Check the label cache for each pair of candidates in a batch.
  * Returns the first matching tx output index, or -1 if none has a matching label. */
-static int rustsecp256k1_v0_14_silentpayments_check_label_batch(
-    rustsecp256k1_v0_14_ge *label_ge,
+static int rust_sp_secp256k1_v0_1_silentpayments_check_label_batch(
+    rust_sp_secp256k1_v0_1_ge *label_ge,
     const unsigned char **label_tweak,
-    const rustsecp256k1_v0_14_gej *label_candidates_gej,
+    const rust_sp_secp256k1_v0_1_gej *label_candidates_gej,
     size_t n_batch,
     size_t j_start,
-    rustsecp256k1_v0_14_silentpayments_label_lookup label_lookup,
+    rust_sp_secp256k1_v0_1_silentpayments_label_lookup label_lookup,
     const void *label_context
 ) {
-    rustsecp256k1_v0_14_ge label_candidates_ge[2 * LABEL_BATCH_SIZE];
+    rust_sp_secp256k1_v0_1_ge label_candidates_ge[2 * LABEL_BATCH_SIZE];
     unsigned char label33[33];
     size_t i;
 
     *label_tweak = NULL;
-    rustsecp256k1_v0_14_ge_set_all_gej_var(label_candidates_ge, label_candidates_gej, 2 * n_batch);
+    rust_sp_secp256k1_v0_1_ge_set_all_gej_var(label_candidates_ge, label_candidates_gej, 2 * n_batch);
     for (i = 0; i < 2 * n_batch; i++) {
         /* Note: serialize will only fail if a label candidate is the point at infinity, but we know
          * this cannot happen since we only collect candidates if tx_output != unlabeled_output. Thus,
          * we know that label_candidate = tx_output - unlabeled_output cannot be the point at infinity.
          */
-        VERIFY_CHECK(!rustsecp256k1_v0_14_ge_is_infinity(&label_candidates_ge[i]));
-        rustsecp256k1_v0_14_eckey_pubkey_serialize33(&label_candidates_ge[i], label33);
+        VERIFY_CHECK(!rust_sp_secp256k1_v0_1_ge_is_infinity(&label_candidates_ge[i]));
+        rust_sp_secp256k1_v0_1_eckey_pubkey_serialize33(&label_candidates_ge[i], label33);
         *label_tweak = label_lookup(label33, label_context);
         if (*label_tweak != NULL) {
             *label_ge = label_candidates_ge[i];
@@ -603,18 +603,18 @@ static int rustsecp256k1_v0_14_silentpayments_check_label_batch(
     return -1;
 }
 
-int rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(
-    const rustsecp256k1_v0_14_context *ctx,
-    rustsecp256k1_v0_14_silentpayments_found_output **found_outputs, uint32_t *n_found_outputs,
-    const rustsecp256k1_v0_14_xonly_pubkey * const *tx_outputs, size_t n_tx_outputs,
+int rust_sp_secp256k1_v0_1_silentpayments_recipient_scan_outputs(
+    const rust_sp_secp256k1_v0_1_context *ctx,
+    rust_sp_secp256k1_v0_1_silentpayments_found_output **found_outputs, uint32_t *n_found_outputs,
+    const rust_sp_secp256k1_v0_1_xonly_pubkey * const *tx_outputs, size_t n_tx_outputs,
     const unsigned char *scan_key32,
-    const rustsecp256k1_v0_14_silentpayments_prevouts_summary *prevouts_summary,
-    const rustsecp256k1_v0_14_pubkey *unlabeled_spend_pubkey,
-    rustsecp256k1_v0_14_silentpayments_label_lookup label_lookup,
+    const rust_sp_secp256k1_v0_1_silentpayments_prevouts_summary *prevouts_summary,
+    const rust_sp_secp256k1_v0_1_pubkey *unlabeled_spend_pubkey,
+    rust_sp_secp256k1_v0_1_silentpayments_label_lookup label_lookup,
     const void *label_context
 ) {
-    rustsecp256k1_v0_14_scalar scan_key_scalar;
-    rustsecp256k1_v0_14_ge unlabeled_spend_pubkey_ge, prevouts_pubkey_sum_ge, tx_output_ge;
+    rust_sp_secp256k1_v0_1_scalar scan_key_scalar;
+    rust_sp_secp256k1_v0_1_ge unlabeled_spend_pubkey_ge, prevouts_pubkey_sum_ge, tx_output_ge;
     unsigned char shared_secret[33];
     uint32_t k, k_max;
     size_t i;
@@ -631,59 +631,59 @@ int rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(
         ARG_CHECK(found_outputs[i] != NULL);
         ARG_CHECK(tx_outputs[i] != NULL);
         /* Validate each tx output object early so malformed pubkeys are always rejected. */
-        if (!rustsecp256k1_v0_14_xonly_pubkey_load(ctx, &tx_output_ge, tx_outputs[i])) {
+        if (!rust_sp_secp256k1_v0_1_xonly_pubkey_load(ctx, &tx_output_ge, tx_outputs[i])) {
             return 0;
         }
     }
     ARG_CHECK(scan_key32 != NULL);
     ARG_CHECK(prevouts_summary != NULL);
-    ARG_CHECK(rustsecp256k1_v0_14_memcmp_var(&prevouts_summary->data[0], rustsecp256k1_v0_14_silentpayments_prevouts_summary_magic, 4) == 0);
+    ARG_CHECK(rust_sp_secp256k1_v0_1_memcmp_var(&prevouts_summary->data[0], rust_sp_secp256k1_v0_1_silentpayments_prevouts_summary_magic, 4) == 0);
     ARG_CHECK(unlabeled_spend_pubkey != NULL);
     /* Passing a context without a lookup function is non-sensical */
     if (label_context != NULL) {
         ARG_CHECK(label_lookup != NULL);
     }
-    valid_scan_key = rustsecp256k1_v0_14_scalar_set_b32_seckey(&scan_key_scalar, scan_key32);
-    rustsecp256k1_v0_14_declassify(ctx, &valid_scan_key, sizeof(valid_scan_key));
+    valid_scan_key = rust_sp_secp256k1_v0_1_scalar_set_b32_seckey(&scan_key_scalar, scan_key32);
+    rust_sp_secp256k1_v0_1_declassify(ctx, &valid_scan_key, sizeof(valid_scan_key));
     if (!valid_scan_key) {
-        rustsecp256k1_v0_14_scalar_clear(&scan_key_scalar);
+        rust_sp_secp256k1_v0_1_scalar_clear(&scan_key_scalar);
         return 0;
     }
-    rustsecp256k1_v0_14_ge_from_bytes(&prevouts_pubkey_sum_ge, &prevouts_summary->data[5]);
+    rust_sp_secp256k1_v0_1_ge_from_bytes(&prevouts_pubkey_sum_ge, &prevouts_summary->data[5]);
     combined = (int)prevouts_summary->data[4];
     /* Note that the "combined" flag can currently only be 0, as we only have support for full nodes, i.e.,
      * the following branch is always taken. "combined" can also be 1 once we add light client support. */
     if (!combined) {
-        rustsecp256k1_v0_14_scalar input_hash_scalar;
-        rustsecp256k1_v0_14_scalar_set_b32(&input_hash_scalar, &prevouts_summary->data[5 + 64], NULL);
-        rustsecp256k1_v0_14_scalar_mul(&scan_key_scalar, &scan_key_scalar, &input_hash_scalar);
+        rust_sp_secp256k1_v0_1_scalar input_hash_scalar;
+        rust_sp_secp256k1_v0_1_scalar_set_b32(&input_hash_scalar, &prevouts_summary->data[5 + 64], NULL);
+        rust_sp_secp256k1_v0_1_scalar_mul(&scan_key_scalar, &scan_key_scalar, &input_hash_scalar);
     }
-    ret = rustsecp256k1_v0_14_pubkey_load(ctx, &unlabeled_spend_pubkey_ge, unlabeled_spend_pubkey);
+    ret = rust_sp_secp256k1_v0_1_pubkey_load(ctx, &unlabeled_spend_pubkey_ge, unlabeled_spend_pubkey);
     if (!ret) {
-        rustsecp256k1_v0_14_scalar_clear(&scan_key_scalar);
+        rust_sp_secp256k1_v0_1_scalar_clear(&scan_key_scalar);
         return 0;
     }
     /* Creating the shared secret requires that the public and secret components are
      * non-infinity and non-zero, respectively. Note that the involved parts (input hash,
      * scan secret key, and prevouts public key sum) have all been verified at this point,
      * assuming that the user hasn't tampered the `prevouts_summary` object manually. */
-    rustsecp256k1_v0_14_silentpayments_create_shared_secret(shared_secret, &prevouts_pubkey_sum_ge, &scan_key_scalar);
+    rust_sp_secp256k1_v0_1_silentpayments_create_shared_secret(shared_secret, &prevouts_pubkey_sum_ge, &scan_key_scalar);
     /* Clear the scan_key_scalar since we no longer need it and leaking this value would break indistinguishability of the transaction. */
-    rustsecp256k1_v0_14_scalar_clear(&scan_key_scalar);
+    rust_sp_secp256k1_v0_1_scalar_clear(&scan_key_scalar);
 
     found_idx = -1;
     /* Don't look further than the per-group recipient limit, in order to avoid quadratic scaling issues. */
     k_max = (n_tx_outputs < SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT) ?
              n_tx_outputs : SECP256K1_SILENTPAYMENTS_RECIPIENT_GROUP_LIMIT;
     for (k = 0; k < k_max; k++) {
-        rustsecp256k1_v0_14_scalar t_k_scalar;
-        rustsecp256k1_v0_14_xonly_pubkey unlabeled_output_xonly;
-        rustsecp256k1_v0_14_ge unlabeled_output_ge = unlabeled_spend_pubkey_ge;
-        rustsecp256k1_v0_14_ge unlabeled_output_negated_ge;
-        rustsecp256k1_v0_14_gej label_candidates_gej[2 * LABEL_BATCH_SIZE]; /* two candidates per tx output (one per y-parity) */
+        rust_sp_secp256k1_v0_1_scalar t_k_scalar;
+        rust_sp_secp256k1_v0_1_xonly_pubkey unlabeled_output_xonly;
+        rust_sp_secp256k1_v0_1_ge unlabeled_output_ge = unlabeled_spend_pubkey_ge;
+        rust_sp_secp256k1_v0_1_ge unlabeled_output_negated_ge;
+        rust_sp_secp256k1_v0_1_gej label_candidates_gej[2 * LABEL_BATCH_SIZE]; /* two candidates per tx output (one per y-parity) */
         size_t label_batch_idx = 0; /* current index within a batch */
         const unsigned char *label_tweak = NULL;
-        rustsecp256k1_v0_14_ge label_ge;
+        rust_sp_secp256k1_v0_1_ge label_ge;
         size_t j;
 
         /* Calculate the output tweak t_k and convert it to a scalar.
@@ -692,35 +692,35 @@ int rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(
          * to the curve order, which is statistically improbable. Returning an error here results in an untestable
          * branch in the code, but we do this anyways to ensure strict compliance with BIP0352.
          */
-        if (!rustsecp256k1_v0_14_silentpayments_create_output_tweak(ctx, &t_k_scalar, shared_secret, k)) {
-            rustsecp256k1_v0_14_scalar_clear(&t_k_scalar);
-            rustsecp256k1_v0_14_memclear_explicit(&shared_secret, sizeof(shared_secret));
+        if (!rust_sp_secp256k1_v0_1_silentpayments_create_output_tweak(ctx, &t_k_scalar, shared_secret, k)) {
+            rust_sp_secp256k1_v0_1_scalar_clear(&t_k_scalar);
+            rust_sp_secp256k1_v0_1_memclear_explicit(&shared_secret, sizeof(shared_secret));
             return 0;
         }
 
         /* Calculate unlabeled_output = unlabeled_spend_pubkey + t_k * G.
          * This can fail if t_k * G is the negation of unlabeled_spend_pubkey, but this happens only with negligible
          * probability for honestly created unlabeled_spend_pubkey as t_k is the output of a hash function. */
-        if (!rustsecp256k1_v0_14_eckey_pubkey_tweak_add(&unlabeled_output_ge, &t_k_scalar)) {
+        if (!rust_sp_secp256k1_v0_1_eckey_pubkey_tweak_add(&unlabeled_output_ge, &t_k_scalar)) {
             /* Leaking these values would break indistinguishability of the transaction, so clear them. */
-            rustsecp256k1_v0_14_scalar_clear(&t_k_scalar);
-            rustsecp256k1_v0_14_memclear_explicit(&shared_secret, sizeof(shared_secret));
+            rust_sp_secp256k1_v0_1_scalar_clear(&t_k_scalar);
+            rust_sp_secp256k1_v0_1_memclear_explicit(&shared_secret, sizeof(shared_secret));
             return 0;
         }
         /* Calculate unlabeled_output_negated = -unlabeled_output */
-        rustsecp256k1_v0_14_ge_neg(&unlabeled_output_negated_ge, &unlabeled_output_ge);
+        rust_sp_secp256k1_v0_1_ge_neg(&unlabeled_output_negated_ge, &unlabeled_output_ge);
 
         found_idx = -1;
-        rustsecp256k1_v0_14_fe_normalize_var(&unlabeled_output_ge.y);
-        rustsecp256k1_v0_14_extrakeys_ge_even_y(&unlabeled_output_ge);
-        rustsecp256k1_v0_14_xonly_pubkey_save(&unlabeled_output_xonly, &unlabeled_output_ge);
+        rust_sp_secp256k1_v0_1_fe_normalize_var(&unlabeled_output_ge.y);
+        rust_sp_secp256k1_v0_1_extrakeys_ge_even_y(&unlabeled_output_ge);
+        rust_sp_secp256k1_v0_1_xonly_pubkey_save(&unlabeled_output_xonly, &unlabeled_output_ge);
         for (j = 0; j < n_tx_outputs; j++) {
-            if (rustsecp256k1_v0_14_xonly_pubkey_cmp(ctx, &unlabeled_output_xonly, tx_outputs[j]) == 0) {
+            if (rust_sp_secp256k1_v0_1_xonly_pubkey_cmp(ctx, &unlabeled_output_xonly, tx_outputs[j]) == 0) {
                 label_tweak = NULL;
                 found_idx = j;
                 /* An earlier label match takes precedence over this direct match. */
                 if (label_batch_idx > 0) {
-                    int label_found_idx = rustsecp256k1_v0_14_silentpayments_check_label_batch(
+                    int label_found_idx = rust_sp_secp256k1_v0_1_silentpayments_check_label_batch(
                         &label_ge, &label_tweak, label_candidates_gej, label_batch_idx,
                         j - label_batch_idx, label_lookup, label_context);
                     if (label_found_idx != -1) {
@@ -732,24 +732,24 @@ int rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(
 
             /* If not found, proceed to check for labels (if a label lookup function is provided). */
             if (label_lookup != NULL) {
-                rustsecp256k1_v0_14_gej tx_output_gej;
-                rustsecp256k1_v0_14_gej *label_candidate1 = &label_candidates_gej[2 * label_batch_idx];
-                rustsecp256k1_v0_14_gej *label_candidate2 = &label_candidates_gej[2 * label_batch_idx + 1];
+                rust_sp_secp256k1_v0_1_gej tx_output_gej;
+                rust_sp_secp256k1_v0_1_gej *label_candidate1 = &label_candidates_gej[2 * label_batch_idx];
+                rust_sp_secp256k1_v0_1_gej *label_candidate2 = &label_candidates_gej[2 * label_batch_idx + 1];
 
                 /* Calculate scan label candidates:
                  *     label_candidate1 =  tx_output - unlabeled_output
                  *     label_candidate2 = -tx_output - unlabeled_output
                  * and store them in the batch */
-                rustsecp256k1_v0_14_xonly_pubkey_load(ctx, &tx_output_ge, tx_outputs[j]);
-                rustsecp256k1_v0_14_gej_set_ge(&tx_output_gej, &tx_output_ge);
-                rustsecp256k1_v0_14_gej_add_ge_var(label_candidate1, &tx_output_gej, &unlabeled_output_negated_ge, NULL);
-                rustsecp256k1_v0_14_gej_neg(&tx_output_gej, &tx_output_gej);
-                rustsecp256k1_v0_14_gej_add_ge_var(label_candidate2, &tx_output_gej, &unlabeled_output_negated_ge, NULL);
+                rust_sp_secp256k1_v0_1_xonly_pubkey_load(ctx, &tx_output_ge, tx_outputs[j]);
+                rust_sp_secp256k1_v0_1_gej_set_ge(&tx_output_gej, &tx_output_ge);
+                rust_sp_secp256k1_v0_1_gej_add_ge_var(label_candidate1, &tx_output_gej, &unlabeled_output_negated_ge, NULL);
+                rust_sp_secp256k1_v0_1_gej_neg(&tx_output_gej, &tx_output_gej);
+                rust_sp_secp256k1_v0_1_gej_add_ge_var(label_candidate2, &tx_output_gej, &unlabeled_output_negated_ge, NULL);
                 label_batch_idx++;
                 /* If the batch is filled or we have reached the last transaction output, perform batch
                  * inversion and check the label cache for each label candidate entry in the batch */
                 if (label_batch_idx == LABEL_BATCH_SIZE || j == (n_tx_outputs-1)) {
-                    found_idx = rustsecp256k1_v0_14_silentpayments_check_label_batch(
+                    found_idx = rust_sp_secp256k1_v0_1_silentpayments_check_label_batch(
                         &label_ge, &label_tweak, label_candidates_gej, label_batch_idx,
                         j + 1 - label_batch_idx, label_lookup, label_context);
                     label_batch_idx = 0;
@@ -761,10 +761,10 @@ int rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(
         }
         if (found_idx != -1) {
             found_outputs[k]->output = *tx_outputs[found_idx];
-            rustsecp256k1_v0_14_scalar_get_b32(found_outputs[k]->tweak, &t_k_scalar);
+            rust_sp_secp256k1_v0_1_scalar_get_b32(found_outputs[k]->tweak, &t_k_scalar);
             /* Clear the t_k_scalar since we no longer need it and leaking this value would
              * break indistinguishability of the transaction. */
-            rustsecp256k1_v0_14_scalar_clear(&t_k_scalar);
+            rust_sp_secp256k1_v0_1_scalar_clear(&t_k_scalar);
             if (label_tweak != NULL) {
                 found_outputs[k]->found_with_label = 1;
                 /* This is extremely unlikely to fail in that it can only really happen if label_tweak
@@ -779,10 +779,10 @@ int rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(
                  * as a failure for Silent Payments because the output is still spendable with just the
                  * spend secret key. We set `tweak = 0` for this case.
                  */
-                if (!rustsecp256k1_v0_14_ec_seckey_tweak_add(ctx, found_outputs[k]->tweak, label_tweak)) {
+                if (!rust_sp_secp256k1_v0_1_ec_seckey_tweak_add(ctx, found_outputs[k]->tweak, label_tweak)) {
                     memset(found_outputs[k]->tweak, 0, 32);
                 }
-                rustsecp256k1_v0_14_silentpayments_label_save(&found_outputs[k]->label, &label_ge);
+                rust_sp_secp256k1_v0_1_silentpayments_label_save(&found_outputs[k]->label, &label_ge);
             } else {
                 found_outputs[k]->found_with_label = 0;
                 /* Set the label to an invalid value. */
@@ -791,14 +791,14 @@ int rustsecp256k1_v0_14_silentpayments_recipient_scan_outputs(
             /* Reset everything for the next round of scanning. */
             label_tweak = NULL;
         } else {
-            rustsecp256k1_v0_14_scalar_clear(&t_k_scalar);
+            rust_sp_secp256k1_v0_1_scalar_clear(&t_k_scalar);
             break;
         }
     }
     *n_found_outputs = k;
 
     /* Leaking the shared_secret would break indistinguishability of the transaction, so clear it. */
-    rustsecp256k1_v0_14_memclear_explicit(shared_secret, sizeof(shared_secret));
+    rust_sp_secp256k1_v0_1_memclear_explicit(shared_secret, sizeof(shared_secret));
     return 1;
 }
 

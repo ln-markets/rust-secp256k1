@@ -15,79 +15,79 @@
 #include "group.h"
 #include "ecmult_gen.h"
 
-static int rustsecp256k1_v0_14_eckey_pubkey_parse(rustsecp256k1_v0_14_ge *elem, const unsigned char *pub, size_t size) {
+static int rust_sp_secp256k1_v0_1_eckey_pubkey_parse(rust_sp_secp256k1_v0_1_ge *elem, const unsigned char *pub, size_t size) {
     if (size == 33 && (pub[0] == SECP256K1_TAG_PUBKEY_EVEN || pub[0] == SECP256K1_TAG_PUBKEY_ODD)) {
-        rustsecp256k1_v0_14_fe x;
-        return rustsecp256k1_v0_14_fe_set_b32_limit(&x, pub+1) && rustsecp256k1_v0_14_ge_set_xo_var(elem, &x, pub[0] == SECP256K1_TAG_PUBKEY_ODD);
+        rust_sp_secp256k1_v0_1_fe x;
+        return rust_sp_secp256k1_v0_1_fe_set_b32_limit(&x, pub+1) && rust_sp_secp256k1_v0_1_ge_set_xo_var(elem, &x, pub[0] == SECP256K1_TAG_PUBKEY_ODD);
     } else if (size == 65 && (pub[0] == SECP256K1_TAG_PUBKEY_UNCOMPRESSED || pub[0] == SECP256K1_TAG_PUBKEY_HYBRID_EVEN || pub[0] == SECP256K1_TAG_PUBKEY_HYBRID_ODD)) {
-        rustsecp256k1_v0_14_fe x, y;
-        if (!rustsecp256k1_v0_14_fe_set_b32_limit(&x, pub+1) || !rustsecp256k1_v0_14_fe_set_b32_limit(&y, pub+33)) {
+        rust_sp_secp256k1_v0_1_fe x, y;
+        if (!rust_sp_secp256k1_v0_1_fe_set_b32_limit(&x, pub+1) || !rust_sp_secp256k1_v0_1_fe_set_b32_limit(&y, pub+33)) {
             return 0;
         }
-        rustsecp256k1_v0_14_ge_set_xy(elem, &x, &y);
+        rust_sp_secp256k1_v0_1_ge_set_xy(elem, &x, &y);
         if ((pub[0] == SECP256K1_TAG_PUBKEY_HYBRID_EVEN || pub[0] == SECP256K1_TAG_PUBKEY_HYBRID_ODD) &&
-            rustsecp256k1_v0_14_fe_is_odd(&y) != (pub[0] == SECP256K1_TAG_PUBKEY_HYBRID_ODD)) {
+            rust_sp_secp256k1_v0_1_fe_is_odd(&y) != (pub[0] == SECP256K1_TAG_PUBKEY_HYBRID_ODD)) {
             return 0;
         }
-        return rustsecp256k1_v0_14_ge_is_valid_var(elem);
+        return rust_sp_secp256k1_v0_1_ge_is_valid_var(elem);
     } else {
         return 0;
     }
 }
 
-static void rustsecp256k1_v0_14_eckey_pubkey_serialize33(rustsecp256k1_v0_14_ge *elem, unsigned char *pub33) {
-    VERIFY_CHECK(!rustsecp256k1_v0_14_ge_is_infinity(elem));
+static void rust_sp_secp256k1_v0_1_eckey_pubkey_serialize33(rust_sp_secp256k1_v0_1_ge *elem, unsigned char *pub33) {
+    VERIFY_CHECK(!rust_sp_secp256k1_v0_1_ge_is_infinity(elem));
 
-    rustsecp256k1_v0_14_fe_normalize_var(&elem->x);
-    rustsecp256k1_v0_14_fe_normalize_var(&elem->y);
-    pub33[0] = rustsecp256k1_v0_14_fe_is_odd(&elem->y) ? SECP256K1_TAG_PUBKEY_ODD : SECP256K1_TAG_PUBKEY_EVEN;
-    rustsecp256k1_v0_14_fe_get_b32(&pub33[1], &elem->x);
+    rust_sp_secp256k1_v0_1_fe_normalize_var(&elem->x);
+    rust_sp_secp256k1_v0_1_fe_normalize_var(&elem->y);
+    pub33[0] = rust_sp_secp256k1_v0_1_fe_is_odd(&elem->y) ? SECP256K1_TAG_PUBKEY_ODD : SECP256K1_TAG_PUBKEY_EVEN;
+    rust_sp_secp256k1_v0_1_fe_get_b32(&pub33[1], &elem->x);
 }
 
-static void rustsecp256k1_v0_14_eckey_pubkey_serialize65(rustsecp256k1_v0_14_ge *elem, unsigned char *pub65) {
-    VERIFY_CHECK(!rustsecp256k1_v0_14_ge_is_infinity(elem));
+static void rust_sp_secp256k1_v0_1_eckey_pubkey_serialize65(rust_sp_secp256k1_v0_1_ge *elem, unsigned char *pub65) {
+    VERIFY_CHECK(!rust_sp_secp256k1_v0_1_ge_is_infinity(elem));
 
-    rustsecp256k1_v0_14_fe_normalize_var(&elem->x);
-    rustsecp256k1_v0_14_fe_normalize_var(&elem->y);
+    rust_sp_secp256k1_v0_1_fe_normalize_var(&elem->x);
+    rust_sp_secp256k1_v0_1_fe_normalize_var(&elem->y);
     pub65[0] = SECP256K1_TAG_PUBKEY_UNCOMPRESSED;
-    rustsecp256k1_v0_14_fe_get_b32(&pub65[1], &elem->x);
-    rustsecp256k1_v0_14_fe_get_b32(&pub65[33], &elem->y);
+    rust_sp_secp256k1_v0_1_fe_get_b32(&pub65[1], &elem->x);
+    rust_sp_secp256k1_v0_1_fe_get_b32(&pub65[33], &elem->y);
 }
 
-static int rustsecp256k1_v0_14_eckey_privkey_tweak_add(rustsecp256k1_v0_14_scalar *key, const rustsecp256k1_v0_14_scalar *tweak) {
-    rustsecp256k1_v0_14_scalar_add(key, key, tweak);
-    return !rustsecp256k1_v0_14_scalar_is_zero(key);
+static int rust_sp_secp256k1_v0_1_eckey_privkey_tweak_add(rust_sp_secp256k1_v0_1_scalar *key, const rust_sp_secp256k1_v0_1_scalar *tweak) {
+    rust_sp_secp256k1_v0_1_scalar_add(key, key, tweak);
+    return !rust_sp_secp256k1_v0_1_scalar_is_zero(key);
 }
 
-static int rustsecp256k1_v0_14_eckey_pubkey_tweak_add(rustsecp256k1_v0_14_ge *key, const rustsecp256k1_v0_14_scalar *tweak) {
-    rustsecp256k1_v0_14_gej pt;
-    rustsecp256k1_v0_14_gej_set_ge(&pt, key);
-    rustsecp256k1_v0_14_ecmult(&pt, &pt, &rustsecp256k1_v0_14_scalar_one, tweak);
+static int rust_sp_secp256k1_v0_1_eckey_pubkey_tweak_add(rust_sp_secp256k1_v0_1_ge *key, const rust_sp_secp256k1_v0_1_scalar *tweak) {
+    rust_sp_secp256k1_v0_1_gej pt;
+    rust_sp_secp256k1_v0_1_gej_set_ge(&pt, key);
+    rust_sp_secp256k1_v0_1_ecmult(&pt, &pt, &rust_sp_secp256k1_v0_1_scalar_one, tweak);
 
-    if (rustsecp256k1_v0_14_gej_is_infinity(&pt)) {
+    if (rust_sp_secp256k1_v0_1_gej_is_infinity(&pt)) {
         return 0;
     }
-    rustsecp256k1_v0_14_ge_set_gej(key, &pt);
+    rust_sp_secp256k1_v0_1_ge_set_gej(key, &pt);
     return 1;
 }
 
-static int rustsecp256k1_v0_14_eckey_privkey_tweak_mul(rustsecp256k1_v0_14_scalar *key, const rustsecp256k1_v0_14_scalar *tweak) {
+static int rust_sp_secp256k1_v0_1_eckey_privkey_tweak_mul(rust_sp_secp256k1_v0_1_scalar *key, const rust_sp_secp256k1_v0_1_scalar *tweak) {
     int ret;
-    ret = !rustsecp256k1_v0_14_scalar_is_zero(tweak);
+    ret = !rust_sp_secp256k1_v0_1_scalar_is_zero(tweak);
 
-    rustsecp256k1_v0_14_scalar_mul(key, key, tweak);
+    rust_sp_secp256k1_v0_1_scalar_mul(key, key, tweak);
     return ret;
 }
 
-static int rustsecp256k1_v0_14_eckey_pubkey_tweak_mul(rustsecp256k1_v0_14_ge *key, const rustsecp256k1_v0_14_scalar *tweak) {
-    rustsecp256k1_v0_14_gej pt;
-    if (rustsecp256k1_v0_14_scalar_is_zero(tweak)) {
+static int rust_sp_secp256k1_v0_1_eckey_pubkey_tweak_mul(rust_sp_secp256k1_v0_1_ge *key, const rust_sp_secp256k1_v0_1_scalar *tweak) {
+    rust_sp_secp256k1_v0_1_gej pt;
+    if (rust_sp_secp256k1_v0_1_scalar_is_zero(tweak)) {
         return 0;
     }
 
-    rustsecp256k1_v0_14_gej_set_ge(&pt, key);
-    rustsecp256k1_v0_14_ecmult(&pt, &pt, tweak, NULL);
-    rustsecp256k1_v0_14_ge_set_gej(key, &pt);
+    rust_sp_secp256k1_v0_1_gej_set_ge(&pt, key);
+    rust_sp_secp256k1_v0_1_ecmult(&pt, &pt, tweak, NULL);
+    rust_sp_secp256k1_v0_1_ge_set_gej(key, &pt);
     return 1;
 }
 

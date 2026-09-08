@@ -115,23 +115,23 @@ find "$DIR" \
     -not -path '*/\.*' \
     -not -name "CHANGELOG.md" \
     -type f \
-    -print0 | xargs -0 sed -i "/^#include/! s/secp256k1_/rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}_/g"
+    -print0 | xargs -0 sed -i "/^#include/! s/secp256k1_/rust_sp_secp256k1_v${SECP_VENDOR_VERSION_CODE}_/g"
 # special rule for a method that is not prefixed in libsecp
 find "$DIR" \
     -not -path '*/\.*' \
     -type f \
-    -print0 | xargs -0 sed -i "/^#include/! s/ecdsa_signature_parse_der_lax/rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}_ecdsa_signature_parse_der_lax/g"
+    -print0 | xargs -0 sed -i "/^#include/! s/ecdsa_signature_parse_der_lax/rust_sp_secp256k1_v${SECP_VENDOR_VERSION_CODE}_ecdsa_signature_parse_der_lax/g"
 
 cd "$SECP_SYS"
 # Update the `links = ` in the manifest file.
-sed -i -r "s/^links = \".*\"$/links = \"rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}\"/" Cargo.toml
+sed -i -r "s/^links = \".*\"$/links = \"rust_sp_secp256k1_v${SECP_VENDOR_VERSION_CODE}\"/" Cargo.toml
 # Update the documentation in the README.md file.
-sed -i -r "s/rustsecp256k1_v[0-9]+_[0-9]+_([0-9]+_){0,1}([^\"(]*)/rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}_\2/g" README.md
+sed -i -r "s/rustsecp256k1_v[0-9]+_[0-9]+_([0-9]+_){0,1}([^\"(]*)/rust_sp_secp256k1_v${SECP_VENDOR_VERSION_CODE}_\2/g" README.md
 # Update the extern references in the Rust FFI source files.
 find "./src/" \
     -name "*.rs" \
     -type f \
-    -print0 | xargs -0 sed -i -r "s/rustsecp256k1_v[0-9]+_[0-9]+_([0-9]+_){0,1}([^\"(]*)/rustsecp256k1_v${SECP_VENDOR_VERSION_CODE}_\2/g"
+    -print0 | xargs -0 sed -i -r "s/rustsecp256k1_v[0-9]+_[0-9]+_([0-9]+_){0,1}([^\"(]*)/rust_sp_secp256k1_v${SECP_VENDOR_VERSION_CODE}_\2/g"
 
 popd > /dev/null
 

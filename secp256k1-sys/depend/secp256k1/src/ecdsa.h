@@ -13,9 +13,9 @@
 #include "group.h"
 #include "ecmult.h"
 
-static int rustsecp256k1_v0_14_ecdsa_sig_parse(rustsecp256k1_v0_14_scalar *r, rustsecp256k1_v0_14_scalar *s, const unsigned char *sig, size_t size);
-static int rustsecp256k1_v0_14_ecdsa_sig_serialize(unsigned char *sig, size_t *size, const rustsecp256k1_v0_14_scalar *r, const rustsecp256k1_v0_14_scalar *s);
-static int rustsecp256k1_v0_14_ecdsa_sig_verify(const rustsecp256k1_v0_14_scalar* r, const rustsecp256k1_v0_14_scalar* s, const rustsecp256k1_v0_14_ge *pubkey, const rustsecp256k1_v0_14_scalar *message);
-static int rustsecp256k1_v0_14_ecdsa_sig_sign(const rustsecp256k1_v0_14_ecmult_gen_context *ctx, rustsecp256k1_v0_14_scalar* r, rustsecp256k1_v0_14_scalar* s, const rustsecp256k1_v0_14_scalar *seckey, const rustsecp256k1_v0_14_scalar *message, const rustsecp256k1_v0_14_scalar *nonce, int *recid);
+static int rust_sp_secp256k1_v0_1_ecdsa_sig_parse(rust_sp_secp256k1_v0_1_scalar *r, rust_sp_secp256k1_v0_1_scalar *s, const unsigned char *sig, size_t size);
+static int rust_sp_secp256k1_v0_1_ecdsa_sig_serialize(unsigned char *sig, size_t *size, const rust_sp_secp256k1_v0_1_scalar *r, const rust_sp_secp256k1_v0_1_scalar *s);
+static int rust_sp_secp256k1_v0_1_ecdsa_sig_verify(const rust_sp_secp256k1_v0_1_scalar* r, const rust_sp_secp256k1_v0_1_scalar* s, const rust_sp_secp256k1_v0_1_ge *pubkey, const rust_sp_secp256k1_v0_1_scalar *message);
+static int rust_sp_secp256k1_v0_1_ecdsa_sig_sign(const rust_sp_secp256k1_v0_1_ecmult_gen_context *ctx, rust_sp_secp256k1_v0_1_scalar* r, rust_sp_secp256k1_v0_1_scalar* s, const rust_sp_secp256k1_v0_1_scalar *seckey, const rust_sp_secp256k1_v0_1_scalar *message, const rust_sp_secp256k1_v0_1_scalar *nonce, int *recid);
 
 #endif /* SECP256K1_ECDSA_H */

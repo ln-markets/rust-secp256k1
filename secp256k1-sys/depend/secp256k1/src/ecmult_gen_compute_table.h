@@ -9,6 +9,6 @@
 
 #include "ecmult_gen.h"
 
-static void rustsecp256k1_v0_14_ecmult_gen_compute_table(rustsecp256k1_v0_14_ge_storage* table, const rustsecp256k1_v0_14_ge* gen, int blocks, int teeth, int spacing);
+static void rust_sp_secp256k1_v0_1_ecmult_gen_compute_table(rust_sp_secp256k1_v0_1_ge_storage* table, const rust_sp_secp256k1_v0_1_ge* gen, int blocks, int teeth, int spacing);
 
 #endif /* SECP256K1_ECMULT_GEN_COMPUTE_TABLE_H */
