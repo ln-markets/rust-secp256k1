@@ -266,7 +266,7 @@ impl ElligatorSwift {
 
             let ret = ffi::secp256k1_ellswift_decode(
                 ffi::secp256k1_context_static,
-                pk.as_mut_c_ptr(),
+                &mut pk,
                 ell.as_c_ptr(),
             );
             debug_assert_eq!(ret, 1);

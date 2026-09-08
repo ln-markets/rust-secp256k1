@@ -702,7 +702,7 @@ extern "C" {
     )]
     pub fn secp256k1_ellswift_decode(
         ctx: *const Context,
-        pubkey: *mut u8,
+        pubkey: *mut PublicKey,
         ell64: *const c_uchar,
     ) -> c_int;
     #[cfg_attr(
