@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 //! Secret signing keys.
 
-use core::{ops, str};
+use core::str;
 
 #[cfg(feature = "serde")]
 use serde::ser::SerializeTuple;
@@ -127,16 +127,6 @@ impl PartialEq for SecretKey {
 }
 
 impl Eq for SecretKey {}
-
-impl<I> ops::Index<I> for SecretKey
-where
-    [u8]: ops::Index<I>,
-{
-    type Output = <[u8] as ops::Index<I>>::Output;
-
-    #[inline]
-    fn index(&self, index: I) -> &Self::Output { &self.as_secret_bytes()[index] }
-}
 
 impl str::FromStr for SecretKey {
     type Err = Error;
