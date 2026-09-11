@@ -10,6 +10,7 @@ use self::super_ffi::CPtr;
 use super::ffi as super_ffi;
 use crate::ecdsa::Signature;
 use crate::ffi::recovery as ffi;
+use crate::ffi::types::c_int;
 use crate::{key, Error, Message, Secp256k1, Signing, Verification};
 
 /// A tag used for recovering the public key from a compact signature.
@@ -87,7 +88,7 @@ impl RecoverableSignature {
                 super_ffi::secp256k1_context_static,
                 &mut ret,
                 data.as_c_ptr(),
-                i32::from(recid.to_u8()),
+                c_int::from(recid.to_u8()),
             ) == 1
             {
                 Ok(RecoverableSignature(ret))
@@ -101,7 +102,7 @@ impl RecoverableSignature {
     /// Serializes the recoverable signature in compact format.
     pub fn serialize_compact(&self) -> (RecoveryId, [u8; 64]) {
         let mut ret = [0u8; 64];
-        let mut recid = i32::from(RecoveryId::Zero.to_u8());
+        let mut recid = c_int::from(RecoveryId::Zero.to_u8());
         unsafe {
             let err = ffi::secp256k1_ecdsa_recoverable_signature_serialize_compact(
                 super_ffi::secp256k1_context_static,
@@ -111,7 +112,8 @@ impl RecoverableSignature {
             );
             assert!(err == 1);
         }
-        (recid.try_into().expect("ffi returned invalid RecoveryId!"), ret)
+        #[allow(clippy::useless_conversion)]
+        (i32::from(recid).try_into().expect("ffi returned invalid RecoveryId!"), ret)
     }
 
     /// Converts a recoverable signature to a non-recoverable one (this is needed
