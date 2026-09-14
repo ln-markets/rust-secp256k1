@@ -77,8 +77,8 @@ static SECP256K1: SpinLock<SelfContainedContext> = SpinLock::<SelfContainedConte
 
 /// Borrows the global context and does some operation on it.
 ///
-/// If `randomize_seed` is provided, it is used to rerandomize the context after the
-/// operation is complete. If it is not provided, randomization is skipped.
+/// If `randomize_seed` is provided, it is used to rerandomize the context before the
+/// operation. If it is not provided, randomization is skipped.
 ///
 /// Only a bit or two per signing operation is needed; if you have any entropy at all,
 /// you should provide it, even if you can't provide 32 random bytes.
@@ -97,8 +97,8 @@ pub fn with_global_context<T, Ctx: Context, F: FnOnce(&Secp256k1<Ctx>) -> T>(
 
 /// Borrows the global context as a raw pointer and does some operation on it.
 ///
-/// If `randomize_seed` is provided, it is used to rerandomize the context after the
-/// operation is complete. If it is not provided, randomization is skipped.
+/// If `randomize_seed` is provided, it is used to rerandomize the context before the
+/// operation. If it is not provided, randomization is skipped.
 ///
 /// Only a bit or two per signing operation is needed; if you have any entropy at all,
 /// you should provide it, even if you can't provide 32 random bytes.
@@ -118,10 +118,8 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
         // (the lock is now dropped)
     }
 
-    // Obtain a raw pointer to the context, creating one if it has not been already,
-    // and call the function.
+    // Obtain a raw pointer to the context, creating one if it has not been already.
     let ctx_ptr = ctx.raw_ctx();
-    let ret = f(ctx_ptr);
 
     // ...then rerandomize the local copy, and try to replace the global one
     // with this. Note that even if we got the lock above, we may fail to get
@@ -149,7 +147,9 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
             }
         }
     }
-    ret
+
+    // Lastly, call the function.
+    f(ctx_ptr)
 }
 
 /// Rerandomize the global context, using the given data as a seed.

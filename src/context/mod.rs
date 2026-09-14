@@ -449,3 +449,24 @@ impl<'buf> Secp256k1<VerifyOnlyPreallocated<'buf>> {
         ManuallyDrop::new(Secp256k1 { ctx: raw_ctx, phantom: PhantomData })
     }
 }
+
+#[cfg(all(test, not(secp256k1_fuzz)))]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore] // padding in opaque struct is uninitialized and fails MSAN, so we test this manually.
+    fn rerandomizes_before_secret_operation() {
+        fn context_bytes(ctx: NonNull<ffi::Context>) -> Vec<u8> {
+            // SAFETY: `ctx` is non-null and we check the length with libsecp.
+            unsafe {
+                let len = ffi::secp256k1_context_preallocated_clone_size(ctx.as_ptr());
+                core::slice::from_raw_parts(ctx.as_ptr().cast::<u8>(), len).to_vec()
+            }
+        }
+
+        let unseeded = with_raw_global_context(context_bytes, None);
+        let seeded = with_raw_global_context(context_bytes, Some(&[42; 32]));
+        assert_ne!(unseeded, seeded, "secret operation was not rerandomized before running");
+    }
+}
