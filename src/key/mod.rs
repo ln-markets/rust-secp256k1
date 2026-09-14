@@ -1614,7 +1614,7 @@ mod test {
 
         let mut buf = [0u8; constants::SECRET_KEY_SIZE * 2];
         assert_eq!(
-            to_hex(&sk[..], &mut buf).unwrap(),
+            to_hex(sk.as_secret_bytes(), &mut buf).unwrap(),
             "a3da5346582b9273dd4a2bb83bbdfad9c398863cff589b1c4646accc16fde327"
         );
     }
