@@ -24,6 +24,12 @@ Metadata-only release; no code changes.
   [#716](https://github.com/rust-bitcoin/rust-secp256k1/pull/716) then
   a bunch of follow up PRs. See `../CHANGELOG.md` for full listing.
 
+# 0.11.0 - 2025-04-26
+
+* Bump MSRV to Rust `v1.63.0` [#709](https://github.com/rust-bitcoin/rust-secp256k1/pull/709)
+* Update vendored libsecp256k1 to `v0.6.0` [#764](https://github.com/rust-bitcoin/rust-secp256k1/pull/764)
+* Remove remaining stdio code from vendored `util.h` [#735](https://github.com/rust-bitcoin/rust-secp256k1/pull/735)
+
 # 0.10.0 - 2024-03-28
 
 * Bump MSRV to Rust `v1.56.1` [#693](https://github.com/rust-bitcoin/rust-secp256k1/pull/693)
