@@ -76,8 +76,8 @@ members = ["secp256k1-sys"]
 exclude = ["no_std_test"]
 
 [workspace.metadata.rbmt.toolchains]
-nightly = "nightly-2026-08-28"
-stable = "1.98.0"
+nightly = "nightly-2026-09-04"
+stable = "1.98.1"
 
 [lints.clippy]
 # Exclude lints we don't think are valuable.
