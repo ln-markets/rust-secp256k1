@@ -36,7 +36,11 @@ mod self_contained_context {
             NonNull::new(self.0.as_mut_ptr() as *mut c_void).unwrap()
         }
 
-        pub fn clone_into(&mut self, other: &mut SelfContainedContext) {
+        /// Clones `other` into `self`.
+        ///
+        /// If `other` is uninitialized, it will be deterministically initialized to
+        /// a starting context.
+        pub fn clone_from(&mut self, other: &mut SelfContainedContext) {
             // SAFETY: just FFI calls
             unsafe {
                 let other = other.raw_ctx().as_ptr();
@@ -113,7 +117,7 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
     let mut have_global_ctx = false;
     if let Some(mut guard) = SECP256K1.try_lock() {
         let global_ctx = &mut *guard;
-        ctx.clone_into(global_ctx);
+        ctx.clone_from(global_ctx);
         have_global_ctx = true;
         // (the lock is now dropped)
     }
@@ -145,7 +149,7 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
                 assert_eq!(ffi::secp256k1_context_randomize(ctx_ptr, seed.as_ptr()), 1);
             }
             if let Some(ref mut guard) = SECP256K1.try_lock() {
-                guard.clone_into(&mut ctx);
+                guard.clone_from(&mut ctx);
             }
         }
     }
