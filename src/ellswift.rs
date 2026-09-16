@@ -52,7 +52,7 @@ unsafe extern "C" fn hash_callback<F>(
     hash_func: *mut c_void,
 ) -> c_int
 where
-    F: FnMut([u8; 32], [u8; 64], [u8; 64]) -> ElligatorSwiftSharedSecret,
+    F: FnMut([u8; 32], [u8; 64], [u8; 64]) -> SharedSecret,
 {
     let callback: &mut F = &mut *(hash_func as *mut F);
     let mut x32_array = [0u8; 32];
@@ -65,7 +65,7 @@ where
     ptr::copy_nonoverlapping(ell_b64, ell_b64_array.as_mut_c_ptr(), 64);
     // Call the hash function that was passed in through the `data` pointer
     let secret = callback(x32_array, ell_a64_array, ell_b64_array);
-    // Copy the output from a [ElligatorSwiftSharedSecret] into the output pointer
+    // Copy the output from a [SharedSecret] into the output pointer
     ptr::copy_nonoverlapping(secret.0.as_ptr(), output, secret.0.len());
     // Always returns 1
     1
@@ -196,7 +196,7 @@ impl ElligatorSwift {
         ellswift_b: ElligatorSwift,
         secret_key: SecretKey,
         party: impl Into<Party>,
-    ) -> ElligatorSwiftSharedSecret {
+    ) -> SharedSecret {
         let mut shared_secret = [0u8; 32];
         let p: Party = party.into();
         unsafe {
@@ -212,7 +212,7 @@ impl ElligatorSwift {
             );
             debug_assert_eq!(ret, 1);
         }
-        ElligatorSwiftSharedSecret(shared_secret)
+        SharedSecret(shared_secret)
     }
 
     /// Computes a shared secret, just like [`Self::shared_secret`], but with a custom hash function
@@ -226,9 +226,9 @@ impl ElligatorSwift {
         secret_key: SecretKey,
         party: impl Into<Party>,
         mut hash_function: F,
-    ) -> ElligatorSwiftSharedSecret
+    ) -> SharedSecret
     where
-        F: FnMut([u8; 32], [u8; 64], [u8; 64]) -> ElligatorSwiftSharedSecret,
+        F: FnMut([u8; 32], [u8; 64], [u8; 64]) -> SharedSecret,
     {
         let mut shared_secret = [0u8; 32];
         let hashfp = hash_callback::<F>;
@@ -246,7 +246,7 @@ impl ElligatorSwift {
             );
             debug_assert_eq!(ret, 1);
         }
-        ElligatorSwiftSharedSecret(shared_secret)
+        SharedSecret(shared_secret)
     }
 
     /// Encodes a public key into an [`ElligatorSwift`] encoding
@@ -284,10 +284,10 @@ impl ElligatorSwift {
 /// computed from the x-only ECDH using both parties' public keys ([`ElligatorSwift`] encoded) and our own
 /// private key.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ElligatorSwiftSharedSecret([u8; 32]);
-impl_non_secure_erase!(ElligatorSwiftSharedSecret, 0, [0u8; 32]);
+pub struct SharedSecret([u8; 32]);
+impl_non_secure_erase!(SharedSecret, 0, [0u8; 32]);
 
-impl ElligatorSwiftSharedSecret {
+impl SharedSecret {
     /// Creates shared secret from bytes.
     ///
     /// This is generally not needed except for unusual cases like restoring the secret from a
@@ -301,9 +301,13 @@ impl ElligatorSwiftSharedSecret {
     pub const fn as_secret_bytes(&self) -> &[u8; 32] { &self.0 }
 }
 
-impl AsRef<[u8]> for ElligatorSwiftSharedSecret {
+impl AsRef<[u8]> for SharedSecret {
     fn as_ref(&self) -> &[u8] { &self.0 }
 }
+
+/// Deprecated alias for [`SharedSecret`].
+#[deprecated(since = "TBD", note = "Use `SharedSecret` instead.")]
+pub type ElligatorSwiftSharedSecret = SharedSecret;
 
 /// Represents the two parties in ECDH
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -361,7 +365,7 @@ mod tests {
 
     use crate::ellswift::ElligatorSwift;
     #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
-    use crate::ellswift::{ElligatorSwiftSharedSecret, Party};
+    use crate::ellswift::{Party, SharedSecret};
     #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
     use crate::SecretKey;
     use crate::{from_hex, PublicKey, XOnlyPublicKey};
@@ -439,9 +443,9 @@ mod tests {
             ell,
             SecretKey::from_secret_bytes(priv32).unwrap(),
             Party::Initiator,
-            |_, _, _| ElligatorSwiftSharedSecret([0xff; 32]),
+            |_, _, _| SharedSecret([0xff; 32]),
         );
-        assert_eq!(pk, ElligatorSwiftSharedSecret([0xff; 32]));
+        assert_eq!(pk, SharedSecret([0xff; 32]));
     }
     #[test]
     #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]

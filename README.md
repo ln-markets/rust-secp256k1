@@ -43,8 +43,8 @@ performance.
 
 ### A note on `non_secure_erase`
 
-This crate's secret types (`SecretKey`, `Keypair`, `SharedSecret`, `Scalar`, `DisplaySecret`,
-`SessionSecretRand`, `SecretNonce`, and `ElligatorSwiftSharedSecret`)
+This crate's secret types (`SecretKey`, `Keypair`, `ecdh::SharedSecret`, `Scalar`, `DisplaySecret`,
+`SessionSecretRand`, `SecretNonce`, and `ellswift::SharedSecret`)
 have a method called `non_secure_erase` that *attempts* to overwrite the contained secret. This
 method is provided to assist other libraries in building secure secret erasure. However, this
 library makes no guarantees about the security of using `non_secure_erase`. In particular,

@@ -38,8 +38,7 @@ struct SecretStructs {
     a: SecretKey,
     b: ecdh::SharedSecret,
     c: Keypair,
-    // FIXME should be renamed
-    d: ellswift::ElligatorSwiftSharedSecret,
+    d: ellswift::SharedSecret,
 }
 
 macro_rules! bytes_rtt_test {
@@ -76,7 +75,7 @@ macro_rules! secret_bytes_rtt_test {
     };
 }
 secret_bytes_rtt_test!(secret_rtt_a, SecretKey);
-secret_bytes_rtt_test!(secret_rtt_d, ellswift::ElligatorSwiftSharedSecret);
+secret_bytes_rtt_test!(secret_rtt_d, ellswift::SharedSecret);
 secret_bytes_rtt_test!(secret_rtt_b, ecdh::SharedSecret);
 
 // Keypair has no as_secret_bytes(), so it needs a separate API check.
