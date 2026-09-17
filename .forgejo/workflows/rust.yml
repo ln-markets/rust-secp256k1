@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - uses: ./.forgejo/actions/setup-rbmt
       - name: "Run tests"
-        run: cargo rbmt --lock-file ${{ matrix.dep }} test --toolchain ${{ matrix.toolchain }} --baseline ${{ forgejo.event.pull_request.base.sha || forgejo.event.before }}
+        run: cargo rbmt test --lockfile ${{ matrix.dep }} --toolchain ${{ matrix.toolchain }} --baseline ${{ forgejo.event.pull_request.base.sha || forgejo.event.before }}
 
   Bench:
     runs-on: debian-trixie
