@@ -2089,6 +2089,6 @@ mod tests {
         let orig = "test strlen \t \n";
         let test = CString::new(orig).unwrap();
 
-        assert_eq!(orig.len(), unsafe { strlen(test.as_ptr()) });
+        assert_eq!(orig.len(), unsafe { strlen(test.as_ptr().cast()) });
     }
 }

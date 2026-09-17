@@ -45,8 +45,11 @@ mod tests {
         assert_eq!(TypeId::of::<types::c_int>(), TypeId::of::<raw::c_int>());
         assert_eq!(TypeId::of::<types::c_uchar>(), TypeId::of::<raw::c_uchar>());
         assert_eq!(TypeId::of::<types::c_uint>(), TypeId::of::<raw::c_uint>());
-        assert_eq!(TypeId::of::<types::c_char>(), TypeId::of::<raw::c_char>());
 
+        // C's `char` can be signed or unsigned depending on platform. Thus, check
+        // alignment and size, not exact type equality.
+        assert_eq!(mem::size_of::<types::c_char>(), mem::size_of::<raw::c_char>());
+        assert_eq!(mem::align_of::<types::c_char>(), mem::align_of::<raw::c_char>());
     }
 
     #[test]
