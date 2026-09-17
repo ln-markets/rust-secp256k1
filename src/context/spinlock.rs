@@ -10,6 +10,11 @@ use crate::context::internal::SelfContainedContext;
 
 const MAX_SPINLOCK_ATTEMPTS: usize = 128;
 
+// Some embedded targets have atomic loads and stores but no atomic compare-and-swap,
+// so there is no way to claim the lock. On those targets `try_lock` always fails
+// and callers take the fallback contention path described below.
+const HAVE_ATOMIC_CAS: bool = cfg!(target_has_atomic = "8");
+
 // Best-Effort Spinlock
 //
 // To obtain exclusive access, call [`Self::try_lock`], which will spinlock
@@ -61,14 +66,33 @@ impl<T> SpinLock<T> {
     /// Will spin up to a fixed number of iterations (currently 128); if the
     /// guard is not acquired in that time, return `None`.
     pub fn try_lock(&self) -> Option<SpinLockGuard<'_, T>> {
+        if !HAVE_ATOMIC_CAS {
+            return None;
+        }
+
         for _ in 0..MAX_SPINLOCK_ATTEMPTS {
-            if self.flag.compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed).is_ok()
-            {
+            if self.compare_exchange_flag() {
                 return Some(SpinLockGuard { lock: self, _marker: PhantomData });
             }
             spin_loop();
         }
         None
+    }
+
+    /// Attempts to claim the lock, returning whether it succeeded.
+    ///
+    /// Always fails if the target lacks atomic compare-and-swap; see
+    /// [`HAVE_ATOMIC_CAS`], which callers should check first.
+    #[inline(always)]
+    fn compare_exchange_flag(&self) -> bool {
+        #[cfg(target_has_atomic = "8")]
+        {
+            self.flag.compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed).is_ok()
+        }
+        #[cfg(not(target_has_atomic = "8"))]
+        {
+            false
+        }
     }
 
     /// Unlocks the data held by the spinlock.
