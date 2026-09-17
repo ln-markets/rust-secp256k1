@@ -34,7 +34,6 @@ pub(crate) const ALIGN_TO: usize = core::mem::align_of::<AlignedType>();
 
 #[cfg(test)]
 mod tests {
-    extern crate libc;
     use std::any::TypeId;
     use std::mem;
     use std::os::raw;
@@ -48,7 +47,24 @@ mod tests {
         assert_eq!(TypeId::of::<types::c_uint>(), TypeId::of::<raw::c_uint>());
         assert_eq!(TypeId::of::<types::c_char>(), TypeId::of::<raw::c_char>());
 
-        assert!(mem::align_of::<AlignedType>() >= mem::align_of::<self::libc::max_align_t>());
+    }
+
+    #[test]
+    fn verify_alignment() {
+        // `libc` does not define `max_align_t` for all targets we support, so
+        // compare against the fundamental types that Rust knows about instead.
+        let max_fundamental_align = [
+            mem::align_of::<u64>(),
+            mem::align_of::<u128>(),
+            mem::align_of::<f64>(),
+            mem::align_of::<usize>(),
+            mem::align_of::<*const types::c_void>(),
+        ]
+        .iter()
+        .max()
+        .expect("array is not empty");
+
+        assert!(mem::align_of::<AlignedType>() >= *max_fundamental_align);
     }
 }
 
