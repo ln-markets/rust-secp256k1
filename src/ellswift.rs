@@ -399,6 +399,19 @@ mod tests {
 
         assert_eq!(pk, expected);
     }
+
+    #[test]
+    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    fn test_create_elligator_swift_new() {
+        let got = ElligatorSwift::new(SecretKey::from_secret_bytes([1u8; 32]).unwrap(), [1u8; 32]);
+
+        let want = ElligatorSwift::from_seckey(
+            SecretKey::from_secret_bytes([1u8; 32]).unwrap(),
+            Some([1u8; 32]),
+        );
+        assert_eq!(got, want);
+    }
+
     #[test]
     #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
     fn test_xdh_with_custom_hasher() {
