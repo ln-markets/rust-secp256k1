@@ -1964,11 +1964,12 @@ mod fuzz_dummy {
         cx: *const Context,
         sig: *mut c_uchar,
         msg: *const c_uchar,
-        _msg_len: size_t,
+        msg_len: size_t,
         keypair: *const Keypair,
         _extra_params: *const SchnorrSigExtraParams,
     ) -> c_int {
-        secp256k1_schnorrsig_sign32(cx, sig, msg, keypair, ptr::null())
+        let msg = test_msg_to_msg32(msg, msg_len);
+        secp256k1_schnorrsig_sign32(cx, sig, msg.as_ptr(), keypair, ptr::null())
     }
 
     // Extra keys
