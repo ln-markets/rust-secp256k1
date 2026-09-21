@@ -30,7 +30,7 @@ const SHARED_SECRET_SIZE: usize = constants::SECRET_KEY_SIZE;
 // ```
 // The derived `Hash` hashes the same bytes that the manual constant-time `PartialEq` compares.
 #[allow(clippy::derived_hash_with_manual_eq)]
-#[derive(Copy, Clone, PartialOrd, Ord, Hash)]
+#[derive(Copy, Clone, Hash)]
 pub struct SharedSecret([u8; SHARED_SECRET_SIZE]);
 impl_display_secret!(SharedSecret);
 impl_non_secure_erase!(SharedSecret, 0, [0u8; SHARED_SECRET_SIZE]);
