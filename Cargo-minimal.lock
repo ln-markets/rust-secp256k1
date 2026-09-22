@@ -223,7 +223,6 @@ name = "secp256k1-sys"
 version = "0.14.1"
 dependencies = [
  "cc",
- "libc",
 ]
 
 [[package]]
