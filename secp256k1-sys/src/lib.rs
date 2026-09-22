@@ -2074,6 +2074,18 @@ mod fuzz_dummy {
             0
         }
     }
+
+    #[cfg(test)]
+    #[test]
+    fn cached_context_storage_guarantees_pointer_alignment() {
+        fn pointee_alignment<T>(_: *const T) -> usize { core::mem::align_of::<T>() }
+
+        let storage = core::ptr::addr_of!(PREALLOCATED_CONTEXT);
+        assert!(
+            pointee_alignment(storage) >= core::mem::align_of::<*const c_void>(),
+            "the C context contains pointers but its backing storage is only byte-aligned"
+        );
+    }
 }
 
 #[cfg(secp256k1_fuzz)]
