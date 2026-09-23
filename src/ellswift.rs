@@ -80,19 +80,12 @@ where
 pub struct ElligatorSwift(ffi::ElligatorSwift);
 
 impl ElligatorSwift {
-    /// Create a new [`ElligatorSwift`] object from a 64-byte array.
+    /// Creates the Elligator Swift encoding of `secret_key`'s public key, using `rand` as
+    /// auxiliary randomness.
+    ///
+    /// This is equivalent to [`ElligatorSwift::from_seckey`] with `Some(rand)`.
     pub fn new(secret_key: SecretKey, rand: [u8; 32]) -> ElligatorSwift {
-        let mut ell_out = [0u8; constants::ELLSWIFT_ENCODING_SIZE];
-        unsafe {
-            let ret = ffi::secp256k1_ellswift_create(
-                ffi::secp256k1_context_static,
-                ell_out.as_mut_c_ptr(),
-                secret_key.as_c_ptr(),
-                rand.as_ptr(),
-            );
-            debug_assert_eq!(ret, 1);
-        }
-        ElligatorSwift(ffi::ElligatorSwift::from_array(ell_out))
+        Self::from_seckey(secret_key, Some(rand))
     }
 
     /// Creates an [`ElligatorSwift`] object from a 64-byte array.
@@ -418,6 +411,19 @@ mod tests {
 
         assert_eq!(pk, expected);
     }
+
+    #[test]
+    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    fn test_create_elligator_swift_new() {
+        let got = ElligatorSwift::new(SecretKey::from_secret_bytes([1u8; 32]).unwrap(), [1u8; 32]);
+
+        let want = ElligatorSwift::from_seckey(
+            SecretKey::from_secret_bytes([1u8; 32]).unwrap(),
+            Some([1u8; 32]),
+        );
+        assert_eq!(got, want);
+    }
+
     #[test]
     #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
     fn test_xdh_with_custom_hasher() {
