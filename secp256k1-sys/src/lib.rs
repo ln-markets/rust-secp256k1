@@ -391,11 +391,14 @@ impl core::hash::Hash for XOnlyPublicKey {
     }
 }
 
+/// The offset within the Keypair representation from which the public key starts.
+const KEYPAIR_PUBKEY_OFFSET: usize = 32;
+
 #[repr(C)]
 #[derive(Copy, Clone)]
 #[cfg_attr(secp256k1_fuzz, derive(PartialEq, Eq, PartialOrd, Ord, Hash))]
 pub struct Keypair([c_uchar; 96]);
-impl_array_newtype!(Keypair, c_uchar, 96);
+impl_array_newtype!(Keypair, c_uchar, 96, KEYPAIR_PUBKEY_OFFSET..);
 impl_raw_debug!(Keypair);
 
 impl Keypair {
