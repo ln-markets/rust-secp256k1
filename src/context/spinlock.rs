@@ -2,6 +2,7 @@
 
 use core::cell::UnsafeCell;
 use core::hint::spin_loop;
+use core::marker::PhantomData;
 use core::ops::{Deref, DerefMut};
 use core::sync::atomic::{AtomicBool, Ordering};
 
@@ -63,7 +64,7 @@ impl<T> SpinLock<T> {
         for _ in 0..MAX_SPINLOCK_ATTEMPTS {
             if self.flag.compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed).is_ok()
             {
-                return Some(SpinLockGuard { lock: self });
+                return Some(SpinLockGuard { lock: self, _marker: PhantomData });
             }
             spin_loop();
         }
@@ -85,6 +86,7 @@ impl<T> SpinLock<T> {
 /// Drops the lock when it goes out of scope.
 pub struct SpinLockGuard<'a, T> {
     lock: &'a SpinLock<T>,
+    _marker: PhantomData<&'a mut T>,
 }
 
 impl<T> Deref for SpinLockGuard<'_, T> {
@@ -114,9 +116,30 @@ impl<T> Drop for SpinLockGuard<'_, T> {
 
 #[cfg(test)]
 mod tests {
+    use core::cell::Cell;
+
     use super::*;
 
     const SPINLOCK_TEST_VAL: u64 = 100;
+
+    macro_rules! assert_not_impl {
+        ($type:ty: $trait:path) => {
+            const _: fn() = || {
+                struct Invalid;
+                trait AmbiguousIfImpl<A> {
+                    fn marker() {}
+                }
+                impl<T: ?Sized> AmbiguousIfImpl<()> for T {}
+                impl<T: ?Sized + $trait> AmbiguousIfImpl<Invalid> for T {}
+
+                let _ = <$type as AmbiguousIfImpl<_>>::marker;
+            };
+        };
+    }
+
+    // A guard exposes `&T` through `Deref`, so it must only be `Sync` when
+    // `T` itself is `Sync`.
+    assert_not_impl!(SpinLockGuard<'static, Cell<u64>>: Sync);
 
     #[test]
     fn basic_lock_unlock() {
