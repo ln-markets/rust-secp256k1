@@ -305,6 +305,26 @@ mod tests {
     }
 
     #[test]
+    fn schnorr_sign_verify_variable_length_messages() {
+        const LENGTHS: [usize; 9] = [0, 1, 2, 16, 31, 32, 33, 64, 100];
+
+        let kp = Keypair::test_random();
+        let (pk, _parity) = kp.x_only_public_key();
+
+        let buf = [0xab; 100];
+        for len in LENGTHS {
+            let msg = &buf[..len];
+            let sig = sign_no_aux_rand(msg, &kp);
+            assert!(verify(&sig, msg, &pk).is_ok());
+
+            // The same bytes at a different length are a different message.
+            for other in LENGTHS.iter().filter(|other| **other != len) {
+                assert!(verify(&sig, &buf[..*other], &pk).is_err());
+            }
+        }
+    }
+
+    #[test]
     #[cfg(feature = "alloc")]
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
     fn schnorr_sign() {

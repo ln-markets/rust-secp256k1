@@ -1895,6 +1895,29 @@ mod fuzz_dummy {
     }
 
     // Schnorr Signatures
+    /// Reduces a message of arbitrary length to the 32 bytes of fuzz-mode schnorr signatures.
+    ///
+    /// # Safety
+    ///
+    /// `msg` must point to `msglen` readable bytes, or be null if `msglen` is 0.
+    unsafe fn test_msg_to_msg32(msg: *const c_uchar, msglen: size_t) -> [u8; 32] {
+        let mut msg32 = [0u8; 32];
+        if msglen != 0 {
+            let msg_sl = slice::from_raw_parts(msg.cast::<u8>(), msglen);
+            for (i, byte) in msg_sl.iter().enumerate() {
+                msg32[i % 32] ^= byte;
+            }
+        }
+        if msglen != 32 {
+            // Mix in the length so that, e.g., the empty message and a 32-byte message of zeroes
+            // do not produce the same signature.
+            for (i, byte) in (msglen as u64).to_le_bytes().iter().enumerate() {
+                msg32[i] ^= byte;
+            }
+        }
+        msg32
+    }
+
     /// Verifies that sig is msg32||pk[32..]
     pub unsafe fn secp256k1_schnorrsig_verify(
         cx: *const Context,
@@ -1904,12 +1927,13 @@ mod fuzz_dummy {
         pubkey: *const XOnlyPublicKey,
     ) -> c_int {
         check_context_flags(cx, SECP256K1_START_VERIFY);
+        let msg32 = test_msg_to_msg32(msg32, msglen);
         // Check context is built for verification
         let mut new_pk = PublicKey::new();
-        let _ = secp256k1_xonly_pubkey_tweak_add(cx, &mut new_pk, pubkey, msg32);
+        let _ = secp256k1_xonly_pubkey_tweak_add(cx, &mut new_pk, pubkey, msg32.as_ptr());
         // Actually verify
         let sig_sl = slice::from_raw_parts(sig64.cast::<u8>(), 64);
-        let msg_sl = slice::from_raw_parts(msg32.cast::<u8>(), msglen);
+        let msg_sl = &msg32[..];
         if &sig_sl[..32] == msg_sl && sig_sl[32..] == (&*pubkey).0[..32] {
             1
         } else {
@@ -1945,11 +1969,12 @@ mod fuzz_dummy {
         cx: *const Context,
         sig: *mut c_uchar,
         msg: *const c_uchar,
-        _msg_len: size_t,
+        msg_len: size_t,
         keypair: *const Keypair,
         _extra_params: *const SchnorrSigExtraParams,
     ) -> c_int {
-        secp256k1_schnorrsig_sign32(cx, sig, msg, keypair, ptr::null())
+        let msg = test_msg_to_msg32(msg, msg_len);
+        secp256k1_schnorrsig_sign32(cx, sig, msg.as_ptr(), keypair, ptr::null())
     }
 
     // Extra keys
