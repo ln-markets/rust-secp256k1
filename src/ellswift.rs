@@ -96,6 +96,7 @@ impl ElligatorSwift {
     }
 
     /// Creates an [`ElligatorSwift`] object from a 64-byte array.
+    #[deprecated(since = "TBD", note = "use from_byte_array instead")]
     pub fn from_array(ellswift: [u8; 64]) -> ElligatorSwift {
         ElligatorSwift(ffi::ElligatorSwift::from_array(ellswift))
     }
@@ -106,6 +107,7 @@ impl ElligatorSwift {
     }
 
     /// Returns the 64-byte array representation of this [`ElligatorSwift`] object.
+    #[deprecated(since = "TBD", note = "use to_byte_array instead")]
     pub fn to_array(&self) -> [u8; 64] { self.0.to_array() }
 
     /// Returns the byte array representation of this [`ElligatorSwift`] object.
