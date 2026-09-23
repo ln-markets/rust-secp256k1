@@ -143,6 +143,16 @@ impl ElligatorSwift {
     }
 
     /// Computes the [`ElligatorSwift`] encoding for a valid public key
+    ///
+    /// # Warning
+    ///
+    /// The encoding produced by this function is a deterministic function of `pk`. An observer
+    /// can therefore defeat the uniform-string indistinguishability that `ElligatorSwift` exists
+    /// to provide.
+    ///
+    /// Prefer [`ElligatorSwift::from_seckey`] when you hold the secret key, or
+    /// [`ElligatorSwift::from_pubkey_with_rnd`] when you only have the public key.
+    ///
     /// # Example
     /// ```
     /// # #[cfg(feature = "alloc")] {
