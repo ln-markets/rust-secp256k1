@@ -1550,7 +1550,9 @@ mod fuzz_dummy {
     const HAVE_CONTEXT_NONE: usize = 0;
     const HAVE_CONTEXT_WORKING: usize = 1;
     const HAVE_CONTEXT_DONE: usize = 2;
-    static mut PREALLOCATED_CONTEXT: [u8; CTX_SIZE] = [0; CTX_SIZE];
+    const CTX_SIZE_IN_ALIGN_UNITS: usize = CTX_SIZE / core::mem::size_of::<AlignedType>();
+    static mut PREALLOCATED_CONTEXT: [AlignedType; CTX_SIZE_IN_ALIGN_UNITS] =
+        [AlignedType::ZERO; CTX_SIZE_IN_ALIGN_UNITS];
     pub unsafe fn secp256k1_context_preallocated_create(
         prealloc: NonNull<c_void>,
         flags: c_uint,
@@ -1599,7 +1601,7 @@ mod fuzz_dummy {
             }
         }
         ptr::copy_nonoverlapping(
-            PREALLOCATED_CONTEXT[..].as_ptr(),
+            PREALLOCATED_CONTEXT[..].as_ptr() as *const u8,
             prealloc.as_ptr() as *mut u8,
             CTX_SIZE,
         );
@@ -2071,6 +2073,18 @@ mod fuzz_dummy {
         } else {
             0
         }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn cached_context_storage_guarantees_pointer_alignment() {
+        fn pointee_alignment<T>(_: *const T) -> usize { core::mem::align_of::<T>() }
+
+        let storage = core::ptr::addr_of!(PREALLOCATED_CONTEXT);
+        assert!(
+            pointee_alignment(storage) >= core::mem::align_of::<*const c_void>(),
+            "the C context contains pointers but its backing storage is only byte-aligned"
+        );
     }
 }
 
