@@ -520,6 +520,41 @@ fn test_random_32_bytes() -> [u8; 32] {
     ret
 }
 
+/// Wrapped xoshiro RNG for speed in tests and bench.
+///
+/// Despite not being cryptographically secure, this implements [`rand::CryptoRng`]
+/// so it can be used universally.
+#[cfg(any(test, bench))]
+#[cfg(feature = "rand")]
+#[derive(Debug)]
+pub(crate) struct TestRng(rand_xoshiro::Xoshiro128PlusPlus);
+
+#[cfg(any(test, bench))]
+#[cfg(feature = "rand")]
+impl rand::SeedableRng for TestRng {
+    type Seed = <rand_xoshiro::Xoshiro128PlusPlus as rand::SeedableRng>::Seed;
+
+    fn from_seed(seed: Self::Seed) -> Self {
+        TestRng(rand_xoshiro::Xoshiro128PlusPlus::from_seed(seed))
+    }
+
+    fn seed_from_u64(state: u64) -> Self {
+        TestRng(rand_xoshiro::Xoshiro128PlusPlus::seed_from_u64(state))
+    }
+}
+
+#[cfg(any(test, bench))]
+#[cfg(feature = "rand")]
+impl rand::RngCore for TestRng {
+    fn next_u32(&mut self) -> u32 { self.0.next_u32() }
+    fn next_u64(&mut self) -> u64 { self.0.next_u64() }
+    fn fill_bytes(&mut self, dst: &mut [u8]) { self.0.fill_bytes(dst) }
+}
+
+#[cfg(any(test, bench))]
+#[cfg(feature = "rand")]
+impl rand::CryptoRng for TestRng {}
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
@@ -993,11 +1028,11 @@ mod tests {
 #[cfg(bench)]
 #[cfg(all(feature = "rand", feature = "std"))]
 mod benches {
-    use rand::rngs::SmallRng;
     use rand::SeedableRng as _;
     use test::{black_box, Bencher};
 
     use super::*;
+    use crate::TestRng as SmallRng;
 
     #[bench]
     pub fn generate(bh: &mut Bencher) {

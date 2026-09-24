@@ -1471,14 +1471,14 @@ mod test {
     use hex_lit::hex;
     #[cfg(feature = "rand")]
     use rand::{self, RngCore, SeedableRng as _};
-    #[cfg(feature = "rand")]
-    use rand_xoshiro::Xoshiro128PlusPlus as SmallRng;
     use serde_test::{Configure, Token};
     #[cfg(target_arch = "wasm32")]
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
     use super::*;
     use crate::Error::{InvalidPublicKey, InvalidSecretKey};
+    #[cfg(feature = "rand")]
+    use crate::TestRng as SmallRng;
     use crate::{constants, from_hex, to_hex, Scalar};
 
     #[test]

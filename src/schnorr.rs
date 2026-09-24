@@ -502,7 +502,8 @@ mod tests {
     #[cfg(all(feature = "rand", feature = "alloc"))]
     fn test_pubkey_serialize() {
         use rand::SeedableRng as _;
-        use rand_xoshiro::Xoshiro128PlusPlus as SmallRng;
+
+        use crate::TestRng as SmallRng;
 
         let kp = Keypair::new(&mut SmallRng::from_seed([2; 16]));
         let (pk, _parity) = kp.x_only_public_key();
