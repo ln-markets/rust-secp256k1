@@ -58,7 +58,7 @@ impl_display_secret!(SessionSecretRand);
 impl SessionSecretRand {
     /// Creates a new [`SessionSecretRand`] with random bytes from the given rng.
     #[cfg(feature = "rand")]
-    pub fn from_rng<R: rand::Rng + ?Sized>(rng: &mut R) -> Self {
+    pub fn from_rng<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Self {
         let session_secrand = crate::random_32_bytes(rng);
         SessionSecretRand(session_secrand)
     }

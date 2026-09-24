@@ -152,7 +152,7 @@ impl SecretKey {
     /// ```
     #[inline]
     #[cfg(feature = "rand")]
-    pub fn new<R: rand::Rng + ?Sized>(rng: &mut R) -> Self {
+    pub fn new<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Self {
         loop {
             let data = crate::random_32_bytes(rng);
             if let Ok(key) = Self::from_secret_bytes(data) {

@@ -376,7 +376,7 @@ impl<C: Context> Secp256k1<C> {
     /// Requires compilation with "rand" feature. See comment by Gregory Maxwell in
     /// [libsecp256k1](https://github.com/bitcoin-core/secp256k1/commit/d2275795ff22a6f4738869f5528fbbb61738aa48).
     #[cfg(feature = "rand")]
-    pub fn randomize<R: rand::Rng + ?Sized>(&mut self, rng: &mut R) {
+    pub fn randomize<R: rand::Rng + rand::CryptoRng + ?Sized>(&mut self, rng: &mut R) {
         let mut seed = [0u8; 32];
         rng.fill_bytes(&mut seed);
         self.seeded_randomize(&seed);
@@ -407,7 +407,7 @@ impl<C: Signing> Secp256k1<C> {
     #[inline]
     #[cfg(feature = "rand")]
     #[deprecated(since = "0.33.0", note = "use secp256k1::generate_keypair instead")]
-    pub fn generate_keypair<R: rand::Rng + ?Sized>(
+    pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
         &self,
         rng: &mut R,
     ) -> (key::SecretKey, key::PublicKey) {
@@ -419,7 +419,9 @@ impl<C: Signing> Secp256k1<C> {
 /// [`PublicKey::from_secret_key`].
 #[inline]
 #[cfg(feature = "rand")]
-pub fn generate_keypair<R: rand::Rng + ?Sized>(rng: &mut R) -> (key::SecretKey, key::PublicKey) {
+pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
+    rng: &mut R,
+) -> (key::SecretKey, key::PublicKey) {
     let sk = key::SecretKey::new(rng);
     let pk = key::PublicKey::from_secret_key(&sk);
     (sk, pk)
@@ -490,7 +492,7 @@ fn to_hex<'a>(src: &[u8], target: &'a mut [u8]) -> Result<&'a str, ()> {
 }
 
 #[cfg(feature = "rand")]
-pub(crate) fn random_32_bytes<R: rand::Rng + ?Sized>(rng: &mut R) -> [u8; 32] {
+pub(crate) fn random_32_bytes<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> [u8; 32] {
     let mut ret = [0u8; 32];
     rng.fill(&mut ret);
     ret
