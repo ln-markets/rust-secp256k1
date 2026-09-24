@@ -2121,6 +2121,20 @@ pub use self::fuzz_dummy::*;
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    #[allow(dead_code)]
+    fn empty_array_newtype_has_null_c_pointers() {
+        use super::CPtr;
+
+        struct EmptyArray([u8; 0]);
+        crate::impl_array_newtype!(EmptyArray, u8, 0);
+
+        let mut value = EmptyArray([]);
+        assert!(value.as_c_ptr().is_null());
+        assert!(value.as_mut_c_ptr().is_null());
+    }
+
     #[cfg(not(rust_secp_no_symbol_renaming))]
     #[test]
     fn test_strlen() {

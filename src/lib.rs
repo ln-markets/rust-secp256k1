@@ -988,6 +988,18 @@ mod tests {
         let sig = ecdsa::sign(msg, &sk);
         assert!(ecdsa::verify(&sig, msg, &pk).is_ok());
     }
+
+    #[test]
+    fn empty_array_newtype_has_null_c_pointers() {
+        use crate::ffi::CPtr as _;
+
+        struct EmptyArray([u8; 0]);
+        impl_array_newtype!(EmptyArray, u8, 0);
+
+        let mut value = EmptyArray([]);
+        assert!(value.as_c_ptr().is_null());
+        assert!(value.as_mut_c_ptr().is_null());
+    }
 }
 
 #[cfg(bench)]
