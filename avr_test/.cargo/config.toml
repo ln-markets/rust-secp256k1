@@ -1,0 +1,23 @@
+[build]
+target = "avr-none"
+
+# `avr-none` has no default MCU, and the Rust code, the C library and the linker
+# script all have to agree on one. The ATmega2560 is the largest classic AVR
+# (256KB flash, 8KB SRAM); the library does not fit on smaller parts.
+rustflags = [
+    "-C", "target-cpu=atmega2560",
+    "-C", "linker=avr-gcc",
+    "-C", "link-arg=-mmcu=atmega2560",
+    "-C", "link-arg=-Wl,--gc-sections",
+    # Required above 128KB of flash: the linker builds the trampolines that let
+    # a 16-bit function pointer reach code past that boundary.
+    "-C", "link-arg=-mrelax",
+]
+
+[unstable]
+build-std = ["core"]
+
+# Not forced, so CI can override them.
+[env]
+CC_avr_none = "avr-gcc"
+CFLAGS_avr_none = "-mmcu=atmega2560 -Os"

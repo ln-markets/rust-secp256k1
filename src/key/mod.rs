@@ -15,7 +15,7 @@ use serde::ser::SerializeTuple;
 
 pub use self::secret::SecretKey;
 use crate::ellswift::ElligatorSwift;
-use crate::ffi::types::c_uint;
+use crate::ffi::types::{c_int, c_uint};
 use crate::ffi::{self, CPtr};
 use crate::Error::{self, InvalidPublicKey, InvalidPublicKeySum};
 use crate::{constants, ecdsa, from_hex, schnorr, Message, Scalar, Secp256k1};
@@ -403,7 +403,7 @@ impl PublicKey {
             );
             debug_assert_eq!(ret, 1);
             let parity =
-                Parity::from_i32(pk_parity).expect("should not panic, pk_parity is 0 or 1");
+                Parity::from_ffi_int(pk_parity).expect("should not panic, pk_parity is 0 or 1");
 
             (XOnlyPublicKey(xonly_pk), parity)
         }
@@ -961,7 +961,7 @@ impl XOnlyPublicKey {
             );
             debug_assert_eq!(ret, 1);
             let parity =
-                Parity::from_i32(pk_parity).expect("should not panic, pk_parity is 0 or 1");
+                Parity::from_ffi_int(pk_parity).expect("should not panic, pk_parity is 0 or 1");
 
             (XOnlyPublicKey(xonly_pk), parity)
         }
@@ -1087,7 +1087,7 @@ impl XOnlyPublicKey {
                 return Err(Error::InvalidPublicKey);
             }
 
-            let parity = Parity::from_i32(pk_parity)?;
+            let parity = Parity::from_ffi_int(pk_parity)?;
             Ok((self, parity))
         }
     }
@@ -1133,7 +1133,7 @@ impl XOnlyPublicKey {
                     ffi::secp256k1_xonly_pubkey_tweak_add_check(
                         secp.ctx.as_ptr(),
                         tweaked_ser.as_c_ptr(),
-                        tweaked_parity.to_i32(),
+                        tweaked_parity.to_ffi_int(),
                         &self.0,
                         tweak.as_c_ptr(),
                     )
@@ -1210,6 +1210,15 @@ impl Parity {
             1 => Ok(Parity::Odd),
             _ => Err(InvalidParityValue(parity)),
         }
+    }
+
+    /// Converts parity into the C `int` that the FFI expects.
+    pub(crate) fn to_ffi_int(self) -> c_int { self as c_int }
+
+    /// Constructs a [`Parity`] from a C `int` returned by the FFI.
+    #[allow(clippy::useless_conversion)]
+    pub(crate) fn from_ffi_int(parity: c_int) -> Result<Parity, InvalidParityValue> {
+        Parity::from_i32(parity.into())
     }
 }
 

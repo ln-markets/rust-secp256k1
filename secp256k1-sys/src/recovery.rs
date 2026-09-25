@@ -45,7 +45,7 @@ impl Default for RecoverableSignature {
 impl fmt::Debug for RecoverableSignature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let mut ret = [0u8; 64];
-        let mut recid = 0i32;
+        let mut recid = 0;
 
         unsafe {
             let err = secp256k1_ecdsa_recoverable_signature_serialize_compact(

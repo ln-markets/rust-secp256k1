@@ -66,7 +66,7 @@ required-features = ["rand", "std"]
 
 [workspace]
 members = ["secp256k1-sys"]
-exclude = ["no_std_test"]
+exclude = ["no_std_test", "avr_test"]
 
 [workspace.metadata.rbmt.toolchains]
 nightly = "nightly-2026-09-04"

@@ -2,9 +2,19 @@
 
 #![allow(non_camel_case_types)]
 
+// This is the same list that `core::ffi::c_int` uses. Once the MSRV passes
+// 1.64, `c_int` and `c_uint` should become re-exports of `core::ffi`.
+#[cfg(not(any(target_arch = "avr", target_arch = "msp430")))]
 pub type c_int = i32;
-pub type c_uchar = u8;
+#[cfg(any(target_arch = "avr", target_arch = "msp430"))]
+pub type c_int = i16;
+
+#[cfg(not(any(target_arch = "avr", target_arch = "msp430")))]
 pub type c_uint = u32;
+#[cfg(any(target_arch = "avr", target_arch = "msp430"))]
+pub type c_uint = u16;
+
+pub type c_uchar = u8;
 pub type size_t = usize;
 
 /// This might not match C's `c_char` exactly.

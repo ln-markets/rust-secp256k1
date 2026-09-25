@@ -1,0 +1,24 @@
+[package]
+name = "avr_test"
+version = "0.1.0"
+edition = "2021"
+
+[package.metadata.rbmt.toolchains]
+nightly = "nightly-2026-09-04"
+
+[dependencies]
+# `lowmemory` is required. At the default table sizes the precomputed ecmult
+# tables exceed avr-gcc's 32767-byte maximum object size.
+secp256k1 = { path = "../", default-features = false, features = ["lowmemory", "recovery"] }
+
+# `panic = "abort"` avoids libunwind; optimizing for size is what keeps the
+# firmware inside the ATmega2560's 256KB of flash.
+[profile.release]
+panic = "abort"
+opt-level = "s"
+codegen-units = 1
+lto = true
+
+[profile.dev]
+panic = "abort"
+opt-level = "s"

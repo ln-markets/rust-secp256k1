@@ -209,7 +209,7 @@ impl PartialOrd for PublicKey {
 impl Ord for PublicKey {
     fn cmp(&self, other: &PublicKey) -> core::cmp::Ordering {
         let ret = unsafe { secp256k1_ec_pubkey_cmp(secp256k1_context_static, self, other) };
-        ret.cmp(&0i32)
+        ret.cmp(&0)
     }
 }
 
@@ -371,7 +371,7 @@ impl PartialOrd for XOnlyPublicKey {
 impl Ord for XOnlyPublicKey {
     fn cmp(&self, other: &XOnlyPublicKey) -> core::cmp::Ordering {
         let ret = unsafe { secp256k1_xonly_pubkey_cmp(secp256k1_context_static, self, other) };
-        ret.cmp(&0i32)
+        ret.cmp(&0)
     }
 }
 
