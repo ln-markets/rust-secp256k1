@@ -379,7 +379,7 @@ impl<C: Context> Secp256k1<C> {
     /// Requires compilation with "rand" feature. See comment by Gregory Maxwell in
     /// [libsecp256k1](https://github.com/bitcoin-core/secp256k1/commit/d2275795ff22a6f4738869f5528fbbb61738aa48).
     #[cfg(feature = "rand")]
-    pub fn randomize<R: rand::Rng + ?Sized>(&mut self, rng: &mut R) {
+    pub fn randomize<R: rand::Rng + rand::CryptoRng + ?Sized>(&mut self, rng: &mut R) {
         let mut seed = [0u8; 32];
         #[allow(clippy::needless_borrow)] // With minimal rand, the reborrow is needed
         let _ = (&mut *rng).try_fill_bytes(&mut seed);
@@ -411,7 +411,7 @@ impl<C: Signing> Secp256k1<C> {
     #[inline]
     #[cfg(feature = "rand")]
     #[deprecated(since = "0.33.0", note = "use secp256k1::generate_keypair instead")]
-    pub fn generate_keypair<R: rand::Rng + ?Sized>(
+    pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
         &self,
         rng: &mut R,
     ) -> (key::SecretKey, key::PublicKey) {
@@ -423,7 +423,9 @@ impl<C: Signing> Secp256k1<C> {
 /// [`PublicKey::from_secret_key`].
 #[inline]
 #[cfg(feature = "rand")]
-pub fn generate_keypair<R: rand::Rng + ?Sized>(rng: &mut R) -> (key::SecretKey, key::PublicKey) {
+pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
+    rng: &mut R,
+) -> (key::SecretKey, key::PublicKey) {
     let sk = key::SecretKey::new(rng);
     let pk = key::PublicKey::from_secret_key(&sk);
     (sk, pk)
@@ -494,7 +496,7 @@ fn to_hex<'a>(src: &[u8], target: &'a mut [u8]) -> Result<&'a str, ()> {
 }
 
 #[cfg(feature = "rand")]
-pub(crate) fn random_32_bytes<R: rand::Rng + ?Sized>(rng: &mut R) -> [u8; 32] {
+pub(crate) fn random_32_bytes<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> [u8; 32] {
     let mut ret = [0u8; 32];
     rng.fill(&mut ret);
     ret
@@ -523,6 +525,41 @@ fn test_random_32_bytes() -> [u8; 32] {
     }
     ret
 }
+
+/// Wrapped xoshiro RNG for speed in tests and bench.
+///
+/// Despite not being cryptographically secure, this implements [`rand::CryptoRng`]
+/// so it can be used universally.
+#[cfg(any(test, bench))]
+#[cfg(feature = "rand")]
+#[derive(Debug)]
+pub(crate) struct TestRng(rand_xoshiro::Xoshiro128PlusPlus);
+
+#[cfg(any(test, bench))]
+#[cfg(feature = "rand")]
+impl rand::SeedableRng for TestRng {
+    type Seed = <rand_xoshiro::Xoshiro128PlusPlus as rand::SeedableRng>::Seed;
+
+    fn from_seed(seed: Self::Seed) -> Self {
+        TestRng(rand_xoshiro::Xoshiro128PlusPlus::from_seed(seed))
+    }
+
+    fn seed_from_u64(state: u64) -> Self {
+        TestRng(rand_xoshiro::Xoshiro128PlusPlus::seed_from_u64(state))
+    }
+}
+
+#[cfg(any(test, bench))]
+#[cfg(feature = "rand")]
+impl rand::RngCore for TestRng {
+    fn next_u32(&mut self) -> u32 { self.0.next_u32() }
+    fn next_u64(&mut self) -> u64 { self.0.next_u64() }
+    fn fill_bytes(&mut self, dst: &mut [u8]) { self.0.fill_bytes(dst) }
+}
+
+#[cfg(any(test, bench))]
+#[cfg(feature = "rand")]
+impl rand::CryptoRng for TestRng {}
 
 #[cfg(test)]
 mod tests {
@@ -1009,11 +1046,11 @@ mod tests {
 #[cfg(bench)]
 #[cfg(all(feature = "rand", feature = "std"))]
 mod benches {
-    use rand::rngs::SmallRng;
     use rand::SeedableRng as _;
     use test::{black_box, Bencher};
 
     use super::*;
+    use crate::TestRng as SmallRng;
 
     #[bench]
     pub fn generate(bh: &mut Bencher) {

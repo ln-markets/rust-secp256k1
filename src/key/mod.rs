@@ -667,7 +667,7 @@ impl Keypair {
     /// ```
     #[inline]
     #[cfg(feature = "rand")]
-    pub fn new<R: rand::Rng + ?Sized>(rng: &mut R) -> Keypair {
+    pub fn new<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Keypair {
         let mut data = crate::random_32_bytes(rng);
         let mut ret = 0;
 
@@ -701,7 +701,9 @@ impl Keypair {
     #[inline]
     #[cfg(feature = "rand")]
     #[deprecated(since = "0.33.0", note = "use Keypair::new instead")]
-    pub fn new_global<R: ::rand::Rng + ?Sized>(rng: &mut R) -> Keypair { Keypair::new(rng) }
+    pub fn new_global<R: ::rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Keypair {
+        Keypair::new(rng)
+    }
 
     /// Returns the secret bytes for this key pair.
     #[inline]
@@ -1471,14 +1473,14 @@ mod test {
     use hex_lit::hex;
     #[cfg(feature = "rand")]
     use rand::{self, RngCore, SeedableRng as _};
-    #[cfg(feature = "rand")]
-    use rand_xoshiro::Xoshiro128PlusPlus as SmallRng;
     use serde_test::{Configure, Token};
     #[cfg(target_arch = "wasm32")]
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
     use super::*;
     use crate::Error::{InvalidPublicKey, InvalidSecretKey};
+    #[cfg(feature = "rand")]
+    use crate::TestRng as SmallRng;
     use crate::{constants, from_hex, to_hex, Scalar};
 
     #[test]
@@ -1569,6 +1571,7 @@ mod test {
                 self.0 -= 1;
             }
         }
+        impl rand::CryptoRng for BadRng {}
 
         crate::generate_keypair(&mut BadRng(0xff));
     }

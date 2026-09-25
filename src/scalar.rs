@@ -51,7 +51,7 @@ impl Scalar {
 
     /// Generates a random scalar using supplied RNG
     #[cfg(feature = "rand")]
-    pub fn random_custom<R: rand::Rng>(mut rng: R) -> Self {
+    pub fn random_custom<R: rand::Rng + rand::CryptoRng>(mut rng: R) -> Self {
         let mut bytes = [0u8; 32];
         loop {
             rng.fill_bytes(&mut bytes);
