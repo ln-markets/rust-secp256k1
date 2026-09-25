@@ -502,8 +502,11 @@ fn test_random_32_bytes() -> [u8; 32] {
     // AtomicU64 not available on all platforms we support
     use core::sync::atomic::{AtomicU32, Ordering};
 
-    const PRIME_1: u32 = 1021283;
-    const PRIME_2: u32 = 3348599;
+    // Wrapping u32 arithmetic gives an LCG with modulus 2^32. By the Hull-Dobell
+    // theorem, a multiplier congruent to 1 modulo 4 and an odd increment give
+    // a full period of 2^32 state updates.
+    const MULTIPLIER: u32 = 1021281;
+    const INCREMENT: u32 = 3348599;
     static RNG: AtomicU32 = AtomicU32::new(0);
 
     let mut ret = [0; 32];
@@ -511,10 +514,10 @@ fn test_random_32_bytes() -> [u8; 32] {
         #[allow(deprecated)]
         let prev = RNG
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |rng| {
-                Some(rng.wrapping_mul(PRIME_1).wrapping_add(PRIME_2))
+                Some(rng.wrapping_mul(MULTIPLIER).wrapping_add(INCREMENT))
             })
             .unwrap();
-        let rng = prev.wrapping_mul(PRIME_1).wrapping_add(PRIME_2);
+        let rng = prev.wrapping_mul(MULTIPLIER).wrapping_add(INCREMENT);
         ret[i * 4..(i + 1) * 4].copy_from_slice(&rng.to_be_bytes());
     }
     ret
