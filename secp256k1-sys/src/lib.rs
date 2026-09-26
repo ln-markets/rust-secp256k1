@@ -1485,7 +1485,7 @@ impl_array_newtype!(MusigKeyAggCache, c_uchar, MUSIG_KEYAGG_SIZE);
 impl_raw_debug!(MusigKeyAggCache);
 
 #[repr(C)]
-#[derive(Copy, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct MusigSecNonce([c_uchar; MUSIG_SECNONCE_SIZE]);
 impl_secret_debug!(MusigSecNonce);
 
