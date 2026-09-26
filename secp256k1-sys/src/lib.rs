@@ -399,7 +399,7 @@ const KEYPAIR_PUBKEY_OFFSET: usize = 32;
 #[cfg_attr(secp256k1_fuzz, derive(PartialEq, Eq, PartialOrd, Ord, Hash))]
 pub struct Keypair([c_uchar; 96]);
 impl_array_newtype!(Keypair, c_uchar, 96, KEYPAIR_PUBKEY_OFFSET..);
-impl_raw_debug!(Keypair);
+impl_secret_debug!(Keypair);
 
 impl Keypair {
     /// Creates an "uninitialized" FFI keypair which is zeroed out
@@ -1473,7 +1473,7 @@ impl_raw_debug!(MusigKeyAggCache);
 #[derive(Copy, Clone, PartialEq, Eq)]
 pub struct MusigSecNonce([c_uchar; MUSIG_SECNONCE_SIZE]);
 impl_array_newtype!(MusigSecNonce, c_uchar, MUSIG_SECNONCE_SIZE);
-impl_raw_debug!(MusigSecNonce);
+impl_secret_debug!(MusigSecNonce);
 
 impl MusigSecNonce {
     pub fn dangerous_from_bytes(bytes: [c_uchar; MUSIG_SECNONCE_SIZE]) -> Self {

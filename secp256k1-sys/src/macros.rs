@@ -95,3 +95,42 @@ macro_rules! impl_raw_debug {
         }
     };
 }
+
+/// Implements a hashed `Debug` for array newtypes which contain secret data.
+#[macro_export]
+macro_rules! impl_secret_debug {
+    ($thing:ident) => {
+        impl core::fmt::Debug for $thing {
+            fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
+                struct Fingerprint([u8; 32]);
+
+                impl core::fmt::Debug for Fingerprint {
+                    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
+                        for byte in self.0.iter() {
+                            write!(f, "{:02x}", byte)?;
+                        }
+                        Ok(())
+                    }
+                }
+
+                const TAG: &[u8] = b"secp256k1-sys/secret-debug";
+                let mut fingerprint = Fingerprint([0u8; 32]);
+                // SAFETY: the output buffer is 32 bytes and the tag and message pointers are
+                // valid for the lengths passed alongside them.
+                let ret = unsafe {
+                    $crate::secp256k1_tagged_sha256(
+                        $crate::secp256k1_context_static,
+                        fingerprint.0.as_mut_ptr(),
+                        TAG.as_ptr(),
+                        TAG.len(),
+                        self.0.as_ptr(),
+                        self.0.len(),
+                    )
+                };
+                debug_assert_eq!(ret, 1);
+
+                f.debug_tuple(stringify!($thing)).field(&fingerprint).finish()
+            }
+        }
+    };
+}
