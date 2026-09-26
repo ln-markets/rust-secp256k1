@@ -1508,25 +1508,6 @@ impl MusigSecNonce {
     }
 }
 
-impl AsRef<[c_uchar; MUSIG_SECNONCE_SIZE]> for MusigSecNonce {
-    #[inline]
-    /// Gets a reference to the underlying array
-    fn as_ref(&self) -> &[c_uchar; MUSIG_SECNONCE_SIZE] {
-        let MusigSecNonce(dat) = self;
-        dat
-    }
-}
-
-impl<I> core::ops::Index<I> for MusigSecNonce
-where
-    [c_uchar]: core::ops::Index<I>,
-{
-    type Output = <[c_uchar] as core::ops::Index<I>>::Output;
-
-    #[inline]
-    fn index(&self, index: I) -> &Self::Output { &self.0[index] }
-}
-
 impl crate::CPtr for MusigSecNonce {
     type Target = c_uchar;
 
