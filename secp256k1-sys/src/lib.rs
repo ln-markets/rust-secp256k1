@@ -2135,6 +2135,33 @@ mod tests {
         assert!(value.as_mut_c_ptr().is_null());
     }
 
+    #[test]
+    fn secret_debug_hides_secret_but_distinguishes_values() {
+        use super::{Keypair, MusigSecNonce, DUMMY_KEYPAIR, MUSIG_SECNONCE_SIZE};
+
+        let mut other = DUMMY_KEYPAIR;
+        other[31] ^= 1;
+        let keypair = unsafe { Keypair::from_array_unchecked(DUMMY_KEYPAIR) };
+        let other_keypair = unsafe { Keypair::from_array_unchecked(other) };
+
+        let debug = format!("{:?}", keypair);
+        assert!(!debug.contains("01010101"));
+        assert_ne!(debug, format!("{:?}", other_keypair));
+
+        let mut other = [0xab; MUSIG_SECNONCE_SIZE];
+        other[MUSIG_SECNONCE_SIZE - 1] ^= 1;
+        let nonce = MusigSecNonce::dangerous_from_bytes([0xab; MUSIG_SECNONCE_SIZE]);
+        let other_nonce = MusigSecNonce::dangerous_from_bytes(other);
+
+        let debug = format!("{:?}", nonce);
+        assert!(!debug.contains("abababab"));
+        assert_ne!(debug, format!("{:?}", other_nonce));
+        assert_eq!(
+            debug,
+            "MusigSecNonce(aef362398b7bfe7203c4973d6a278c7c186caf5d5d88ee2ecc63e3414a254a6f)"
+        );
+    }
+
     #[cfg(not(rust_secp_no_symbol_renaming))]
     #[test]
     fn test_strlen() {
