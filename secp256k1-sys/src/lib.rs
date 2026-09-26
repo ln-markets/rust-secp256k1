@@ -1487,7 +1487,6 @@ impl_raw_debug!(MusigKeyAggCache);
 #[repr(C)]
 #[derive(Copy, Clone, PartialEq, Eq)]
 pub struct MusigSecNonce([c_uchar; MUSIG_SECNONCE_SIZE]);
-impl_array_newtype!(MusigSecNonce, c_uchar, MUSIG_SECNONCE_SIZE);
 impl_secret_debug!(MusigSecNonce);
 
 impl MusigSecNonce {
@@ -1506,6 +1505,71 @@ impl MusigSecNonce {
     #[inline]
     pub fn non_secure_erase(&mut self) {
         non_secure_erase_impl(&mut self.0, [0u8; MUSIG_SECNONCE_SIZE]);
+    }
+
+    /// Like `cmp::Ord` but faster and with no guarantees across library versions.
+    ///
+    /// The inner byte array of `Self` is passed across the FFI boundry, as such there are
+    /// no guarantees on its layout and it is subject to change across library versions,
+    /// even minor versions. For this reason comparison function implementations (e.g.
+    /// `Ord`, `PartialEq`) take measures to ensure the data will remain constant (e.g., by
+    /// serializing it to a guaranteed format). This means they may be slow, this function
+    /// provides a faster comparison if you know that your types come from the same library
+    /// version.
+    pub fn cmp_fast_unstable(&self, other: &Self) -> core::cmp::Ordering {
+        self[..].cmp(&other[..])
+    }
+
+    /// Like `cmp::Eq` but faster and with no guarantees across library versions.
+    ///
+    /// The inner byte array of `Self` is passed across the FFI boundry, as such there are
+    /// no guarantees on its layout and it is subject to change across library versions,
+    /// even minor versions. For this reason comparison function implementations (e.g.
+    /// `Ord`, `PartialEq`) take measures to ensure the data will remain constant (e.g., by
+    /// serializing it to a guaranteed format). This means they may be slow, this function
+    /// provides a faster equality check if you know that your types come from the same
+    /// library version.
+    pub fn eq_fast_unstable(&self, other: &Self) -> bool { self[..].eq(&other[..]) }
+}
+
+impl AsRef<[c_uchar; MUSIG_SECNONCE_SIZE]> for MusigSecNonce {
+    #[inline]
+    /// Gets a reference to the underlying array
+    fn as_ref(&self) -> &[c_uchar; MUSIG_SECNONCE_SIZE] {
+        let MusigSecNonce(dat) = self;
+        dat
+    }
+}
+
+impl<I> core::ops::Index<I> for MusigSecNonce
+where
+    [c_uchar]: core::ops::Index<I>,
+{
+    type Output = <[c_uchar] as core::ops::Index<I>>::Output;
+
+    #[inline]
+    fn index(&self, index: I) -> &Self::Output { &self.0[index] }
+}
+
+impl crate::CPtr for MusigSecNonce {
+    type Target = c_uchar;
+
+    fn as_c_ptr(&self) -> *const Self::Target {
+        let MusigSecNonce(dat) = self;
+        if MUSIG_SECNONCE_SIZE == 0 {
+            core::ptr::null()
+        } else {
+            dat.as_ptr()
+        }
+    }
+
+    fn as_mut_c_ptr(&mut self) -> *mut Self::Target {
+        let &mut MusigSecNonce(ref mut dat) = self;
+        if MUSIG_SECNONCE_SIZE == 0 {
+            core::ptr::null_mut()
+        } else {
+            dat.as_mut_ptr()
+        }
     }
 }
 
