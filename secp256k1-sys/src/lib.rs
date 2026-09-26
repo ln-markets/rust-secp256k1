@@ -2218,4 +2218,23 @@ mod tests {
 
         unsafe { rustsecp256k1_v0_14_context_destroy(core::ptr::null_mut()) };
     }
+
+    macro_rules! assert_not_impl {
+        ($type:ty: $trait:path) => {
+            const _: fn() = || {
+                struct Invalid;
+                trait AmbiguousIfImpl<A> {
+                    fn marker() {}
+                }
+                impl<T: ?Sized> AmbiguousIfImpl<()> for T {}
+                impl<T: ?Sized + $trait> AmbiguousIfImpl<Invalid> for T {}
+
+                let _ = <$type as AmbiguousIfImpl<_>>::marker;
+            };
+        };
+    }
+
+    assert_not_impl!(super::MusigSecNonce: AsRef<[u8; super::MUSIG_SECNONCE_SIZE]>);
+    assert_not_impl!(super::MusigSecNonce: Copy);
+    assert_not_impl!(super::MusigSecNonce: Clone);
 }
