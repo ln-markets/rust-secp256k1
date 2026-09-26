@@ -1513,20 +1513,12 @@ impl crate::CPtr for MusigSecNonce {
 
     fn as_c_ptr(&self) -> *const Self::Target {
         let MusigSecNonce(dat) = self;
-        if MUSIG_SECNONCE_SIZE == 0 {
-            core::ptr::null()
-        } else {
-            dat.as_ptr()
-        }
+        dat.as_ptr()
     }
 
     fn as_mut_c_ptr(&mut self) -> *mut Self::Target {
         let &mut MusigSecNonce(ref mut dat) = self;
-        if MUSIG_SECNONCE_SIZE == 0 {
-            core::ptr::null_mut()
-        } else {
-            dat.as_mut_ptr()
-        }
+        dat.as_mut_ptr()
     }
 }
 
