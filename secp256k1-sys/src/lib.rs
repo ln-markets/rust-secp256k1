@@ -2179,4 +2179,12 @@ mod tests {
 
         assert_eq!(orig.len(), unsafe { strlen(test.as_ptr().cast()) });
     }
+
+    #[cfg(all(feature = "alloc", not(rust_secp_no_symbol_renaming)))]
+    #[test]
+    fn context_destroy_null_is_noop() {
+        use super::rustsecp256k1_v0_14_context_destroy;
+
+        unsafe { rustsecp256k1_v0_14_context_destroy(core::ptr::null_mut()) };
+    }
 }
