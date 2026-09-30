@@ -15,7 +15,7 @@ exclude = ["tests", "contrib"]
 
 [features]
 default = ["std"]
-std = ["alloc", "secp256k1-sys/std", "rand?/std", "rand?/std_rng", "rand?/thread_rng"]
+std = ["alloc", "secp256k1-sys/std", "getrandom/std", "rand?/std", "rand?/std_rng", "rand?/thread_rng"]
 # allow use of Secp256k1::new and related API that requires an allocator
 alloc = ["secp256k1-sys/alloc"]
 recovery = ["secp256k1-sys/recovery"]
@@ -26,6 +26,7 @@ arbitrary = ["dep:arbitrary"]
 secp256k1-sys = { version = "0.14.0", default-features = false, path = "./secp256k1-sys" }
 
 arbitrary = { version = "1.4.1", optional = true }
+getrandom = { version = "0.3", optional = true }
 rand = { version = "0.9.3", default-features = false, optional = true }
 serde = { version = "1.0.103", default-features = false, optional = true }
 
