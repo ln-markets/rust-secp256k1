@@ -51,7 +51,7 @@ use core::panic::PanicInfo;
 
 use secp256k1::ecdh::{self, SharedSecret};
 use secp256k1::ffi::types::AlignedType;
-use secp256k1::rand::RngCore;
+use secp256k1::rand::{CryptoRng, RngCore};
 use secp256k1::serde::Serialize;
 use secp256k1::*;
 use serde_cbor::ser::SliceWrite;
@@ -69,6 +69,7 @@ impl RngCore for FakeRng {
         }
     }
 }
+impl CryptoRng for FakeRng {}
 
 #[no_mangle]
 pub extern "C" fn main(_argc: i32, _argv: *const *const u8) -> i32 {
