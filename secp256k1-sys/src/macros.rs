@@ -3,8 +3,10 @@
 /// Implement methods and traits for types that contain an inner array.
 ///
 /// Also implements the fast unstable comparison functions by comparing the inner arrays directly.
-/// For types that should compare a subset of bytes (such as [`Keypair`]), pass a range as the
+/// For types that should compare only a subset of bytes (e.g. [`Keypair`]), pass a range as the
 /// fourth argument.
+///
+/// [`Keypair`]: crate::Keypair
 #[macro_export]
 macro_rules! impl_array_newtype {
     ($thing:ident, $ty:ty, $len:expr) => {
