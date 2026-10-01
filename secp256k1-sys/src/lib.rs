@@ -399,7 +399,7 @@ const KEYPAIR_PUBKEY_OFFSET: usize = 32;
 #[cfg_attr(secp256k1_fuzz, derive(PartialEq, Eq, PartialOrd, Ord, Hash))]
 pub struct Keypair([c_uchar; 96]);
 impl_array_newtype!(Keypair, c_uchar, 96, KEYPAIR_PUBKEY_OFFSET..);
-impl_raw_debug!(Keypair);
+impl_secret_debug!(Keypair);
 
 impl Keypair {
     /// Creates an "uninitialized" FFI keypair which is zeroed out
@@ -1473,7 +1473,7 @@ impl_raw_debug!(MusigKeyAggCache);
 #[derive(Copy, Clone, PartialEq, Eq)]
 pub struct MusigSecNonce([c_uchar; MUSIG_SECNONCE_SIZE]);
 impl_array_newtype!(MusigSecNonce, c_uchar, MUSIG_SECNONCE_SIZE);
-impl_raw_debug!(MusigSecNonce);
+impl_secret_debug!(MusigSecNonce);
 
 impl MusigSecNonce {
     pub fn dangerous_from_bytes(bytes: [c_uchar; MUSIG_SECNONCE_SIZE]) -> Self {
@@ -2133,6 +2133,33 @@ mod tests {
         let mut value = EmptyArray([]);
         assert!(value.as_c_ptr().is_null());
         assert!(value.as_mut_c_ptr().is_null());
+    }
+
+    #[test]
+    fn secret_debug_hides_secret_but_distinguishes_values() {
+        use super::{Keypair, MusigSecNonce, DUMMY_KEYPAIR, MUSIG_SECNONCE_SIZE};
+
+        let mut other = DUMMY_KEYPAIR;
+        other[31] ^= 1;
+        let keypair = unsafe { Keypair::from_array_unchecked(DUMMY_KEYPAIR) };
+        let other_keypair = unsafe { Keypair::from_array_unchecked(other) };
+
+        let debug = format!("{:?}", keypair);
+        assert!(!debug.contains("01010101"));
+        assert_ne!(debug, format!("{:?}", other_keypair));
+
+        let mut other = [0xab; MUSIG_SECNONCE_SIZE];
+        other[MUSIG_SECNONCE_SIZE - 1] ^= 1;
+        let nonce = MusigSecNonce::dangerous_from_bytes([0xab; MUSIG_SECNONCE_SIZE]);
+        let other_nonce = MusigSecNonce::dangerous_from_bytes(other);
+
+        let debug = format!("{:?}", nonce);
+        assert!(!debug.contains("abababab"));
+        assert_ne!(debug, format!("{:?}", other_nonce));
+        assert_eq!(
+            debug,
+            "MusigSecNonce(aef362398b7bfe7203c4973d6a278c7c186caf5d5d88ee2ecc63e3414a254a6f)"
+        );
     }
 
     #[cfg(not(rust_secp_no_symbol_renaming))]
