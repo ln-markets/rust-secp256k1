@@ -462,4 +462,25 @@ mod tests {
         let seeded = with_raw_global_context(context_bytes, Some(&[42; 32]));
         assert_ne!(unseeded, seeded, "secret operation was not rerandomized before running");
     }
+
+    #[test]
+    fn global_context_is_reentrant() {
+        use crate::{ecdsa, Keypair, Message, SecretKey};
+
+        let sk = SecretKey::from_secret_bytes([1; 32]).unwrap();
+        let msg = Message::from_digest([2; 32]);
+        let expected = ecdsa::sign(msg, &sk);
+
+        // Secret operations request rerandomization, which must not disturb the outer borrow.
+        for seed in [None, Some(&[3; 32])] {
+            let sig =
+                with_global_context(|_: &Secp256k1<AllPreallocated>| ecdsa::sign(msg, &sk), seed);
+            assert_eq!(sig, expected);
+
+            let res = with_raw_global_context(|_| Keypair::from_secret_bytes([0; 32]), seed);
+            assert_eq!(res, Err(Error::InvalidSecretKey));
+
+            with_raw_global_context(|_| rerandomize_global_context(&[4; 32]), seed);
+        }
+    }
 }

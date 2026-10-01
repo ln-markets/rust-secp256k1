@@ -68,7 +68,11 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
 /// analysis resistant way. It is safe to directly pass secret data to this function.
 pub fn rerandomize_global_context(seed: &[u8; 32]) {
     SECP256K1.with(|secp| {
-        let mut borrow = secp.borrow_mut();
+        // If the context is currently borrowed, skip rerandomisation to prevent invalidating it.
+        let mut borrow = match secp.try_borrow_mut() {
+            Ok(borrow) => borrow,
+            Err(_) => return,
+        };
 
         // If we have access to the thread rng then use it as well.
         #[cfg(feature = "rand")]
