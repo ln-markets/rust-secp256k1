@@ -45,12 +45,25 @@ impl Scalar {
     /// Maximum valid value: `curve_order - 1`
     pub const MAX: Scalar = Scalar(MAX_RAW);
 
-    /// Generates a random scalar
-    #[cfg(all(feature = "rand", feature = "std"))]
-    pub fn random() -> Self { Self::random_custom(rand::rng()) }
+    /// Generates a random scalar using the system random number generator.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the system random number generator fails.
+    #[cfg(feature = "getrandom")]
+    pub fn random() -> Result<Self, getrandom::Error> {
+        loop {
+            let bytes = crate::random::strong_random32()?;
+            // unlikely to go past MAX
+            if let Ok(scalar) = Scalar::from_be_bytes(bytes) {
+                break Ok(scalar);
+            }
+        }
+    }
 
     /// Generates a random scalar using supplied RNG
     #[cfg(feature = "rand")]
+    #[deprecated(note = "use Scalar::random instead (requires the getrandom feature)")]
     pub fn random_custom<R: rand::Rng + rand::CryptoRng>(mut rng: R) -> Self {
         let mut bytes = [0u8; 32];
         loop {
@@ -115,7 +128,8 @@ impl Scalar {
     /// Constructor for unit testing.
     #[cfg(test)]
     #[cfg(all(feature = "rand", feature = "std"))]
-    pub fn test_random() -> Self { Self::random() }
+    #[allow(deprecated)] // Exercise the compatibility constructor.
+    pub fn test_random() -> Self { Self::random_custom(rand::rng()) }
 
     /// Constructor for unit testing.
     #[cfg(test)]

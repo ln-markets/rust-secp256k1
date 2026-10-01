@@ -86,3 +86,23 @@ fn secret_rtt_c(obj: &Keypair) {
     assert_eq!(*obj, roundtripped);
     obj.clone().non_secure_erase();
 }
+
+#[cfg(feature = "getrandom")]
+#[test]
+fn random_secret_constructors() -> Result<(), getrandom::Error> {
+    let secret = SecretKey::random()?;
+    assert_eq!(SecretKey::from_secret_bytes(secret.to_secret_bytes()), Ok(secret));
+
+    let keypair = Keypair::random()?;
+    assert_eq!(
+        PublicKey::from_keypair(&keypair),
+        PublicKey::from_secret_key(&SecretKey::from_keypair(&keypair))
+    );
+
+    let scalar = Scalar::random()?;
+    assert!(scalar <= Scalar::MAX);
+
+    let session = secp256k1::musig::SessionSecretRand::random()?;
+    assert_ne!(session.to_secret_bytes(), [0; 32]);
+    Ok(())
+}

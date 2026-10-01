@@ -58,11 +58,11 @@ required-features = ["std"]
 
 [[example]]
 name = "generate_keys"
-required-features = ["rand", "std"]
+required-features = ["getrandom"]
 
 [[example]]
 name = "musig"
-required-features = ["rand", "std"]
+required-features = ["getrandom"]
 
 [workspace]
 members = ["secp256k1-sys"]

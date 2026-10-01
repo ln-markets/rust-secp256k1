@@ -4,6 +4,11 @@
   enforcing compact-signature length at compile time.
 * Change `ecdsa::RecoverableSignature::from_compact` to accept `[u8; 64]` instead of
   `&[u8]`, enforcing compact-signature length at compile time.
+* Add fallible `random` constructors for `SecretKey`, `Keypair`, `Scalar`, and
+  `musig::SessionSecretRand`, enabled by `getrandom`. Deprecate the constructors
+  that accept a caller-supplied RNG.
+* Change `Scalar::random` to return `Result<Scalar, getrandom::Error>` and require
+  the `getrandom` feature instead of `rand` and `std`.
 
 # 0.33.1 - 2026-08-28
 

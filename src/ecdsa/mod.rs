@@ -445,11 +445,12 @@ impl<C: Verification> Secp256k1<C> {
     /// verify-capable context.
     ///
     /// ```rust
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
-    /// # use secp256k1::{rand, Secp256k1, Message, Error};
+    /// # #[cfg(all(feature = "getrandom", feature = "alloc"))] {
+    /// # use secp256k1::{Keypair, Secp256k1, Message, Error};
     /// #
     /// # let secp = Secp256k1::new();
-    /// # let (secret_key, public_key) = secp.generate_keypair(&mut rand::rng());
+    /// # let keypair = Keypair::random().unwrap();
+    /// # let (secret_key, public_key) = (keypair.secret_key(), keypair.public_key());
     /// #
     /// let message = Message::from_digest_slice(&[0xab; 32]).expect("32 bytes");
     /// let sig = secp.sign_ecdsa(message, &secret_key);
@@ -481,10 +482,11 @@ impl<C: Verification> Secp256k1<C> {
 /// which OpenSSL would verify but not libsecp256k1, or vice-versa.
 ///
 /// ```rust
-/// # #[cfg(all(feature = "rand", feature = "std"))] {
-/// # use secp256k1::{rand, ecdsa, Message, Error};
+/// # #[cfg(feature = "getrandom")] {
+/// # use secp256k1::{ecdsa, Keypair, Message, Error};
 /// #
-/// # let (secret_key, public_key) = secp256k1::generate_keypair(&mut rand::rng());
+/// # let keypair = Keypair::random().unwrap();
+/// # let (secret_key, public_key) = (keypair.secret_key(), keypair.public_key());
 /// #
 /// let message = Message::from_digest_slice(&[0xab; 32]).expect("32 bytes");
 /// let sig = ecdsa::sign(message, &secret_key);

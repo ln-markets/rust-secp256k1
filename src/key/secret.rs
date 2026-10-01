@@ -40,10 +40,10 @@ mod encapsulate {
     /// Basic usage:
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
-    /// use secp256k1::{rand, SecretKey};
+    /// # #[cfg(feature = "getrandom")] {
+    /// use secp256k1::SecretKey;
     ///
-    /// let secret_key = SecretKey::new(&mut rand::rng());
+    /// let secret_key = SecretKey::random().unwrap();
     /// # }
     /// ```
     ///
@@ -140,6 +140,20 @@ impl str::FromStr for SecretKey {
 }
 
 impl SecretKey {
+    /// Generates a random secret key using the system random number generator.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the system random number generator fails.
+    #[cfg(feature = "getrandom")]
+    pub fn random() -> Result<Self, getrandom::Error> {
+        loop {
+            if let Ok(key) = Self::from_secret_bytes(crate::random::strong_random32()?) {
+                return Ok(key);
+            }
+        }
+    }
+
     /// Generates a new random secret key.
     ///
     /// # Examples
@@ -152,6 +166,7 @@ impl SecretKey {
     /// ```
     #[inline]
     #[cfg(feature = "rand")]
+    #[deprecated(note = "use SecretKey::random instead (requires the getrandom feature)")]
     pub fn new<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Self {
         loop {
             let data = crate::random_32_bytes(rng);
@@ -172,10 +187,10 @@ impl SecretKey {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
-    /// use secp256k1::{rand, SecretKey, Keypair};
+    /// # #[cfg(feature = "getrandom")] {
+    /// use secp256k1::{SecretKey, Keypair};
     ///
-    /// let keypair = Keypair::new(&mut rand::rng());
+    /// let keypair = Keypair::random().unwrap();
     /// let secret_key = SecretKey::from_keypair(&keypair);
     /// # }
     /// ```
@@ -280,6 +295,7 @@ impl SecretKey {
     /// Constructor for unit testing.
     #[cfg(test)]
     #[cfg(all(feature = "rand", feature = "std"))]
+    #[allow(deprecated)] // Exercise the compatibility constructor.
     pub fn test_random() -> Self { Self::new(&mut rand::rng()) }
 
     /// Constructor for unit testing.

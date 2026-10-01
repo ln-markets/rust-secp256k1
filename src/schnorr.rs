@@ -493,6 +493,7 @@ mod tests {
     // this test will never correctly derive the static pubkey.
     #[cfg(not(secp256k1_fuzz))]
     #[cfg(feature = "rand")]
+    #[allow(deprecated)] // Keep the caller-supplied deterministic RNG.
     fn test_pubkey_serialize() {
         use rand::SeedableRng as _;
 

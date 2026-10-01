@@ -23,9 +23,8 @@
 //! for typical crypto operations, on a 2.70 Ghz i7-6820HQ).
 //!
 //! ```rust
-//! # #[cfg(all(feature = "rand", feature = "std"))] {
-//! use secp256k1::rand;
-//! use secp256k1::{ecdsa, Message};
+//! # #[cfg(feature = "getrandom")] {
+//! use secp256k1::{ecdsa, Keypair, Message};
 //!
 //! // Our message to sign. We explicitly obtain a hash and convert it to a
 //! // `Message`. In a real application, we would produce a signature hash
@@ -36,7 +35,8 @@
 //!     0x61, 0x2b, 0x1f, 0xce, 0x77, 0xc8, 0x69, 0x34, 0x5b, 0xfc, 0x94, 0xc7, 0x58, 0x94, 0xed, 0xd3,
 //! ];
 //!
-//! let (secret_key, public_key) = secp256k1::generate_keypair(&mut rand::rng());
+//! let keypair = Keypair::random().unwrap();
+//! let (secret_key, public_key) = (keypair.secret_key(), keypair.public_key());
 //! let message = Message::from_digest(HELLO_WORLD_SHA2);
 //!
 //! let sig = ecdsa::sign(message, &secret_key);
@@ -48,8 +48,8 @@
 //! types.
 //!
 //! ```rust
-//! # #[cfg(all(feature = "rand", feature = "std"))] {
-//! use secp256k1::{rand, Message};
+//! # #[cfg(feature = "getrandom")] {
+//! use secp256k1::{Keypair, Message};
 //!
 //! // See previous example regarding this constant.
 //! const HELLO_WORLD_SHA2: [u8; 32] = [
@@ -57,7 +57,8 @@
 //!     0x61, 0x2b, 0x1f, 0xce, 0x77, 0xc8, 0x69, 0x34, 0x5b, 0xfc, 0x94, 0xc7, 0x58, 0x94, 0xed, 0xd3,
 //! ];
 //!
-//! let (secret_key, public_key) = secp256k1::generate_keypair(&mut rand::rng());
+//! let keypair = Keypair::random().unwrap();
+//! let (secret_key, public_key) = (keypair.secret_key(), keypair.public_key());
 //! let message = Message::from_digest(HELLO_WORLD_SHA2);
 //!
 //! let sig = secret_key.sign_ecdsa(message);
@@ -65,8 +66,7 @@
 //! # }
 //! ```
 //!
-//! The above code requires `rust-secp256k1` to be compiled with the `rand` and `std` features
-//! enabled, to get access to [`generate_keypair`].
+//! The above code requires the `getrandom` feature, enabled by default through `std`.
 //! Alternately, keys and messages can be parsed from slices, like
 //!
 //! ```rust
@@ -124,6 +124,7 @@
 //!
 //! * `std` - use standard Rust library, enabled by default.
 //! * `alloc` - use the `alloc` standard Rust library to provide heap allocations.
+//! * `getrandom` - generate random secret values using the system random number generator.
 //! * `rand` - use `rand` library to provide random generator (e.g. to generate keys).
 //! * `recovery` - enable functions that can compute the public key from signature.
 //! * `lowmemory` - optimize the library for low-memory environments.
@@ -404,7 +405,11 @@ impl<C: Signing> Secp256k1<C> {
     /// [`PublicKey::from_secret_key`].
     #[inline]
     #[cfg(feature = "rand")]
-    #[deprecated(since = "0.33.0", note = "use secp256k1::generate_keypair instead")]
+    #[deprecated(
+        since = "0.33.0",
+        note = "use Keypair::random and its secret_key()/public_key() methods instead (requires the getrandom feature)"
+    )]
+    #[allow(deprecated)] // Preserve the caller-supplied RNG compatibility API.
     pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
         &self,
         rng: &mut R,
@@ -417,6 +422,10 @@ impl<C: Signing> Secp256k1<C> {
 /// [`PublicKey::from_secret_key`].
 #[inline]
 #[cfg(feature = "rand")]
+#[deprecated(
+    note = "use Keypair::random and its secret_key()/public_key() methods instead (requires the getrandom feature)"
+)]
+#[allow(deprecated)] // Preserve the caller-supplied RNG compatibility API.
 pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
     rng: &mut R,
 ) -> (key::SecretKey, key::PublicKey) {
@@ -429,6 +438,7 @@ pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
 /// the relevant features are on to get coverage of that functoin.)
 #[cfg(test)]
 #[cfg(all(feature = "rand", feature = "std"))]
+#[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
 fn test_random_keypair() -> (key::SecretKey, key::PublicKey) { generate_keypair(&mut rand::rng()) }
 
 /// Constructor for unit testing.
@@ -559,6 +569,7 @@ impl rand::RngCore for TestRng {
 impl rand::CryptoRng for TestRng {}
 
 #[cfg(test)]
+#[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
 mod tests {
     use std::str::FromStr;
 
@@ -1022,6 +1033,7 @@ mod tests {
 
 #[cfg(bench)]
 #[cfg(all(feature = "rand", feature = "std"))]
+#[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
 mod benches {
     use rand::SeedableRng as _;
     use test::{black_box, Bencher};

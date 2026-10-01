@@ -11,4 +11,4 @@ FEATURES_WITH_STD="lowmemory rand recovery serde"
 FEATURES_WITHOUT_STD="lowmemory rand recovery serde alloc"
 
 # Run these examples.
-EXAMPLES="sign_verify:std sign_verify_recovery:std,recovery generate_keys:rand,std"
+EXAMPLES="sign_verify:std sign_verify_recovery:std,recovery generate_keys:getrandom"

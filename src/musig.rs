@@ -56,8 +56,31 @@ impl_non_secure_erase!(SessionSecretRand, 0, [0u8; 32]);
 impl_display_secret!(SessionSecretRand);
 
 impl SessionSecretRand {
+    /// Generates a random session secret using the system random number generator.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the system random number generator fails.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the generated session secret is all zeroes.
+    /// An all-zero result is overwhelmingly unlikely with a working RNG and is treated as
+    /// evidence that the RNG is broken. Panicking avoids silently proceeding with unreliable
+    /// randomness.
+    #[cfg(feature = "getrandom")]
+    pub fn random() -> Result<Self, getrandom::Error> {
+        let bytes = crate::random::strong_random32()?;
+        assert!(
+            !crate::secret::compare_array_eq_const(&bytes, &[0; 32]),
+            "strong_random32 returned an all-zero session secret",
+        );
+        Ok(SessionSecretRand(bytes))
+    }
+
     /// Creates a new [`SessionSecretRand`] with random bytes from the given rng.
     #[cfg(feature = "rand")]
+    #[deprecated(note = "use SessionSecretRand::random instead (requires the getrandom feature)")]
     pub fn from_rng<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Self {
         let session_secrand = crate::random_32_bytes(rng);
         SessionSecretRand(session_secrand)
@@ -81,7 +104,7 @@ impl SessionSecretRand {
     /// given a secret key, as specified in BIP-327's NonceGen: the returned value is
     /// `SHA256_tagged("MuSig/aux", inner) XOR sk`.
     ///
-    /// If the `rand` feature is enabled, [`SessionSecretRand::from_rng`] can be used to generate a
+    /// If the `getrandom` feature is enabled, `SessionSecretRand::random` can be used to generate a
     /// random session secret.
     ///
     /// # Panics
@@ -132,7 +155,7 @@ impl SessionSecretRand {
     /// The input to this function must be UNIFORMLY RANDOM AND KEPT SECRET, even from the
     /// other signers. If a co-signer can predict these bytes, they can recompute your secret
     /// nonce and extract your secret key from your partial signature. Prefer
-    /// [`SessionSecretRand::from_rng`], or [`SessionSecretRand::assume_unique_per_nonce_gen`]
+    /// `SessionSecretRand::random`, or [`SessionSecretRand::assume_unique_per_nonce_gen`]
     /// which mixes in secret key material and therefore only requires uniqueness. If you do
     /// not have access to a random number generator, but do have access to a non-repeating
     /// counter, use [`new_nonce_pair_counter`] or [`KeyAggCache::nonce_gen`] instead.
@@ -230,14 +253,13 @@ impl fmt::Display for InvalidTweakErr {
 /// # Examples
 ///
 /// ```rust
-/// # #[cfg(feature = "std")]
-/// # #[cfg(feature = "rand")] {
+/// # #[cfg(feature = "getrandom")] {
 /// # use secp256k1::{PublicKey, SecretKey};
 /// # use secp256k1::musig::{new_nonce_pair, SessionSecretRand};
 /// // The session secret must be sampled uniformly at random and kept secret.
 /// // Read documentation for more details.
-/// let session_secrand = SessionSecretRand::from_rng(&mut rand::rng());
-/// let sk = SecretKey::new(&mut rand::rng());
+/// let session_secrand = SessionSecretRand::random().unwrap();
+/// let sk = SecretKey::random().unwrap();
 /// let pk = PublicKey::from_secret_key(&sk);
 ///
 /// // Supply extra auxiliary randomness to prevent mis-use (for example, the current time)
@@ -358,11 +380,10 @@ pub fn new_nonce_pair(
 /// # Examples
 ///
 /// ```rust
-/// # #[cfg(feature = "std")]
-/// # #[cfg(feature = "rand")] {
-/// # use secp256k1::{Keypair, SecretKey};
+/// # #[cfg(feature = "getrandom")] {
+/// # use secp256k1::Keypair;
 /// # use secp256k1::musig::new_nonce_pair_counter;
-/// let keypair = Keypair::from_secret_key(&SecretKey::new(&mut rand::rng()));
+/// let keypair = Keypair::random().unwrap();
 ///
 /// // Supply extra auxiliary randomness to prevent mis-use (for example, the current time)
 /// let extra_rand: Option<[u8; 32]> = None;
@@ -566,13 +587,12 @@ impl KeyAggCache {
     /// # Examples
     ///
     /// ```rust
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::KeyAggCache;
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     /// #
     /// let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
@@ -665,13 +685,12 @@ impl KeyAggCache {
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{Scalar, SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::KeyAggCache;
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     /// #
     /// let mut key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
@@ -725,13 +744,12 @@ impl KeyAggCache {
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{Scalar, SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::KeyAggCache;
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// let mut key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
@@ -804,13 +822,12 @@ impl KeyAggCache {
     /// # Examples
     ///
     /// ```rust
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::KeyAggCache;
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     /// #
     /// let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
@@ -878,24 +895,23 @@ impl KeyAggCache {
     /// # Examples
     ///
     /// ```rust
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{KeyAggCache, SessionSecretRand};
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     /// #
     /// let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
     /// // The session secret must be sampled uniformly at random and kept secret.
     /// // Read documentation for more details.
-    /// let session_secrand = SessionSecretRand::from_rng(&mut rand::rng());
+    /// let session_secrand = SessionSecretRand::random().unwrap();
     ///
     /// let msg = b"Public message we want to sign!!";
     ///
     /// // Provide additional uniformly random bytes for mis-use resistance
-    /// let extra_rand: [u8; 32] = rand::random();
+    /// let extra_rand: [u8; 32] = SessionSecretRand::random().unwrap().to_secret_bytes();
     /// let (_sec_nonce, _pub_nonce) = key_agg_cache.nonce_gen_with_uniform_randomness(
     ///     session_secrand,
     ///     pub_key1,
@@ -1191,13 +1207,12 @@ impl AggregatedNonce {
     /// # Examples
     ///
     /// ```rust
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache};
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// # let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
@@ -1362,13 +1377,12 @@ impl Session {
     /// # Examples
     ///
     /// ```rust
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, Session};
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// # let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
@@ -1495,13 +1509,12 @@ impl Session {
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, Session};
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// # let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
@@ -1579,13 +1592,12 @@ impl Session {
     ///
     /// ```rust
     /// # #[cfg(not(secp256k1_fuzz))]
-    /// # #[cfg(feature = "std")]
-    /// # #[cfg(feature = "rand")] {
+    /// # #[cfg(feature = "getrandom")] {
     /// # use secp256k1::{SecretKey, Keypair, PublicKey};
     /// # use secp256k1::musig::{AggregatedNonce, KeyAggCache, PartialSignature, Session};
-    /// # let sk1 = SecretKey::new(&mut rand::rng());
+    /// # let sk1 = SecretKey::random().unwrap();
     /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-    /// # let sk2 = SecretKey::new(&mut rand::rng());
+    /// # let sk2 = SecretKey::random().unwrap();
     /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
     ///
     /// let key_agg_cache = KeyAggCache::new(&[&pub_key1, &pub_key2]);
@@ -1673,6 +1685,7 @@ impl Session {
 }
 
 #[cfg(test)]
+#[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
 mod tests {
     use super::*;
     #[cfg(feature = "std")]
