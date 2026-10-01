@@ -156,6 +156,7 @@ mod macros;
 mod secret;
 mod context;
 mod key;
+mod random;
 #[cfg(feature = "serde")]
 mod serde_util;
 
