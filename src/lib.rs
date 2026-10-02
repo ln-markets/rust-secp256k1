@@ -5,12 +5,12 @@
 //! curve. Such signatures are used extensively by the Bitcoin network
 //! and its derivatives.
 //!
-//! To minimize dependencies, some functions are feature-gated. To generate
-//! random keys or to re-randomize the internal context, compile with the
-//! `rand` and `std` features. If you are willing to use these features, we
-//! have enabled an additional defense-in-depth sidechannel protection for
-//! our context objects, which re-blinds certain operations on secret key
-//! data. To de/serialize objects with serde, compile with "serde".
+//! To minimize dependencies, some functions are feature-gated. The `rand` feature
+//! enables random key generation using a caller-supplied random number generator.
+//! Contexts are automatically re-randomized using available entropy for additional
+//! defense-in-depth sidechannel protection. The `getrandom` feature enables system
+//! randomness; with `std`, CPU timing jitter is used when system randomness is unavailable.
+//! To de/serialize objects with serde, compile with "serde".
 //! **Important**: `serde` encoding is **not** the same as consensus
 //! encoding!
 //!
