@@ -86,7 +86,7 @@ pub extern "C" fn main(_argc: i32, _argv: *const *const u8) -> i32 {
     let sig = ecdsa::sign(message, &secret_key);
     assert!(ecdsa::verify(&sig, message, &public_key).is_ok());
 
-    let rec_sig = ecdsa::RecoverableSignature::sign_ecdsa_recoverable(message, &secret_key);
+    let rec_sig = ecdsa::RecoverableSignature::sign(message, &secret_key);
     assert!(ecdsa::verify(&rec_sig.to_standard(), message, &public_key).is_ok());
     assert_eq!(public_key, rec_sig.recover_ecdsa(message).unwrap());
     let (rec_id, data) = rec_sig.serialize_compact();

@@ -136,16 +136,23 @@ fn sign_helper(msg: &[u8], keypair: &Keypair, nonce_data: *const ffi::types::c_u
     }
 }
 
-/// Creates a schnorr signature internally using the [`rand::rngs::ThreadRng`] random number
-/// generator to generate the auxiliary random data.
-#[cfg(all(feature = "rand", feature = "std"))]
+/// Creates a schnorr signature with best-effort auxiliary randomness.
+/// Use [`sign_deterministic`] when reproducible signatures are required.
 pub fn sign(msg: &[u8], keypair: &Keypair) -> Signature {
-    sign_with_rng(msg, keypair, &mut rand::rng())
+    let aux_rand = crate::random::weak_random32();
+    sign_with_aux_rand(msg, keypair, &aux_rand)
+}
+
+/// Creates a deterministic schnorr signature without using any auxiliary random data.
+/// Prefer [`sign`] unless reproducible signatures are required.
+pub fn sign_deterministic(msg: &[u8], keypair: &Keypair) -> Signature {
+    sign_helper(msg, keypair, ptr::null())
 }
 
 /// Creates a schnorr signature without using any auxiliary random data.
+#[deprecated(note = "use schnorr::sign_deterministic instead")]
 pub fn sign_no_aux_rand(msg: &[u8], keypair: &Keypair) -> Signature {
-    sign_helper(msg, keypair, ptr::null())
+    sign_deterministic(msg, keypair)
 }
 
 /// Creates a schnorr signature using the given auxiliary random data.
@@ -156,6 +163,7 @@ pub fn sign_with_aux_rand(msg: &[u8], keypair: &Keypair, aux_rand: &[u8; 32]) ->
 /// Creates a schnorr signature using the given random number generator to
 /// generate the auxiliary random data.
 #[cfg(feature = "rand")]
+#[deprecated(note = "use schnorr::sign instead")]
 pub fn sign_with_rng<R: Rng + CryptoRng>(msg: &[u8], keypair: &Keypair, rng: &mut R) -> Signature {
     let mut aux = [0u8; 32];
     rng.fill_bytes(&mut aux);
@@ -191,18 +199,16 @@ pub fn verify(sig: &Signature, msg: &[u8], pubkey: &XOnlyPublicKey) -> Result<()
 }
 
 impl<C: Signing> Secp256k1<C> {
-    /// Creates a schnorr signature internally using the [`rand::rngs::ThreadRng`] random number
-    /// generator to generate the auxiliary random data.
-    #[cfg(all(feature = "rand", feature = "std"))]
+    /// Creates a schnorr signature with best-effort auxiliary randomness.
     #[deprecated(since = "0.33.0", note = "use schnorr::sign instead")]
     pub fn sign_schnorr(&self, msg: &[u8], keypair: &Keypair) -> Signature {
         self::sign(msg, keypair)
     }
 
     /// Creates a schnorr signature without using any auxiliary random data.
-    #[deprecated(since = "0.33.0", note = "use schnorr::sign_no_aux_rand instead")]
+    #[deprecated(since = "0.33.0", note = "use schnorr::sign_deterministic instead")]
     pub fn sign_schnorr_no_aux_rand(&self, msg: &[u8], keypair: &Keypair) -> Signature {
-        self::sign_no_aux_rand(msg, keypair)
+        self::sign_deterministic(msg, keypair)
     }
 
     /// Creates a schnorr signature using the given auxiliary random data.
@@ -219,7 +225,8 @@ impl<C: Signing> Secp256k1<C> {
     /// Creates a schnorr signature using the given random number generator to
     /// generate the auxiliary random data.
     #[cfg(feature = "rand")]
-    #[deprecated(since = "0.33.0", note = "use schnorr::sign_with_rng instead")]
+    #[deprecated(since = "0.33.0", note = "use schnorr::sign instead")]
+    #[allow(deprecated)] // Preserve the caller-supplied RNG.
     pub fn sign_schnorr_with_rng<R: Rng + CryptoRng>(
         &self,
         msg: &[u8],
@@ -277,15 +284,16 @@ mod tests {
 
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
+    #[allow(deprecated)] // Keep coverage of the caller-supplied RNG.
     fn schnor_sign_with_rng_verify() { sign_helper(&mut rand::rng(), sign_with_rng) }
 
     #[test]
-    #[cfg(all(feature = "rand", feature = "std"))] // sign_schnorr requires "rand"
+    #[cfg(feature = "std")]
     fn schnorr_sign_verify() { sign_helper((), |msg, seckey, _| sign(msg, seckey)) }
 
     #[test]
-    fn schnorr_sign_no_aux_rand_verify() {
-        sign_helper((), |msg, seckey, _| sign_no_aux_rand(msg, seckey))
+    fn schnorr_sign_deterministic_verify() {
+        sign_helper((), |msg, seckey, _| sign_deterministic(msg, seckey))
     }
 
     fn sign_helper<R>(mut rng: R, sign: fn(&[u8], &Keypair, &mut R) -> Signature) {
@@ -302,21 +310,43 @@ mod tests {
     }
 
     #[test]
-    fn schnorr_sign_verify_variable_length_messages() {
-        const LENGTHS: [usize; 9] = [0, 1, 2, 16, 31, 32, 33, 64, 100];
+    #[cfg(not(secp256k1_fuzz))]
+    fn schnorr_sign_deterministic() {
+        let mut secret = [0; 32];
+        secret[31] = 3;
+        let keypair = Keypair::from_secret_bytes(secret).unwrap();
+        let sig = sign_deterministic(&[0; 32], &keypair);
+        let expected = Signature::from_str("e907831f80848d1069a5371b402410364bdf1c5f8307b0084c55f1ce2dca821525f66a4a85ea8b71e482a74f382d2ce5ebeee8fdb2172f477df4900d310536c0").unwrap();
+        assert_eq!(sig, expected);
+        let (pk, _) = keypair.x_only_public_key();
+        assert!(verify(&keypair.sign_schnorr(&[0; 32]), &[0; 32], &pk).is_ok());
+    }
 
-        let kp = Keypair::test_random();
-        let (pk, _parity) = kp.x_only_public_key();
+    #[test]
+    fn schnorr_sign_verify_variable_length_messages() {
+        const LENGTHS: [usize; 11] = [0, 1, 2, 16, 31, 32, 33, 63, 64, 65, 100];
+
+        let kp = Keypair::from_secret_bytes([1; 32]).unwrap();
+        let (pk, _) = kp.x_only_public_key();
 
         let buf = [0xab; 100];
         for len in LENGTHS {
             let msg = &buf[..len];
-            let sig = sign_no_aux_rand(msg, &kp);
-            assert!(verify(&sig, msg, &pk).is_ok());
-
-            // The same bytes at a different length are a different message.
-            for other in LENGTHS.iter().filter(|other| **other != len) {
-                assert!(verify(&sig, &buf[..*other], &pk).is_err());
+            for (signer, sig) in [
+                ("sign", sign(msg, &kp)),
+                ("sign_deterministic", sign_deterministic(msg, &kp)),
+                ("sign_with_aux_rand", sign_with_aux_rand(msg, &kp, &[0xcd; 32])),
+            ] {
+                // The same bytes at a different length are a different message.
+                for other_len in LENGTHS {
+                    let expected =
+                        if len == other_len { Ok(()) } else { Err(Error::IncorrectSignature) };
+                    assert_eq!(
+                        verify(&sig, &buf[..other_len], &pk),
+                        expected,
+                        "{signer}: signed length {len}, verified length {other_len}",
+                    );
+                }
             }
         }
     }

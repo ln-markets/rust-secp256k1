@@ -8,8 +8,8 @@
 //! To minimize dependencies, some functions are feature-gated. The `rand` feature
 //! enables random key generation using a caller-supplied random number generator.
 //! Contexts are automatically re-randomized using available entropy for additional
-//! defense-in-depth sidechannel protection. The `getrandom` feature enables system
-//! randomness; with `std`, CPU timing jitter is used when system randomness is unavailable.
+//! defense-in-depth sidechannel protection. The `getrandom` feature, enabled by `std`, provides
+//! system randomness; with `std` outside Wasm and zkVM, CPU timing jitter is mixed in afterwards.
 //! To de/serialize objects with serde, compile with "serde".
 //! **Important**: `serde` encoding is **not** the same as consensus
 //! encoding!
@@ -122,7 +122,7 @@
 //!
 //! This crate provides the following opt-in Cargo features:
 //!
-//! * `std` - use standard Rust library, enabled by default.
+//! * `std` - use standard Rust library and enable `getrandom`, enabled by default.
 //! * `alloc` - use the `alloc` standard Rust library to provide heap allocations.
 //! * `getrandom` - generate random secret values using the system random number generator.
 //! * `rand` - use `rand` library to provide random generator (e.g. to generate keys).
@@ -130,6 +130,37 @@
 //! * `lowmemory` - optimize the library for low-memory environments.
 //! * `serde` - implements serialization and deserialization for types in this crate using `serde`.
 //!   **Important**: `serde` encoding is **not** the same as consensus encoding!
+//!
+//! ## Randomness
+//!
+//! The `std` feature enables `getrandom` automatically. For `no_std` builds, enable `getrandom`
+//! explicitly to use a platform's randomness source. Its built-in backends work on
+//! [supported targets] without Rust's standard library; `no_std` does not prevent access to
+//! an operating system's RNG.
+//! Targets without a default backend (such as `wasm32-unknown-unknown`) require the application
+//! to configure a [backend].
+//!
+//! Random secret constructors, such as `SecretKey::random` and `Keypair::random`, require
+//! `getrandom` and return an error if obtaining randomness fails. They never fall back to CPU
+//! timing jitter or zeroes. These constructors are unavailable when `getrandom` is disabled.
+//! With `std` outside Wasm and zkVM, CPU timing jitter is mixed into the system randomness.
+//!
+//! Default signing through [`ecdsa::sign`], `ecdsa::RecoverableSignature::sign`, and
+//! [`schnorr::sign`], and context randomization use best-effort randomness for additional
+//! protection. They start with `getrandom` bytes, or zeroes if it is disabled or fails.
+//! With `std` outside Wasm and zkVM, CPU timing jitter is then mixed in. The jitter mixer
+//! requires a working `std::time::Instant` implementation and can panic on targets without clock
+//! support.
+//! Without `std`, disabling `getrandom` also results in zero auxiliary bytes. These fallbacks
+//! are never used to generate secret keys or other random secret values.
+//! For reproducible signatures, use [`ecdsa::sign_deterministic`],
+//! `ecdsa::RecoverableSignature::sign_deterministic`, or [`schnorr::sign_deterministic`].
+//! To supply auxiliary data for ECDSA nonce generation, use [`ecdsa::sign_with_noncedata`].
+//! For recoverable ECDSA signatures, enable the `recovery` feature and use
+//! `ecdsa::RecoverableSignature::sign_ecdsa_recoverable_with_noncedata`.
+//!
+//! [supported targets]: https://docs.rs/getrandom/0.3/#supported-targets
+//! [backend]: https://docs.rs/getrandom/0.3/#opt-in-backends
 //!
 
 // Coding conventions
@@ -580,6 +611,22 @@ mod tests {
     use super::*;
 
     #[test]
+    #[allow(deprecated)] // Check the no_aux_rand compatibility aliases.
+    fn deterministic_signing_aliases() {
+        let sk = SecretKey::from_secret_bytes([2; 32]).unwrap();
+        let msg = Message::from_digest([1; 32]);
+        let keypair = sk.keypair();
+        let sig = schnorr::sign_deterministic(&msg[..], &keypair);
+        assert_eq!(sig, schnorr::sign_no_aux_rand(&msg[..], &keypair));
+        assert_eq!(sig, keypair.sign_schnorr_no_aux_rand(&msg[..]));
+        #[cfg(feature = "alloc")]
+        {
+            let secp = Secp256k1::signing_only();
+            assert_eq!(sig, secp.sign_schnorr_no_aux_rand(&msg[..], &keypair));
+        }
+    }
+
+    #[test]
     #[cfg(feature = "alloc")]
     // In rustc 1.72 this Clippy lint was pulled out of clippy and into rustc, and
     // was made deny-by-default, breaking compilation of this test. Aside from this
@@ -603,7 +650,7 @@ mod tests {
         let (sk, pk) = crate::test_random_keypair();
         let msg = Message::from_digest([2u8; 32]);
         // Try signing
-        assert_eq!(ecdsa::sign(msg, &sk), ecdsa::sign(msg, &sk));
+        assert_eq!(ecdsa::sign_deterministic(msg, &sk), sk.sign_ecdsa_deterministic(msg));
         let sig = ecdsa::sign(msg, &sk);
 
         // Try verifying
@@ -656,7 +703,7 @@ mod tests {
         let (sk, pk) = crate::generate_keypair(&mut rand::rng());
         let msg = Message::from_digest([2u8; 32]);
         // Try signing
-        assert_eq!(ecdsa::sign(msg, &sk), ecdsa::sign(msg, &sk));
+        assert_eq!(ecdsa::sign_deterministic(msg, &sk), ecdsa::sign_deterministic(msg, &sk));
         let sig = ecdsa::sign(msg, &sk);
 
         // Try verifying
@@ -674,7 +721,7 @@ mod tests {
         let (sk, pk) = crate::generate_keypair(&mut rand::rng());
 
         // Try signing
-        assert_eq!(ecdsa::sign(msg, &sk), ecdsa::sign(msg, &sk));
+        assert_eq!(ecdsa::sign_deterministic(msg, &sk), ecdsa::sign_deterministic(msg, &sk));
         let sig = ecdsa::sign(msg, &sk);
 
         // Try verifying
@@ -791,12 +838,13 @@ mod tests {
             assert_eq!(ecdsa::verify(&low_r_sig, msg, &pk), Ok(()));
             let grind_r_sig = ecdsa::sign_grind_r(msg, &sk, 1);
             assert_eq!(ecdsa::verify(&grind_r_sig, msg, &pk), Ok(()));
-            let compact = sig.serialize_compact();
+            let deterministic_sig = ecdsa::sign_deterministic(msg, &sk);
+            let compact = deterministic_sig.serialize_compact();
             if compact[0] < 0x80 {
-                assert_eq!(sig, low_r_sig);
+                assert_eq!(deterministic_sig, low_r_sig);
             } else {
                 #[cfg(not(secp256k1_fuzz))] // mocked sig generation doesn't produce low-R sigs
-                assert_ne!(sig, low_r_sig);
+                assert_ne!(deterministic_sig, low_r_sig);
             }
             #[cfg(not(secp256k1_fuzz))] // mocked sig generation doesn't produce low-R sigs
             assert!(ecdsa::compact_sig_has_zero_first_bit(&low_r_sig.0));
@@ -982,7 +1030,7 @@ mod tests {
 
         let msg = Message::from_digest([1; 32]);
         let sk = SecretKey::from_secret_bytes([2; 32]).unwrap();
-        let sig = ecdsa::sign(msg, &sk);
+        let sig = ecdsa::sign_deterministic(msg, &sk);
         static SIG_BYTES: [u8; 71] = [
             48, 69, 2, 33, 0, 157, 11, 173, 87, 103, 25, 211, 42, 231, 107, 237, 179, 76, 119, 72,
             102, 103, 60, 189, 227, 244, 225, 41, 81, 85, 92, 148, 8, 230, 206, 119, 75, 2, 32, 40,

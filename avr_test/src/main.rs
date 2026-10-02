@@ -115,7 +115,7 @@ fn run() {
     check(ecdsa::verify(&sig, message, &public_key).is_ok(), b"ecdsa verify");
     report(b"ecdsa ok");
 
-    let rec_sig = ecdsa::RecoverableSignature::sign_ecdsa_recoverable(message, &secret_key);
+    let rec_sig = ecdsa::RecoverableSignature::sign(message, &secret_key);
     check(ecdsa::verify(&rec_sig.to_standard(), message, &public_key).is_ok(), b"recoverable");
     // Recovery round trips through `c_int`, which is the type that has to narrow
     // to 16 bits on this target.

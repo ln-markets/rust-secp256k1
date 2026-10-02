@@ -16,7 +16,7 @@ fn sign_recovery(
 ) -> Result<ecdsa::RecoverableSignature, Error> {
     let msg = Message::from_digest(msg_digest);
     let seckey = SecretKey::from_secret_bytes(seckey)?;
-    Ok(ecdsa::RecoverableSignature::sign_ecdsa_recoverable(msg, &seckey))
+    Ok(ecdsa::RecoverableSignature::sign(msg, &seckey))
 }
 
 fn main() {

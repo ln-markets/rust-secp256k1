@@ -267,9 +267,15 @@ impl SecretKey {
         }
     }
 
-    /// Constructs an ECDSA signature for `msg`.
+    /// Constructs an ECDSA signature for `msg` with best-effort auxiliary randomness.
     #[inline]
     pub fn sign_ecdsa(&self, msg: impl Into<Message>) -> ecdsa::Signature { ecdsa::sign(msg, self) }
+
+    /// Constructs a deterministic ECDSA signature for `msg` without auxiliary randomness.
+    #[inline]
+    pub fn sign_ecdsa_deterministic(&self, msg: impl Into<Message>) -> ecdsa::Signature {
+        ecdsa::sign_deterministic(msg, self)
+    }
 
     /// Returns the [`Keypair`] for this [`SecretKey`].
     ///

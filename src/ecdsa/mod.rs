@@ -297,8 +297,16 @@ fn sign_ecdsa_with_noncedata_pointer(
     }
 }
 
-/// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
+/// Constructs a signature for `msg` using the secret key `sk` and an RFC6979 nonce
+/// mixed with best-effort auxiliary randomness.
+/// Use [`sign_deterministic`] when reproducible signatures are required.
 pub fn sign(msg: impl Into<Message>, sk: &SecretKey) -> Signature {
+    sign_ecdsa_with_noncedata_pointer(msg, sk, Some(&crate::random::weak_random32()))
+}
+
+/// Constructs a deterministic signature for `msg` using the secret key `sk` and RFC6979 nonce.
+/// No auxiliary randomness is used. Prefer [`sign`] unless reproducible signatures are required.
+pub fn sign_deterministic(msg: impl Into<Message>, sk: &SecretKey) -> Signature {
     sign_ecdsa_with_noncedata_pointer(msg, sk, None)
 }
 
@@ -387,8 +395,8 @@ pub fn sign_low_r(msg: impl Into<Message>, sk: &SecretKey) -> Signature {
 }
 
 impl<C: Signing> Secp256k1<C> {
-    /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
-    /// Requires a signing-capable context.
+    /// Constructs a signature for `msg` using the secret key `sk` and an RFC6979 nonce
+    /// mixed with best-effort auxiliary randomness. Requires a signing-capable context.
     #[deprecated(since = "0.33.0", note = "use ecdsa::sign instead")]
     pub fn sign_ecdsa(&self, msg: impl Into<Message>, sk: &SecretKey) -> Signature {
         self::sign(msg, sk)

@@ -789,15 +789,15 @@ impl Keypair {
         XOnlyPublicKey::from_keypair(self)
     }
 
-    /// Constructs a schnorr signature for `msg`.
+    /// Constructs a schnorr signature for `msg` with best-effort auxiliary randomness.
     #[inline]
-    #[cfg(all(feature = "rand", feature = "std"))]
     pub fn sign_schnorr(&self, msg: &[u8]) -> schnorr::Signature { schnorr::sign(msg, self) }
 
     /// Constructs a schnorr signature without aux rand for `msg`.
+    #[deprecated(note = "use schnorr::sign_deterministic instead")]
     #[inline]
     pub fn sign_schnorr_no_aux_rand(&self, msg: &[u8]) -> schnorr::Signature {
-        schnorr::sign_no_aux_rand(msg, self)
+        schnorr::sign_deterministic(msg, self)
     }
 
     /// Attempts to erase the secret within the underlying array.
@@ -2260,8 +2260,8 @@ mod test {
             assert_eq!(got.0.underlying_bytes(), want.0.underlying_bytes());
             assert_eq!(got.x_only_public_key(), (xonly, Parity::Even));
 
-            let sig = got.sign_schnorr_no_aux_rand(msg);
-            assert_eq!(sig, want.sign_schnorr_no_aux_rand(msg));
+            let sig = schnorr::sign_deterministic(msg, &got);
+            assert_eq!(sig, schnorr::sign_deterministic(msg, &want));
             xonly.verify(msg, &sig).expect("signature must verify under the x-only public key");
         }
     }
