@@ -1575,7 +1575,7 @@ mod fuzz_dummy {
         // avoid being overly slow here. We do so by having a static context and copying it into
         // new buffers instead of recalculating it. Because we shouldn't rely on std, we use a
         // simple hand-written OnceFlag built out of an atomic to gate the global static.
-        let mut have_ctx = HAVE_PREALLOCATED_CONTEXT.load(Ordering::Relaxed);
+        let mut have_ctx = HAVE_PREALLOCATED_CONTEXT.load(Ordering::Acquire);
         while have_ctx != HAVE_CONTEXT_DONE {
             if have_ctx == HAVE_CONTEXT_NONE {
                 have_ctx = HAVE_PREALLOCATED_CONTEXT.swap(HAVE_CONTEXT_WORKING, Ordering::AcqRel);
