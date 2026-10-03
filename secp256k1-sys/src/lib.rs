@@ -477,6 +477,16 @@ const DUMMY_KEYPAIR: [c_uchar; 96] = [
 /// Does a best attempt at secure erasure using Rust intrinsics.
 ///
 /// The implementation is based on the approach used by the [`zeroize`](https://docs.rs/zeroize) crate.
+///
+/// # Limitations
+///
+/// This is intended for types that could be `Copy` with no indirection, such as byte arrays.
+/// It thus has two limitations:
+///
+/// * Only the `size_of::<T>()` bytes at `dst` are overwritten. Bytes behind a pointer on the heap
+///   are untouched.
+/// * The old value of `*dst` is overwritten without running its destructor. Passing a `T` that
+///   owns a resource leaks it.
 #[inline(always)]
 pub fn non_secure_erase_impl<T>(dst: &mut T, src: T) {
     use core::sync::atomic;
