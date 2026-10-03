@@ -1293,14 +1293,19 @@ pub unsafe extern "C" fn rustsecp256k1_v0_14_context_create(flags: c_uint) -> No
 ///  `ctx` must be a valid pointer to a block of memory created using [`secp256k1_context_create`].
 #[cfg(all(feature = "alloc", not(rust_secp_no_symbol_renaming)))]
 pub unsafe fn secp256k1_context_destroy(ctx: NonNull<Context>) {
-    rustsecp256k1_v0_14_context_destroy(ctx)
+    rustsecp256k1_v0_14_context_destroy(ctx.as_ptr())
 }
 
 #[no_mangle]
 #[allow(clippy::missing_safety_doc)] // Documented above.
 #[cfg(all(feature = "alloc", not(rust_secp_no_symbol_renaming)))]
-pub unsafe extern "C" fn rustsecp256k1_v0_14_context_destroy(mut ctx: NonNull<Context>) {
+pub unsafe extern "C" fn rustsecp256k1_v0_14_context_destroy(ctx: *mut Context) {
     use crate::alloc::alloc;
+
+    let mut ctx = match NonNull::new(ctx) {
+        Some(ctx) => ctx,
+        None => return, // Defined as no-op.
+    };
     secp256k1_context_preallocated_destroy(ctx);
     let ctx: *mut Context = ctx.as_mut();
     let ptr = (ctx as *mut u8).sub(ALIGN_TO);
@@ -2183,5 +2188,13 @@ mod tests {
         let test = CString::new(orig).unwrap();
 
         assert_eq!(orig.len(), unsafe { strlen(test.as_ptr().cast()) });
+    }
+
+    #[cfg(all(feature = "alloc", not(rust_secp_no_symbol_renaming)))]
+    #[test]
+    fn context_destroy_null_is_noop() {
+        use super::rustsecp256k1_v0_14_context_destroy;
+
+        unsafe { rustsecp256k1_v0_14_context_destroy(core::ptr::null_mut()) };
     }
 }
