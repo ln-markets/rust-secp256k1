@@ -1476,7 +1476,16 @@ impl_array_newtype!(MusigSecNonce, c_uchar, MUSIG_SECNONCE_SIZE);
 impl_secret_debug!(MusigSecNonce);
 
 impl MusigSecNonce {
-    pub fn dangerous_from_bytes(bytes: [c_uchar; MUSIG_SECNONCE_SIZE]) -> Self {
+    /// Creates a new [`MusigSecNonce`] from a 132 byte array.
+    ///
+    /// # Safety
+    ///
+    /// This function does not validate the provided bytes. Since malformed nonces will cause
+    /// process aborts when used, the provided bytes must form a valid representation of a secret
+    /// nonce from the linked libsecp256k1 version. It is thus strongly recommended to only call
+    /// this constructor with unmodified output from [`MusigSecNonce::dangerous_into_bytes`],
+    /// produced by the same libsecp256k1 version on the same platform.
+    pub unsafe fn dangerous_from_bytes(bytes: [c_uchar; MUSIG_SECNONCE_SIZE]) -> Self {
         MusigSecNonce(bytes)
     }
 
@@ -2150,8 +2159,8 @@ mod tests {
 
         let mut other = [0xab; MUSIG_SECNONCE_SIZE];
         other[MUSIG_SECNONCE_SIZE - 1] ^= 1;
-        let nonce = MusigSecNonce::dangerous_from_bytes([0xab; MUSIG_SECNONCE_SIZE]);
-        let other_nonce = MusigSecNonce::dangerous_from_bytes(other);
+        let nonce = unsafe { MusigSecNonce::dangerous_from_bytes([0xab; MUSIG_SECNONCE_SIZE]) };
+        let other_nonce = unsafe { MusigSecNonce::dangerous_from_bytes(other) };
 
         let debug = format!("{:?}", nonce);
         assert!(!debug.contains("abababab"));
