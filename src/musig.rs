@@ -975,7 +975,15 @@ impl SecretNonce {
     /// Creates a new [`SecretNonce`] from a 32 byte array.
     ///
     /// Refer to the warnings on [`SecretNonce::dangerous_into_bytes`] for more details.
-    pub fn dangerous_from_bytes(array: [u8; secp256k1_sys::MUSIG_SECNONCE_SIZE]) -> Self {
+    ///
+    /// # Safety
+    ///
+    /// This function does not validate the provided bytes. Since malformed nonces will cause
+    /// process aborts when used, the provided bytes must form a valid representation of a secret
+    /// nonce from the linked libsecp256k1 version. It is thus strongly recommended to only call
+    /// this constructor with unmodified output from [`SecretNonce::dangerous_into_bytes`],
+    /// produced by the same libsecp256k1 version on the same platform.
+    pub unsafe fn dangerous_from_bytes(array: [u8; secp256k1_sys::MUSIG_SECNONCE_SIZE]) -> Self {
         SecretNonce(ffi::MusigSecNonce::dangerous_from_bytes(array))
     }
 
