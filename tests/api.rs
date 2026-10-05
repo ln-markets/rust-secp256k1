@@ -38,8 +38,7 @@ struct SecretStructs {
     a: SecretKey,
     b: ecdh::SharedSecret,
     c: Keypair,
-    // FIXME should be renamed
-    d: ellswift::ElligatorSwiftSharedSecret,
+    d: ellswift::SharedSecret,
 }
 
 macro_rules! bytes_rtt_test {
@@ -76,6 +75,14 @@ macro_rules! secret_bytes_rtt_test {
     };
 }
 secret_bytes_rtt_test!(secret_rtt_a, SecretKey);
-secret_bytes_rtt_test!(secret_rtt_d, ellswift::ElligatorSwiftSharedSecret);
+secret_bytes_rtt_test!(secret_rtt_d, ellswift::SharedSecret);
 secret_bytes_rtt_test!(secret_rtt_b, ecdh::SharedSecret);
-// FIXME unsure about Keypair -- it currently only roundtrips through secret keys
+
+// Keypair has no as_secret_bytes(), so it needs a separate API check.
+// Reconstructing from secret bytes derives the public key again.
+fn secret_rtt_c(obj: &Keypair) {
+    let bytes = obj.to_secret_bytes();
+    let roundtripped = Keypair::from_secret_bytes(bytes).unwrap();
+    assert_eq!(*obj, roundtripped);
+    obj.clone().non_secure_erase();
+}
