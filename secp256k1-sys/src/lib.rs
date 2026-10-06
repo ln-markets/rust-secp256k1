@@ -1485,9 +1485,8 @@ impl_array_newtype!(MusigKeyAggCache, c_uchar, MUSIG_KEYAGG_SIZE);
 impl_raw_debug!(MusigKeyAggCache);
 
 #[repr(C)]
-#[derive(Copy, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct MusigSecNonce([c_uchar; MUSIG_SECNONCE_SIZE]);
-impl_array_newtype!(MusigSecNonce, c_uchar, MUSIG_SECNONCE_SIZE);
 impl_secret_debug!(MusigSecNonce);
 
 impl MusigSecNonce {
@@ -1515,6 +1514,20 @@ impl MusigSecNonce {
     #[inline]
     pub fn non_secure_erase(&mut self) {
         non_secure_erase_impl(&mut self.0, [0u8; MUSIG_SECNONCE_SIZE]);
+    }
+}
+
+impl crate::CPtr for MusigSecNonce {
+    type Target = c_uchar;
+
+    fn as_c_ptr(&self) -> *const Self::Target {
+        let MusigSecNonce(dat) = self;
+        dat.as_ptr()
+    }
+
+    fn as_mut_c_ptr(&mut self) -> *mut Self::Target {
+        let &mut MusigSecNonce(ref mut dat) = self;
+        dat.as_mut_ptr()
     }
 }
 
@@ -2206,4 +2219,23 @@ mod tests {
 
         unsafe { rustsecp256k1_v0_14_context_destroy(core::ptr::null_mut()) };
     }
+
+    macro_rules! assert_not_impl {
+        ($type:ty: $trait:path) => {
+            const _: fn() = || {
+                struct Invalid;
+                trait AmbiguousIfImpl<A> {
+                    fn marker() {}
+                }
+                impl<T: ?Sized> AmbiguousIfImpl<()> for T {}
+                impl<T: ?Sized + $trait> AmbiguousIfImpl<Invalid> for T {}
+
+                let _ = <$type as AmbiguousIfImpl<_>>::marker;
+            };
+        };
+    }
+
+    assert_not_impl!(super::MusigSecNonce: AsRef<[u8; super::MUSIG_SECNONCE_SIZE]>);
+    assert_not_impl!(super::MusigSecNonce: Copy);
+    assert_not_impl!(super::MusigSecNonce: Clone);
 }
