@@ -5,7 +5,7 @@ use core::mem::ManuallyDrop;
 use core::ptr::NonNull;
 
 #[cfg(feature = "alloc")]
-pub use self::alloc_only::{All, SignOnly, VerifyOnly};
+pub use self::alloc_only::{All, AllocatedContext, SignOnly, VerifyOnly};
 use crate::ffi::types::{c_uint, c_void, AlignedType};
 use crate::ffi::{self, CPtr};
 use crate::{Error, Secp256k1};
@@ -173,6 +173,18 @@ mod alloc_only {
             alloc::dealloc(ptr, layout);
         }
     }
+
+    /// Marker trait for contexts whose memory is allocated on the heap by this crate.
+    ///
+    /// The inverse of this is the [`PreallocatedContext`] trait, which is implemented for
+    /// contexts which point to arbitrary (possibly stack) memory not allocated by the crate.
+    ///
+    /// [`PreallocatedContext`]: super::PreallocatedContext
+    pub trait AllocatedContext: Context {}
+
+    impl AllocatedContext for SignOnly {}
+    impl AllocatedContext for VerifyOnly {}
+    impl AllocatedContext for All {}
 
     impl<C: Context> Secp256k1<C> {
         /// Lets you create a context in a generic manner (sign/verify/all).
