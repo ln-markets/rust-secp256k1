@@ -495,4 +495,29 @@ mod tests {
             with_raw_global_context(|_| rerandomize_global_context(&[4; 32]), seed);
         }
     }
+
+    macro_rules! assert_not_impl {
+        ($type:ty: $trait:path) => {
+            const _: fn() = || {
+                struct Invalid;
+                trait AmbiguousIfImpl<A> {
+                    fn marker() {}
+                }
+                impl<T: ?Sized> AmbiguousIfImpl<()> for T {}
+                impl<T: ?Sized + $trait> AmbiguousIfImpl<Invalid> for T {}
+
+                let _ = <$type as AmbiguousIfImpl<_>>::marker;
+            };
+        };
+    }
+
+    assert_not_impl!(Secp256k1<AllPreallocated<'static>>: Clone);
+    assert_not_impl!(Secp256k1<SignOnlyPreallocated<'static>>: Clone);
+    assert_not_impl!(Secp256k1<VerifyOnlyPreallocated<'static>>: Clone);
+    #[cfg(feature = "alloc")]
+    assert_not_impl!(AllPreallocated<'static>: AllocatedContext);
+    #[cfg(feature = "alloc")]
+    assert_not_impl!(SignOnlyPreallocated<'static>: AllocatedContext);
+    #[cfg(feature = "alloc")]
+    assert_not_impl!(VerifyOnlyPreallocated<'static>: AllocatedContext);
 }
