@@ -186,7 +186,7 @@ mod alloc_only {
     impl AllocatedContext for VerifyOnly {}
     impl AllocatedContext for All {}
 
-    impl<C: Context> Secp256k1<C> {
+    impl<C: AllocatedContext> Secp256k1<C> {
         /// Lets you create a context in a generic manner (sign/verify/all).
         ///
         /// If `rand` and `std` feature is enabled, context will have been randomized using
@@ -267,7 +267,7 @@ mod alloc_only {
         fn default() -> Self { Self::new() }
     }
 
-    impl<C: Context> Clone for Secp256k1<C> {
+    impl<C: AllocatedContext> Clone for Secp256k1<C> {
         fn clone(&self) -> Secp256k1<C> {
             let size = unsafe { ffi::secp256k1_context_preallocated_clone_size(self.ctx.as_ptr()) };
             let layout = alloc::Layout::from_size_align(size, ALIGN_TO).unwrap();
