@@ -283,8 +283,9 @@ impl ElligatorSwift {
 /// The result of [`ElligatorSwift::shared_secret`], which is a shared secret
 /// computed from the x-only ECDH using both parties' public keys ([`ElligatorSwift`] encoded) and our own
 /// private key.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SharedSecret([u8; 32]);
+impl_display_secret!(SharedSecret);
 impl_non_secure_erase!(SharedSecret, 0, [0u8; 32]);
 
 impl SharedSecret {

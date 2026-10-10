@@ -8,7 +8,7 @@ use crate::constants::SECRET_KEY_SIZE;
 use crate::ecdh::SharedSecret;
 use crate::key::{Keypair, SecretKey};
 use crate::musig::SessionSecretRand;
-use crate::to_hex;
+use crate::{ellswift, to_hex};
 
 /// Compares two byte arrays in constant time to help prevent side channel attacks.
 pub(crate) fn compare_array_eq_const<const N: usize>(a: &[u8; N], b: &[u8; N]) -> bool {
@@ -205,6 +205,36 @@ impl SharedSecret {
     ///     format!("DisplaySecret(\"{}\")", secret.display_secret())
     /// );
     /// # }
+    /// ```
+    #[inline]
+    pub fn display_secret(&self) -> DisplaySecret {
+        DisplaySecret { secret: self.to_secret_bytes() }
+    }
+}
+
+impl ellswift::SharedSecret {
+    /// Formats the explicit byte value of the shared secret kept inside the type as a
+    /// little-endian hexadecimal string using the provided formatter.
+    ///
+    /// This is the only method that outputs the actual shared secret value, and, thus,
+    /// should be used with extreme caution.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use secp256k1::ellswift::SharedSecret;
+    ///
+    /// let secret = SharedSecret::from_secret_bytes([0x01; 32]);
+    /// // Here we explicitly display the secret value:
+    /// assert_eq!(
+    ///     format!("{}", secret.display_secret()),
+    ///     "0101010101010101010101010101010101010101010101010101010101010101"
+    /// );
+    /// // Also, we can explicitly display with `Debug`:
+    /// assert_eq!(
+    ///     format!("{:?}", secret.display_secret()),
+    ///     format!("DisplaySecret(\"{}\")", secret.display_secret())
+    /// );
     /// ```
     #[inline]
     pub fn display_secret(&self) -> DisplaySecret {
