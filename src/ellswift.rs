@@ -448,6 +448,14 @@ mod tests {
         );
         assert_eq!(pk, SharedSecret([0xff; 32]));
     }
+
+    #[test]
+    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    fn shared_secret_debug_output() {
+        let secret = SharedSecret::from_secret_bytes([0xab; 32]);
+        assert_eq!(format!("{:?}", secret), "SharedSecret(a64e2316a72b2e7e)");
+    }
+
     #[test]
     #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
     fn ellswift_ecdh_test() {
