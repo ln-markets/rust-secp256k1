@@ -283,10 +283,20 @@ impl ElligatorSwift {
 /// The result of [`ElligatorSwift::shared_secret`], which is a shared secret
 /// computed from the x-only ECDH using both parties' public keys ([`ElligatorSwift`] encoded) and our own
 /// private key.
-#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+// The derived `Hash` hashes the same bytes that the manual constant-time `PartialEq` compares.
+#[allow(clippy::derived_hash_with_manual_eq)]
+#[derive(Copy, Clone, PartialOrd, Ord, Hash)]
 pub struct SharedSecret([u8; 32]);
 impl_display_secret!(SharedSecret);
 impl_non_secure_erase!(SharedSecret, 0, [0u8; 32]);
+
+impl PartialEq for SharedSecret {
+    /// This implementation is designed to be constant time to help prevent side channel attacks.
+    #[inline]
+    fn eq(&self, other: &Self) -> bool { crate::secret::compare_array_eq_const(&self.0, &other.0) }
+}
+
+impl Eq for SharedSecret {}
 
 impl SharedSecret {
     /// Creates shared secret from bytes.
