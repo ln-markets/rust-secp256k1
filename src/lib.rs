@@ -688,9 +688,6 @@ mod tests {
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
     fn signature_serialize_roundtrip() {
-        let mut s = Secp256k1::new();
-        s.randomize(&mut rand::rng());
-
         for _ in 0..100 {
             let msg = crate::random_32_bytes(&mut rand::rng());
             let msg = Message::from_digest(msg);
@@ -778,9 +775,6 @@ mod tests {
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
     fn sign_and_verify_ecdsa() {
-        let mut s = Secp256k1::new();
-        s.randomize(&mut rand::rng());
-
         let noncedata = [42u8; 32];
         for _ in 0..100 {
             let msg = crate::random_32_bytes(&mut rand::rng());
@@ -812,9 +806,6 @@ mod tests {
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
     fn sign_and_verify_extreme() {
-        let mut s = Secp256k1::new();
-        s.randomize(&mut rand::rng());
-
         // Wild keys: 1, CURVE_ORDER - 1
         // Wild msgs: 1, CURVE_ORDER - 1
         let mut wild_keys = [[0u8; 32]; 2];
@@ -846,9 +837,6 @@ mod tests {
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
     fn sign_and_verify_fail() {
-        let mut s = Secp256k1::new();
-        s.randomize(&mut rand::rng());
-
         let msg = crate::random_32_bytes(&mut rand::rng());
         let msg = Message::from_digest(msg);
 
