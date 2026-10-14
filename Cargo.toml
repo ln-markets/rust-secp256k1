@@ -20,7 +20,6 @@ std = ["alloc", "secp256k1-sys/std", "rand?/std", "rand?/std_rng", "rand?/thread
 alloc = ["secp256k1-sys/alloc"]
 recovery = ["secp256k1-sys/recovery"]
 lowmemory = ["secp256k1-sys/lowmemory"]
-global-context = ["std"]
 arbitrary = ["dep:arbitrary"]
 
 [dependencies]
