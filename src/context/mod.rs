@@ -5,7 +5,7 @@ use core::mem::ManuallyDrop;
 use core::ptr::NonNull;
 
 #[cfg(feature = "alloc")]
-pub use self::alloc_only::{All, SignOnly, VerifyOnly};
+pub use self::alloc_only::{All, AllocatedContext, SignOnly, VerifyOnly};
 use crate::ffi::types::{c_uint, c_void, AlignedType};
 use crate::ffi::{self, CPtr};
 use crate::{Error, Secp256k1};
@@ -183,7 +183,19 @@ mod alloc_only {
         }
     }
 
-    impl<C: Context> Secp256k1<C> {
+    /// Marker trait for contexts whose memory is allocated on the heap by this crate.
+    ///
+    /// The inverse of this is the [`PreallocatedContext`] trait, which is implemented for
+    /// contexts which point to arbitrary (possibly stack) memory not allocated by the crate.
+    ///
+    /// [`PreallocatedContext`]: super::PreallocatedContext
+    pub trait AllocatedContext: Context {}
+
+    impl AllocatedContext for SignOnly {}
+    impl AllocatedContext for VerifyOnly {}
+    impl AllocatedContext for All {}
+
+    impl<C: AllocatedContext> Secp256k1<C> {
         /// Lets you create a context in a generic manner (sign/verify/all).
         ///
         /// If `rand` and `std` feature is enabled, context will have been randomized using
@@ -264,7 +276,7 @@ mod alloc_only {
         fn default() -> Self { Self::new() }
     }
 
-    impl<C: Context> Clone for Secp256k1<C> {
+    impl<C: AllocatedContext> Clone for Secp256k1<C> {
         fn clone(&self) -> Secp256k1<C> {
             let size = unsafe { ffi::secp256k1_context_preallocated_clone_size(self.ctx.as_ptr()) };
             let layout = alloc::Layout::from_size_align(size, ALIGN_TO).unwrap();
@@ -492,4 +504,29 @@ mod tests {
             with_raw_global_context(|_| rerandomize_global_context(&[4; 32]), seed);
         }
     }
+
+    macro_rules! assert_not_impl {
+        ($type:ty: $trait:path) => {
+            const _: fn() = || {
+                struct Invalid;
+                trait AmbiguousIfImpl<A> {
+                    fn marker() {}
+                }
+                impl<T: ?Sized> AmbiguousIfImpl<()> for T {}
+                impl<T: ?Sized + $trait> AmbiguousIfImpl<Invalid> for T {}
+
+                let _ = <$type as AmbiguousIfImpl<_>>::marker;
+            };
+        };
+    }
+
+    assert_not_impl!(Secp256k1<AllPreallocated<'static>>: Clone);
+    assert_not_impl!(Secp256k1<SignOnlyPreallocated<'static>>: Clone);
+    assert_not_impl!(Secp256k1<VerifyOnlyPreallocated<'static>>: Clone);
+    #[cfg(feature = "alloc")]
+    assert_not_impl!(AllPreallocated<'static>: AllocatedContext);
+    #[cfg(feature = "alloc")]
+    assert_not_impl!(SignOnlyPreallocated<'static>: AllocatedContext);
+    #[cfg(feature = "alloc")]
+    assert_not_impl!(VerifyOnlyPreallocated<'static>: AllocatedContext);
 }
