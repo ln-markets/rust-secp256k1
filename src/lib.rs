@@ -70,7 +70,6 @@
 //! Alternately, keys and messages can be parsed from slices, like
 //!
 //! ```rust
-//! # #[cfg(feature = "alloc")] {
 //! use secp256k1::{ecdsa, Message, SecretKey, PublicKey};
 //! # fn compute_hash(_: &[u8]) -> [u8; 32] { [0xab; 32] }
 //!
@@ -82,13 +81,11 @@
 //!
 //! let sig = ecdsa::sign(message, &secret_key);
 //! assert!(ecdsa::verify(&sig, message, &public_key).is_ok());
-//! # }
 //! ```
 //!
 //! Users who only want to verify signatures can do so:
 //!
 //! ```rust
-//! # #[cfg(feature = "alloc")] {
 //! use secp256k1::{ecdsa, Message, PublicKey};
 //!
 //! let public_key = PublicKey::from_slice(&[
@@ -119,7 +116,6 @@
 //!
 //! # #[cfg(not(secp256k1_fuzz))]
 //! assert!(ecdsa::verify(&sig, message, &public_key).is_ok());
-//! # }
 //! ```
 //!
 //! ## Crate features/optional dependencies
@@ -639,7 +635,6 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     #[ignore] // Panicking from C may trap (SIGILL) intentionally, so we test this manually.
-    #[cfg(feature = "alloc")]
     fn test_panic_raw_ctx_should_terminate_abnormally() {
         // Trying to use an all-zeros public key should cause an ARG_CHECK to trigger.
         let pk = PublicKey::from(unsafe { ffi::PublicKey::new() });

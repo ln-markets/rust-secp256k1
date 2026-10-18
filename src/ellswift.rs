@@ -111,11 +111,9 @@ impl ElligatorSwift {
     /// entropy.
     /// # Example
     /// ```
-    /// # #[cfg(feature = "alloc")] {
-    ///     use secp256k1::{ellswift::ElligatorSwift, PublicKey, SecretKey};
-    ///     let sk = SecretKey::from_secret_bytes([1; 32]).unwrap();
-    ///     let es = ElligatorSwift::from_seckey(sk, None);
-    /// # }
+    /// use secp256k1::{ellswift::ElligatorSwift, PublicKey, SecretKey};
+    /// let sk = SecretKey::from_secret_bytes([1; 32]).unwrap();
+    /// let es = ElligatorSwift::from_seckey(sk, None);
     /// ```
     pub fn from_seckey(sk: SecretKey, aux_rand: Option<[u8; 32]>) -> ElligatorSwift {
         let mut es_out = [0u8; constants::ELLSWIFT_ENCODING_SIZE];
@@ -150,12 +148,10 @@ impl ElligatorSwift {
     ///
     /// # Example
     /// ```
-    /// # #[cfg(feature = "alloc")] {
-    ///     use secp256k1::{ellswift::ElligatorSwift, PublicKey, SecretKey};
-    ///     let sk = SecretKey::from_secret_bytes([1; 32]).unwrap();
-    ///     let pk = PublicKey::from_secret_key(&sk);
-    ///     let es = ElligatorSwift::from_pubkey(pk);
-    /// # }
+    /// use secp256k1::{ellswift::ElligatorSwift, PublicKey, SecretKey};
+    /// let sk = SecretKey::from_secret_bytes([1; 32]).unwrap();
+    /// let pk = PublicKey::from_secret_key(&sk);
+    /// let es = ElligatorSwift::from_pubkey(pk);
     ///
     /// ```
     #[deprecated(since = "0.33.0", note = "use from_pubkey_with_rnd instead")]
@@ -172,24 +168,22 @@ impl ElligatorSwift {
     /// the x-only Elliptic Curve Diffie-Hellman (ECDH) shared secret between Alice and Bob.
     /// # Example
     /// ```
-    /// # #[cfg(feature = "alloc")] {
-    ///     use secp256k1::{
-    ///         ellswift::{ElligatorSwift, Party},
-    ///         PublicKey, SecretKey, XOnlyPublicKey,
-    ///     };
-    ///     use core::str::FromStr;
+    /// use secp256k1::{
+    ///     ellswift::{ElligatorSwift, Party},
+    ///     PublicKey, SecretKey, XOnlyPublicKey,
+    /// };
+    /// use core::str::FromStr;
     ///
-    ///     let alice_sk = SecretKey::from_str("e714e76bdd67ad9f495683c37934148f4efc25ce3f01652c8a906498339e1f3a").unwrap();
-    ///     let bob_sk = SecretKey::from_str("b6c4b0e2f8c4359caf356a618cd1649d18790a1d67f7c2d1e4760e04c785db4f").unwrap();
+    /// let alice_sk = SecretKey::from_str("e714e76bdd67ad9f495683c37934148f4efc25ce3f01652c8a906498339e1f3a").unwrap();
+    /// let bob_sk = SecretKey::from_str("b6c4b0e2f8c4359caf356a618cd1649d18790a1d67f7c2d1e4760e04c785db4f").unwrap();
     ///
-    ///     let alice_es = ElligatorSwift::from_seckey(alice_sk, None);
-    ///     let bob_es = ElligatorSwift::from_seckey(bob_sk, None);
+    /// let alice_es = ElligatorSwift::from_seckey(alice_sk, None);
+    /// let bob_es = ElligatorSwift::from_seckey(bob_sk, None);
     ///
-    ///     let alice_shared_secret = ElligatorSwift::shared_secret(alice_es, bob_es, alice_sk, Party::Initiator);
-    ///     let bob_shared_secret = ElligatorSwift::shared_secret(alice_es, bob_es, bob_sk, Party::Responder);
+    /// let alice_shared_secret = ElligatorSwift::shared_secret(alice_es, bob_es, alice_sk, Party::Initiator);
+    /// let bob_shared_secret = ElligatorSwift::shared_secret(alice_es, bob_es, bob_sk, Party::Responder);
     ///
-    ///     assert_eq!(alice_shared_secret, bob_shared_secret);
-    /// # }
+    /// assert_eq!(alice_shared_secret, bob_shared_secret);
     /// ```
     pub fn shared_secret(
         ellswift_a: ElligatorSwift,
@@ -375,14 +369,14 @@ mod tests {
     use core::str::FromStr;
 
     use crate::ellswift::ElligatorSwift;
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     use crate::ellswift::{Party, SharedSecret};
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     use crate::SecretKey;
     use crate::{from_hex, PublicKey, XOnlyPublicKey};
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn test_elligator_swift_rtt() {
         // Test that we can round trip an ElligatorSwift encoding
         let public_key =
@@ -394,7 +388,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn test_from_pubkey_with_rnd_rtt() {
         let public_key =
             PublicKey::from_secret_key(&SecretKey::from_secret_bytes([1u8; 32]).unwrap());
@@ -415,7 +409,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn test_create_elligator_swift_create_rtt() {
         // Test that we can round trip an ElligatorSwift created from a secret key
         let rand32 = [1u8; 32];
@@ -428,7 +422,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn test_create_elligator_swift_new() {
         let got = ElligatorSwift::new(SecretKey::from_secret_bytes([1u8; 32]).unwrap(), [1u8; 32]);
 
@@ -440,7 +434,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn test_xdh_with_custom_hasher() {
         // Test the ECDH with a custom hash function
         let rand32 = [1u8; 32];
@@ -460,14 +454,14 @@ mod tests {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn shared_secret_debug_output() {
         let secret = SharedSecret::from_secret_bytes([0xab; 32]);
         assert_eq!(format!("{:?}", secret), "SharedSecret(a64e2316a72b2e7e)");
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn ellswift_ecdh_test() {
         let tests = vec![
             (

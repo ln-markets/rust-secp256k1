@@ -33,12 +33,10 @@ use crate::{constants, ecdsa, from_hex, schnorr, Message, Scalar, Secp256k1};
 /// Basic usage:
 ///
 /// ```
-/// # #[cfg(feature =  "alloc")] {
 /// use secp256k1::{SecretKey, PublicKey};
 ///
 /// let secret_key = SecretKey::from_secret_bytes([0xcd; 32]).expect("32 bytes, within curve order");
 /// let public_key = PublicKey::from_secret_key(&secret_key);
-/// # }
 /// ```
 /// [`bincode`]: https://docs.rs/bincode
 /// [`cbor`]: https://docs.rs/cbor
@@ -1558,7 +1556,7 @@ mod test {
     }
 
     #[test]
-    #[cfg(all(feature = "rand", feature = "alloc"))]
+    #[cfg(feature = "rand")]
     fn test_out_of_range() {
         struct BadRng(u8);
         impl RngCore for BadRng {
@@ -1618,7 +1616,7 @@ mod test {
     }
 
     #[test]
-    #[cfg(all(feature = "rand", feature = "alloc"))]
+    #[cfg(feature = "rand")]
     fn test_debug_output() {
         let (sk, _) = crate::generate_keypair(&mut SmallRng::from_seed([0; 16]));
 
@@ -1632,7 +1630,6 @@ mod test {
     }
 
     #[test]
-    #[cfg(feature = "alloc")]
     fn test_display_output() {
         #[rustfmt::skip]
         static SK_BYTES: [u8; 32] = [
@@ -1734,7 +1731,7 @@ mod test {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))]
-    #[cfg(all(feature = "alloc", feature = "rand"))]
+    #[cfg(feature = "rand")]
     fn test_pubkey_serialize() {
         let (_, pk1) = crate::generate_keypair(&mut SmallRng::from_seed([1; 16]));
         assert_eq!(
@@ -1955,7 +1952,7 @@ mod test {
     }
 
     #[test]
-    #[cfg(all(feature = "serde", feature = "alloc"))]
+    #[cfg(feature = "serde")]
     fn test_serde() {
         use serde_test::{assert_tokens, Configure, Token};
         #[rustfmt::skip]
@@ -2090,7 +2087,7 @@ mod test {
         assert_tokens(&sk.readable(), &[Token::String(SK_STR)]);
     }
 
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn keys() -> (SecretKey, PublicKey, Keypair, XOnlyPublicKey) {
         #[rustfmt::skip]
         static SK_BYTES: [u8; 32] = [
@@ -2122,7 +2119,7 @@ mod test {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn convert_public_key_to_xonly_public_key() {
         let (_sk, pk, _kp, want) = keys();
         let (got, parity) = pk.x_only_public_key();
@@ -2132,7 +2129,7 @@ mod test {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn convert_secret_key_to_public_key() {
         let (sk, want, _kp, _xonly) = keys();
         let got = sk.public_key();
@@ -2141,7 +2138,7 @@ mod test {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn convert_secret_key_to_x_only_public_key() {
         let (sk, _pk, _kp, want) = keys();
         let (got, parity) = sk.x_only_public_key();
@@ -2151,7 +2148,7 @@ mod test {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn convert_keypair_to_public_key() {
         let (_sk, want, kp, _xonly) = keys();
         let got = kp.public_key();
@@ -2160,7 +2157,7 @@ mod test {
     }
 
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn convert_keypair_to_x_only_public_key() {
         let (_sk, _pk, kp, want) = keys();
         let (got, parity) = kp.x_only_public_key();
@@ -2170,7 +2167,6 @@ mod test {
     }
 
     #[cfg(not(secp256k1_fuzz))]
-    #[cfg(feature = "alloc")]
     fn key_of_each_parity() -> [(SecretKey, XOnlyPublicKey); 2] {
         let keys = [
             (
@@ -2192,7 +2188,6 @@ mod test {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))]
-    #[cfg(feature = "alloc")]
     fn ffi_keypair_layout_is_secret_key_then_public_key() {
         for (sk, xonly) in key_of_each_parity() {
             let kp = Keypair::from_secret_key(&sk);
@@ -2215,7 +2210,6 @@ mod test {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))]
-    #[cfg(feature = "alloc")]
     fn ffi_keypair_public_key_half_is_x_then_y() {
         fn to_big_endian(ordinate: &[u8], limb: usize) -> [u8; 32] {
             let mut out = [0u8; 32];
@@ -2245,7 +2239,6 @@ mod test {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))]
-    #[cfg(feature = "alloc")]
     fn convert_key_parts_to_keypair_and_sign() {
         let msg = b"a hand assembled keypair signs just like a derived one";
 
@@ -2267,7 +2260,7 @@ mod test {
 
     // SecretKey -> Keypair -> SecretKey
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn roundtrip_secret_key_via_keypair() {
         let (sk, _pk, _kp, _xonly) = keys();
 
@@ -2279,7 +2272,7 @@ mod test {
 
     // Keypair -> SecretKey -> Keypair
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn roundtrip_keypair_via_secret_key() {
         let (_sk, _pk, kp, _xonly) = keys();
 
@@ -2291,7 +2284,7 @@ mod test {
 
     // XOnlyPublicKey -> PublicKey -> XOnlyPublicKey
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn roundtrip_x_only_public_key_via_public_key() {
         let (_sk, _pk, _kp, xonly) = keys();
 
@@ -2304,7 +2297,7 @@ mod test {
 
     // PublicKey -> XOnlyPublicKey -> PublicKey
     #[test]
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     fn roundtrip_public_key_via_x_only_public_key() {
         let (_sk, pk, _kp, _xonly) = keys();
 

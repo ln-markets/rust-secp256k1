@@ -258,7 +258,7 @@ mod tests {
     use crate::Error::InvalidPublicKey;
     use crate::{constants, from_hex, Secp256k1, SecretKey};
 
-    #[cfg(all(not(secp256k1_fuzz), feature = "alloc"))]
+    #[cfg(not(secp256k1_fuzz))]
     macro_rules! hex_32 {
         ($hex:expr) => {{
             let mut result = [0u8; 32];
@@ -325,7 +325,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "alloc")]
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
     fn schnorr_sign() {
         let msg = hex_32!("E48441762FB75010B2AA31A512B62B4148AA3FB08EB0765D76B252559064A614");
@@ -343,7 +342,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
-    #[cfg(feature = "alloc")]
     fn schnorr_verify() {
         let msg = hex_32!("E48441762FB75010B2AA31A512B62B4148AA3FB08EB0765D76B252559064A614");
         let sig = Signature::from_str("6470FD1303DDA4FDA717B9837153C24A6EAB377183FC438F939E0ED2B620E9EE5077C4A8B8DCA28963D772A94F5F0DDF598E1C47C137F91933274C7C3EDADCE8").unwrap();
@@ -420,7 +418,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "alloc")]
     fn test_xonly_key_extraction() {
         let sk_str = "688C77BC2D5AAFF5491CF309D4753B732135470D05B7B2CD21ADD0744FE97BEF";
         let keypair = Keypair::from_str(sk_str).unwrap();
@@ -499,7 +496,7 @@ mod tests {
     // In fuzzing mode secret->public key derivation is different, so
     // this test will never correctly derive the static pubkey.
     #[cfg(not(secp256k1_fuzz))]
-    #[cfg(all(feature = "rand", feature = "alloc"))]
+    #[cfg(feature = "rand")]
     fn test_pubkey_serialize() {
         use rand::SeedableRng as _;
 
@@ -518,7 +515,7 @@ mod tests {
 
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
     #[test]
-    #[cfg(all(feature = "serde", feature = "alloc"))]
+    #[cfg(feature = "serde")]
     fn test_serde() {
         use serde_test::{assert_tokens, Configure, Token};
 
@@ -568,7 +565,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "alloc")]
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
     fn bip340_test_vectors() {
         struct TestVector {
