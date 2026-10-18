@@ -268,7 +268,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn schnorr_sign_with_aux_rand_verify() {
         sign_helper((), |msg, seckey, _| {
             let aux_rand = crate::test_random_32_bytes();
@@ -285,12 +284,10 @@ mod tests {
     fn schnorr_sign_verify() { sign_helper((), |msg, seckey, _| sign(msg, seckey)) }
 
     #[test]
-    #[cfg(feature = "std")]
     fn schnorr_sign_no_aux_rand_verify() {
         sign_helper((), |msg, seckey, _| sign_no_aux_rand(msg, seckey))
     }
 
-    #[cfg(feature = "std")]
     fn sign_helper<R>(mut rng: R, sign: fn(&[u8], &Keypair, &mut R) -> Signature) {
         let kp = Keypair::test_random();
         let (pk, _parity) = kp.x_only_public_key();
@@ -430,7 +427,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn test_pubkey_display_output() {
         #[cfg(not(secp256k1_fuzz))]
         let pk = {

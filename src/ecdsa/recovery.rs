@@ -363,7 +363,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn sign_and_verify_fail() {
         let msg = Message::from_digest(crate::test_random_32_bytes());
         let (sk, pk) = crate::test_random_keypair();

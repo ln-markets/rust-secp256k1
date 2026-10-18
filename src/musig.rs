@@ -1750,7 +1750,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))]
-    #[cfg(feature = "std")]
     fn key_agg_cache() {
         let (_seckey1, pubkey1) = crate::test_random_keypair();
         let (_seckey2, pubkey2) = crate::test_random_keypair();
@@ -1766,7 +1765,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))]
-    #[cfg(feature = "std")]
     fn key_agg_cache_tweaking() {
         let (_seckey1, pubkey1) = crate::test_random_keypair();
         let (_seckey2, pubkey2) = crate::test_random_keypair();
@@ -1798,7 +1796,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     #[should_panic(expected = "Cannot aggregate an empty slice of pubkeys")]
     fn key_agg_cache_empty_panic() { let _ = KeyAggCache::new(&[]); }
 
@@ -1925,7 +1922,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     #[should_panic(expected = "Cannot aggregate an empty slice of nonces")]
     fn aggregated_nonce_empty_panic() {
         let empty_nonces: Vec<&PublicNonce> = vec![];

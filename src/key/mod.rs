@@ -1753,7 +1753,6 @@ mod test {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn tweak_add_arbitrary_data() {
         let (sk, pk) = crate::test_random_keypair();
         assert_eq!(PublicKey::from_secret_key(&sk), pk); // Sanity check.
@@ -1782,7 +1781,6 @@ mod test {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn tweak_mul_arbitrary_data() {
         let (sk, pk) = crate::test_random_keypair();
         assert_eq!(PublicKey::from_secret_key(&sk), pk); // Sanity check.
@@ -1807,7 +1805,6 @@ mod test {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn test_negation() {
         let (sk, pk) = crate::test_random_keypair();
 
@@ -1827,7 +1824,6 @@ mod test {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn pubkey_hash() {
         use std::collections::hash_map::DefaultHasher;
         use std::collections::HashSet;
@@ -1909,7 +1905,6 @@ mod test {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn create_pubkey_combine() {
         let (sk1, pk1) = crate::test_random_keypair();
         let (sk2, pk2) = crate::test_random_keypair();
@@ -2015,7 +2010,6 @@ mod test {
     }
 
     #[test]
-    #[cfg(feature = "std")]
     fn test_tweak_add_then_tweak_add_check() {
         for _ in 0..10 {
             let tweak = Scalar::test_random();

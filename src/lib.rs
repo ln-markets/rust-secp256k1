@@ -912,7 +912,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fuzz-sigs have fixed size/format
-    #[cfg(any(feature = "alloc", feature = "std"))]
     fn test_noncedata() {
         let msg = hex!("887d04bb1cf1b1554f1b268dfe62d13064ca67ae45348d50d1392ce2d13418ac");
         let msg = Message::from_digest(msg);
@@ -930,7 +929,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
-    #[cfg(any(feature = "alloc", feature = "std"))]
     fn test_low_s() {
         // nb this is a transaction on testnet
         // txid 8ccc87b72d766ab3128f03176bb1c98293f2d1f85ebfaf07b82cc81ea6891fa9
@@ -952,7 +950,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fuzz-sigs have fixed size/format
-    #[cfg(any(feature = "alloc", feature = "std"))]
     fn test_low_r() {
         let msg = hex!("887d04bb1cf1b1554f1b268dfe62d13064ca67ae45348d50d1392ce2d13418ac");
         let msg = Message::from_digest(msg);
@@ -969,7 +966,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fuzz-sigs have fixed size/format
-    #[cfg(any(feature = "alloc", feature = "std"))]
     fn test_grind_r() {
         let msg = hex!("ef2d5b9a7c61865a95941d0f04285420560df7e9d76890ac1b8867b12ce43167");
         let msg = Message::from_digest(msg);
@@ -985,7 +981,6 @@ mod tests {
 
     #[cfg(feature = "serde")]
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
-    #[cfg(any(feature = "alloc", feature = "std"))]
     #[test]
     fn test_serde() {
         use serde_test::{assert_tokens, Configure, Token};
