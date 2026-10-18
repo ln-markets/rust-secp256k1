@@ -571,7 +571,7 @@ mod tests {
     use super::*;
 
     #[test]
-    #[cfg(feature = "std")]
+    #[cfg(feature = "alloc")]
     // In rustc 1.72 this Clippy lint was pulled out of clippy and into rustc, and
     // was made deny-by-default, breaking compilation of this test. Aside from this
     // breaking change, which there is no point in bugging, the rename was done so
