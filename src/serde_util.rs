@@ -106,6 +106,9 @@ macro_rules! impl_tuple_visitor {
                         return Err(de::Error::invalid_length(i, &self));
                     }
                 }
+                if seq.next_element::<de::IgnoredAny>()?.is_some() {
+                    return Err(de::Error::invalid_length($len + 1, &self));
+                }
                 (self.parse_fn)(bytes).map_err(de::Error::custom)
             }
         }
