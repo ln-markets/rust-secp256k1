@@ -131,7 +131,6 @@
 //! * `rand` - use `rand` library to provide random generator (e.g. to generate keys).
 //! * `recovery` - enable functions that can compute the public key from signature.
 //! * `lowmemory` - optimize the library for low-memory environments.
-//! * `global-context` - enable use of global secp256k1 context (implies `std`).
 //! * `serde` - implements serialization and deserialization for types in this crate using `serde`.
 //!   **Important**: `serde` encoding is **not** the same as consensus encoding!
 //!
@@ -185,8 +184,6 @@ use crate::ffi::CPtr;
 #[rustfmt::skip]                // Keep public re-exports separate.
 pub use secp256k1_sys as ffi;
 
-#[cfg(all(feature = "global-context", feature = "std"))]
-pub use crate::context::global::{self, SECP256K1};
 #[cfg(feature = "alloc")]
 pub use crate::context::{All, AllocatedContext, SignOnly, VerifyOnly};
 #[doc(inline)]
@@ -688,9 +685,6 @@ mod tests {
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
     fn signature_serialize_roundtrip() {
-        let mut s = Secp256k1::new();
-        s.randomize(&mut rand::rng());
-
         for _ in 0..100 {
             let msg = crate::random_32_bytes(&mut rand::rng());
             let msg = Message::from_digest(msg);
@@ -778,9 +772,6 @@ mod tests {
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
     fn sign_and_verify_ecdsa() {
-        let mut s = Secp256k1::new();
-        s.randomize(&mut rand::rng());
-
         let noncedata = [42u8; 32];
         for _ in 0..100 {
             let msg = crate::random_32_bytes(&mut rand::rng());
@@ -812,9 +803,6 @@ mod tests {
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
     fn sign_and_verify_extreme() {
-        let mut s = Secp256k1::new();
-        s.randomize(&mut rand::rng());
-
         // Wild keys: 1, CURVE_ORDER - 1
         // Wild msgs: 1, CURVE_ORDER - 1
         let mut wild_keys = [[0u8; 32]; 2];
@@ -846,9 +834,6 @@ mod tests {
     #[test]
     #[cfg(all(feature = "rand", feature = "std"))]
     fn sign_and_verify_fail() {
-        let mut s = Secp256k1::new();
-        s.randomize(&mut rand::rng());
-
         let msg = crate::random_32_bytes(&mut rand::rng());
         let msg = Message::from_digest(msg);
 

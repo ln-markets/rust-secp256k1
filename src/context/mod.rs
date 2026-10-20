@@ -19,53 +19,6 @@ mod spinlock;
 
 pub use internal::{rerandomize_global_context, with_global_context, with_raw_global_context};
 
-#[cfg(all(feature = "global-context", feature = "std"))]
-/// Module implementing a singleton pattern for a global [`Secp256k1`] context.
-pub mod global {
-
-    use core::cell::UnsafeCell;
-    use std::ops::Deref;
-    use std::sync::Once;
-
-    use crate::{All, Secp256k1};
-
-    /// Proxy struct for global [`SECP256K1`] context.
-    #[derive(Debug, Copy, Clone)]
-    pub struct GlobalContext {
-        __private: (),
-    }
-
-    /// A global static context to avoid repeatedly creating contexts.
-    ///
-    /// If `rand` and `std` feature is enabled, context will have been randomized using
-    /// `rng`.
-    pub static SECP256K1: &GlobalContext = &GlobalContext { __private: () };
-
-    impl Deref for GlobalContext {
-        type Target = Secp256k1<All>;
-
-        #[allow(unused_mut)] // Unused when `rand` + `std` is not enabled.
-        fn deref(&self) -> &Self::Target {
-            struct ContextCell(UnsafeCell<Option<Secp256k1<All>>>);
-
-            // SAFETY: The only write is synchronized by ONCE. All readers wait for
-            // initialization to complete, then share the context immutably.
-            unsafe impl Sync for ContextCell {}
-
-            static ONCE: Once = Once::new();
-            static CONTEXT: ContextCell = ContextCell(UnsafeCell::new(None));
-            ONCE.call_once(|| unsafe {
-                // SAFETY: ONCE ensures exclusive access during initialization,
-                // before any references to the context are returned.
-                *CONTEXT.0.get() = Some(Secp256k1::new());
-            });
-            // SAFETY: ONCE has published the initialized context, which is never
-            // mutated again and lives for the lifetime of the program.
-            unsafe { (&*CONTEXT.0.get()).as_ref().unwrap() }
-        }
-    }
-}
-
 /// A trait for all kinds of contexts that lets you define the exact flags and a function to
 /// deallocate memory. It isn't possible to implement this for types outside this crate.
 ///
