@@ -114,7 +114,6 @@ impl SecretKey {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(feature = "std")] {
     /// # use std::str::FromStr;
     /// use secp256k1::SecretKey;
     /// let key = SecretKey::from_str("0000000000000000000000000000000000000000000000000000000000000001").unwrap();
@@ -132,7 +131,6 @@ impl SecretKey {
     ///     format!("{:?}", key.display_secret()),
     ///     format!("DisplaySecret(\"{}\")", key.display_secret())
     /// );
-    /// # }
     /// ```
     #[inline]
     pub fn display_secret(&self) -> DisplaySecret {
@@ -150,7 +148,6 @@ impl Keypair {
     /// # Example
     ///
     /// ```
-    /// # #[cfg(feature = "std")] {
     /// # use std::str::FromStr;
     /// use secp256k1::{Keypair, SecretKey};
     ///
@@ -166,7 +163,6 @@ impl Keypair {
     ///     format!("{:?}", key.display_secret()),
     ///     format!("DisplaySecret(\"{}\")", key.display_secret())
     /// );
-    /// # }
     /// ```
     #[inline]
     pub fn display_secret(&self) -> DisplaySecret {
@@ -185,7 +181,6 @@ impl SharedSecret {
     ///
     /// ```
     /// # #[cfg(not(secp256k1_fuzz))]
-    /// # #[cfg(feature = "std")] {
     /// # use std::str::FromStr;
     /// use secp256k1::{SecretKey, PublicKey};
     /// use secp256k1::ecdh::SharedSecret;
@@ -204,7 +199,6 @@ impl SharedSecret {
     ///     format!("{:?}", secret.display_secret()),
     ///     format!("DisplaySecret(\"{}\")", secret.display_secret())
     /// );
-    /// # }
     /// ```
     #[inline]
     pub fn display_secret(&self) -> DisplaySecret {

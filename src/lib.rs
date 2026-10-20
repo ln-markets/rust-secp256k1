@@ -70,7 +70,6 @@
 //! Alternately, keys and messages can be parsed from slices, like
 //!
 //! ```rust
-//! # #[cfg(feature = "alloc")] {
 //! use secp256k1::{ecdsa, Message, SecretKey, PublicKey};
 //! # fn compute_hash(_: &[u8]) -> [u8; 32] { [0xab; 32] }
 //!
@@ -82,13 +81,11 @@
 //!
 //! let sig = ecdsa::sign(message, &secret_key);
 //! assert!(ecdsa::verify(&sig, message, &public_key).is_ok());
-//! # }
 //! ```
 //!
 //! Users who only want to verify signatures can do so:
 //!
 //! ```rust
-//! # #[cfg(feature = "alloc")] {
 //! use secp256k1::{ecdsa, Message, PublicKey};
 //!
 //! let public_key = PublicKey::from_slice(&[
@@ -119,7 +116,6 @@
 //!
 //! # #[cfg(not(secp256k1_fuzz))]
 //! assert!(ecdsa::verify(&sig, message, &public_key).is_ok());
-//! # }
 //! ```
 //!
 //! ## Crate features/optional dependencies
@@ -572,7 +568,7 @@ mod tests {
     use super::*;
 
     #[test]
-    #[cfg(feature = "std")]
+    #[cfg(feature = "alloc")]
     // In rustc 1.72 this Clippy lint was pulled out of clippy and into rustc, and
     // was made deny-by-default, breaking compilation of this test. Aside from this
     // breaking change, which there is no point in bugging, the rename was done so
@@ -636,7 +632,6 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     #[ignore] // Panicking from C may trap (SIGILL) intentionally, so we test this manually.
-    #[cfg(feature = "alloc")]
     fn test_panic_raw_ctx_should_terminate_abnormally() {
         // Trying to use an all-zeros public key should cause an ARG_CHECK to trigger.
         let pk = PublicKey::from(unsafe { ffi::PublicKey::new() });
@@ -902,7 +897,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fuzz-sigs have fixed size/format
-    #[cfg(any(feature = "alloc", feature = "std"))]
     fn test_noncedata() {
         let msg = hex!("887d04bb1cf1b1554f1b268dfe62d13064ca67ae45348d50d1392ce2d13418ac");
         let msg = Message::from_digest(msg);
@@ -920,7 +914,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
-    #[cfg(any(feature = "alloc", feature = "std"))]
     fn test_low_s() {
         // nb this is a transaction on testnet
         // txid 8ccc87b72d766ab3128f03176bb1c98293f2d1f85ebfaf07b82cc81ea6891fa9
@@ -942,7 +935,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fuzz-sigs have fixed size/format
-    #[cfg(any(feature = "alloc", feature = "std"))]
     fn test_low_r() {
         let msg = hex!("887d04bb1cf1b1554f1b268dfe62d13064ca67ae45348d50d1392ce2d13418ac");
         let msg = Message::from_digest(msg);
@@ -959,7 +951,6 @@ mod tests {
 
     #[test]
     #[cfg(not(secp256k1_fuzz))] // fuzz-sigs have fixed size/format
-    #[cfg(any(feature = "alloc", feature = "std"))]
     fn test_grind_r() {
         let msg = hex!("ef2d5b9a7c61865a95941d0f04285420560df7e9d76890ac1b8867b12ce43167");
         let msg = Message::from_digest(msg);
@@ -975,7 +966,6 @@ mod tests {
 
     #[cfg(feature = "serde")]
     #[cfg(not(secp256k1_fuzz))] // fixed sig vectors can't work with fuzz-sigs
-    #[cfg(any(feature = "alloc", feature = "std"))]
     #[test]
     fn test_serde() {
         use serde_test::{assert_tokens, Configure, Token};

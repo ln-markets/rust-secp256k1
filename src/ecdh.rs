@@ -234,7 +234,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(all(feature = "serde", feature = "alloc"))]
+    #[cfg(feature = "serde")]
     fn serde() {
         use serde_test::{assert_tokens, Configure, Token};
         #[rustfmt::skip]

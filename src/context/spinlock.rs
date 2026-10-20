@@ -227,7 +227,7 @@ mod tests {
     }
 }
 
-#[cfg(all(test, feature = "std"))]
+#[cfg(test)]
 mod std_tests {
     use std::sync::Arc;
     use std::thread;
