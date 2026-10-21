@@ -214,6 +214,10 @@ impl ElligatorSwift {
     /// use [`Self::shared_secret`] instead, which is already compatible with BIP324.
     /// The hash function takes three arguments: the shared point, and the [`ElligatorSwift`]
     /// encodings of the two parties and returns a 32-byte shared secret.
+    ///
+    /// If the provided hash function panics, the process will abort since unwinding through an
+    /// extern "C" function is not possible. You should make sure that the provided closure
+    /// cannot panic for any input.
     pub fn shared_secret_with_hasher<F>(
         ellswift_a: ElligatorSwift,
         ellswift_b: ElligatorSwift,
