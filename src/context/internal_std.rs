@@ -48,16 +48,30 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
     f: F,
     rerandomize_seed: Option<&[u8; 32]>,
 ) -> T {
-    SECP256K1.with(|secp| {
+    let mut f = Some(f);
+    let ret = SECP256K1.try_with(|secp| {
         if let Some(seed) = rerandomize_seed {
             rerandomize_global_context(seed);
         }
 
+        let f = f.take().expect("closure is called at most once");
         let borrow = secp.borrow();
         let ret = f(borrow.ctx);
         drop(borrow);
         ret
-    })
+    });
+
+    match ret {
+        Ok(ret) => ret,
+        Err(_) => {
+            let f = f.take().expect("closure was not called");
+            let mut secp = Secp256k1::new();
+            if let Some(seed) = rerandomize_seed {
+                secp.seeded_randomize(seed);
+            }
+            f(secp.ctx)
+        }
+    }
 }
 
 /// Rerandomize the global context, using the given data as a seed.
@@ -65,7 +79,7 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
 /// The provided data will be mixed with the entropy from previous calls in a timing
 /// analysis resistant way. It is safe to directly pass secret data to this function.
 pub fn rerandomize_global_context(seed: &[u8; 32]) {
-    SECP256K1.with(|secp| {
+    let _ = SECP256K1.try_with(|secp| {
         // If the context is currently borrowed, skip rerandomisation to prevent invalidating it.
         let mut borrow = match secp.try_borrow_mut() {
             Ok(borrow) => borrow,
