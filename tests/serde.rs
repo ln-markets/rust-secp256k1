@@ -4,7 +4,11 @@ extern crate bincode;
 extern crate secp256k1;
 extern crate serde_cbor;
 
-use secp256k1::{musig, Keypair, PublicKey, SecretKey, XOnlyPublicKey};
+use core::fmt;
+
+use secp256k1::{musig, Keypair, PublicKey, Scalar, SecretKey, XOnlyPublicKey};
+use serde::de::value::{Error as ValueError, SeqDeserializer};
+use serde::de::{DeserializeOwned, Deserializer, Visitor};
 
 // Arbitrary key data.
 
@@ -137,4 +141,40 @@ fn musig() {
     let ser = bincode::serialize(&partial_sig).unwrap();
 
     assert_eq!(ser, MUSIG_PARTIAL_SIG_BYTES);
+}
+
+struct LaxSeqDeserializer<'a>(&'a [u8]);
+
+impl<'de> Deserializer<'de> for LaxSeqDeserializer<'_> {
+    type Error = ValueError;
+
+    fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error> {
+        visitor.visit_seq(SeqDeserializer::new(self.0.iter().copied()))
+    }
+
+    fn is_human_readable(&self) -> bool { false }
+
+    serde::forward_to_deserialize_any! {
+        bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 char str string bytes byte_buf option unit
+        unit_struct newtype_struct seq tuple tuple_struct map struct enum identifier ignored_any
+    }
+}
+
+#[test]
+fn trailing_bytes_rejected() {
+    fn check<T: DeserializeOwned + fmt::Debug>(bytes: &[u8]) {
+        T::deserialize(LaxSeqDeserializer(bytes)).expect("exact length should deserialize");
+
+        let mut extended = bytes.to_vec();
+        extended.push(0x00);
+        let err = T::deserialize(LaxSeqDeserializer(&extended)).unwrap_err();
+        let want = format!("invalid length {}", extended.len());
+        assert!(err.to_string().starts_with(&want));
+    }
+
+    check::<SecretKey>(&SK_BYTES);
+    check::<Keypair>(&SK_BYTES);
+    check::<Scalar>(&SK_BYTES);
+    check::<PublicKey>(&PK_BYTES);
+    check::<XOnlyPublicKey>(&XONLY_PK_BYTES);
 }
