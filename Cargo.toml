@@ -69,7 +69,7 @@ exclude = ["no_std_test", "avr_test"]
 
 [workspace.metadata.rbmt.toolchains]
 nightly = "nightly-2026-10-24"
-stable = "1.98.1"
+stable = "1.99.1"
 
 [lints.clippy]
 # Exclude lints we don't think are valuable.
