@@ -9,6 +9,7 @@ use core::fmt;
 use secp256k1::{musig, Keypair, PublicKey, Scalar, SecretKey, XOnlyPublicKey};
 use serde::de::value::{Error as ValueError, SeqDeserializer};
 use serde::de::{DeserializeOwned, Deserializer, Visitor};
+use serde_test::{assert_tokens, Configure, Token};
 
 // Arbitrary key data.
 
@@ -121,6 +122,14 @@ fn cbor() {
     // (Apparently, any byte whose value is <24 gets an extra byte.)
     // It also adds a 1-byte length prefix and a byte of metadata for the whole vector.
     assert_eq!(e.len(), 54);
+}
+
+#[test]
+fn scalar_human_readable() {
+    let scalar = Scalar::from_be_bytes(SK_BYTES).unwrap();
+    let hex = "0001020304050607161718192021222324252627282930310f101fa0a9aaafff";
+
+    assert_tokens(&scalar.readable(), &[Token::Str(hex)]);
 }
 
 #[test]
