@@ -177,6 +177,8 @@ extern crate core;
 #[cfg(bench)]
 extern crate test;
 
+#[cfg(feature = "getrandom")]
+pub extern crate getrandom;
 #[cfg(feature = "rand")]
 pub extern crate rand;
 #[cfg(feature = "serde")]
