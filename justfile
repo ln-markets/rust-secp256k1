@@ -5,7 +5,7 @@ alias ulf := update-lock-files
 
 # Install workspace tools and toolchains.
 @toolchains:
-  cargo install --quiet --git https://git.rust-bitcoin.org/rust-bitcoin/rust-bitcoin-maintainer-tools --rev $(cat {{justfile_directory()}}/rbmt-version) cargo-rbmt --locked
+  cargo install --quiet --locked cargo-rbmt@$(grep "^rbmt\.version" {{justfile_directory()}}/Cargo.toml | cut -d'"' -f2)
   RBMT_LOG_LEVEL=progress cargo rbmt toolchains
 
 # Run cargo-rbmt with given args.
