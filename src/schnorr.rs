@@ -288,7 +288,6 @@ mod tests {
     fn schnor_sign_with_rng_verify() { sign_helper(&mut rand::rng(), sign_with_rng) }
 
     #[test]
-    #[cfg(feature = "std")]
     fn schnorr_sign_verify() { sign_helper((), |msg, seckey, _| sign(msg, seckey)) }
 
     #[test]
