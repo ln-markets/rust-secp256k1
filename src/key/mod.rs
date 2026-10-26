@@ -672,7 +672,10 @@ impl Keypair {
     /// ```
     #[inline]
     #[cfg(feature = "rand")]
-    #[deprecated(note = "use Keypair::random instead (requires the getrandom feature)")]
+    #[deprecated(
+        since = "0.34.0",
+        note = "use Keypair::random instead (requires the getrandom feature)"
+    )]
     pub fn new<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Keypair {
         let mut data = crate::random_32_bytes(rng);
         let mut ret = 0;
@@ -794,7 +797,7 @@ impl Keypair {
     pub fn sign_schnorr(&self, msg: &[u8]) -> schnorr::Signature { schnorr::sign(msg, self) }
 
     /// Constructs a schnorr signature without aux rand for `msg`.
-    #[deprecated(note = "use schnorr::sign_deterministic instead")]
+    #[deprecated(since = "0.34.0", note = "use schnorr::sign_deterministic instead")]
     #[inline]
     pub fn sign_schnorr_no_aux_rand(&self, msg: &[u8]) -> schnorr::Signature {
         schnorr::sign_deterministic(msg, self)

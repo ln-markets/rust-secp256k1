@@ -63,7 +63,10 @@ impl Scalar {
 
     /// Generates a random scalar using supplied RNG
     #[cfg(feature = "rand")]
-    #[deprecated(note = "use Scalar::random instead (requires the getrandom feature)")]
+    #[deprecated(
+        since = "0.34.0",
+        note = "use Scalar::random instead (requires the getrandom feature)"
+    )]
     pub fn random_custom<R: rand::Rng + rand::CryptoRng>(mut rng: R) -> Self {
         let mut bytes = [0u8; 32];
         loop {

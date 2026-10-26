@@ -150,7 +150,7 @@ pub fn sign_deterministic(msg: &[u8], keypair: &Keypair) -> Signature {
 }
 
 /// Creates a schnorr signature without using any auxiliary random data.
-#[deprecated(note = "use schnorr::sign_deterministic instead")]
+#[deprecated(since = "0.34.0", note = "use schnorr::sign_deterministic instead")]
 pub fn sign_no_aux_rand(msg: &[u8], keypair: &Keypair) -> Signature {
     sign_deterministic(msg, keypair)
 }
@@ -163,7 +163,7 @@ pub fn sign_with_aux_rand(msg: &[u8], keypair: &Keypair, aux_rand: &[u8; 32]) ->
 /// Creates a schnorr signature using the given random number generator to
 /// generate the auxiliary random data.
 #[cfg(feature = "rand")]
-#[deprecated(note = "use schnorr::sign instead")]
+#[deprecated(since = "0.34.0", note = "use schnorr::sign instead")]
 pub fn sign_with_rng<R: Rng + CryptoRng>(msg: &[u8], keypair: &Keypair, rng: &mut R) -> Signature {
     let mut aux = [0u8; 32];
     rng.fill_bytes(&mut aux);

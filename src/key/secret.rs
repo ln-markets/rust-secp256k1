@@ -166,7 +166,10 @@ impl SecretKey {
     /// ```
     #[inline]
     #[cfg(feature = "rand")]
-    #[deprecated(note = "use SecretKey::random instead (requires the getrandom feature)")]
+    #[deprecated(
+        since = "0.34.0",
+        note = "use SecretKey::random instead (requires the getrandom feature)"
+    )]
     pub fn new<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Self {
         loop {
             let data = crate::random_32_bytes(rng);

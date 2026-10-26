@@ -204,7 +204,7 @@ impl RecoverableSignature {
     }
 
     /// Constructs a deterministic signature for `msg` using the secret key `sk` and RFC6979 nonce.
-    #[deprecated(note = "use RecoverableSignature::sign_deterministic instead")]
+    #[deprecated(since = "0.34.0", note = "use RecoverableSignature::sign_deterministic instead")]
     pub fn sign_ecdsa_recoverable(
         msg: impl Into<Message>,
         sk: &key::SecretKey,

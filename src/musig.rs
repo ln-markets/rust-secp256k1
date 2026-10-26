@@ -80,7 +80,10 @@ impl SessionSecretRand {
 
     /// Creates a new [`SessionSecretRand`] with random bytes from the given rng.
     #[cfg(feature = "rand")]
-    #[deprecated(note = "use SessionSecretRand::random instead (requires the getrandom feature)")]
+    #[deprecated(
+        since = "0.34.0",
+        note = "use SessionSecretRand::random instead (requires the getrandom feature)"
+    )]
     pub fn from_rng<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Self {
         let session_secrand = crate::random_32_bytes(rng);
         SessionSecretRand(session_secrand)

@@ -456,6 +456,7 @@ impl<C: Signing> Secp256k1<C> {
 #[inline]
 #[cfg(feature = "rand")]
 #[deprecated(
+    since = "0.34.0",
     note = "use Keypair::random and its secret_key()/public_key() methods instead (requires the getrandom feature)"
 )]
 #[allow(deprecated)] // Preserve the caller-supplied RNG compatibility API.
