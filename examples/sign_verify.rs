@@ -19,7 +19,7 @@ use secp256k1::{ecdsa, Error, Message, PublicKey, SecretKey};
 
 fn verify(sig: [u8; 64], msg_digest: [u8; 32], pubkey: [u8; 33]) -> Result<bool, Error> {
     let msg = Message::from_digest(msg_digest);
-    let sig = ecdsa::Signature::from_compact(&sig)?;
+    let sig = ecdsa::Signature::from_compact(sig)?;
     let pubkey = PublicKey::from_slice(&pubkey)?;
 
     Ok(ecdsa::verify(&sig, msg, &pubkey).is_ok())

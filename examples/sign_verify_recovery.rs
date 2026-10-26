@@ -4,7 +4,7 @@ use secp256k1::{ecdsa, Error, Message, PublicKey, SecretKey};
 
 fn recover(msg_digest: [u8; 32], sig: [u8; 64], recovery_id: u8) -> Result<PublicKey, Error> {
     let id = ecdsa::RecoveryId::try_from(i32::from(recovery_id))?;
-    let sig = ecdsa::RecoverableSignature::from_compact(&sig, id)?;
+    let sig = ecdsa::RecoverableSignature::from_compact(sig, id)?;
     let msg = Message::from_digest(msg_digest);
 
     sig.recover_ecdsa(msg)

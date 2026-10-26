@@ -103,7 +103,7 @@
 //!     0xd5, 0x44, 0x53, 0xcf, 0x6e, 0x82, 0xb4, 0x50,
 //! ]);
 //!
-//! let sig = ecdsa::Signature::from_compact(&[
+//! let sig = ecdsa::Signature::from_compact([
 //!     0xdc, 0x4d, 0xc2, 0x64, 0xa9, 0xfe, 0xf1, 0x7a,
 //!     0x3f, 0x25, 0x34, 0x49, 0xcf, 0x8c, 0x39, 0x7a,
 //!     0xb6, 0xf1, 0x6f, 0xb3, 0xd6, 0x3d, 0x86, 0x94,
@@ -691,11 +691,9 @@ mod tests {
             assert_eq!(sig1, sig2);
 
             let compact = sig1.serialize_compact();
-            let sig2 = ecdsa::Signature::from_compact(&compact[..]).unwrap();
+            let sig2 = ecdsa::Signature::from_compact(compact).unwrap();
             assert_eq!(sig1, sig2);
 
-            assert!(ecdsa::Signature::from_compact(&der[..]).is_err());
-            assert!(ecdsa::Signature::from_compact(&compact[0..4]).is_err());
             assert!(ecdsa::Signature::from_der(&compact[..]).is_err());
             assert!(ecdsa::Signature::from_der(&der[0..4]).is_err());
         }
@@ -905,7 +903,7 @@ mod tests {
             SecretKey::from_str("57f0148f94d13095cfda539d0da0d1541304b678d8b36e243980aab4e1b7cead")
                 .unwrap();
         let expected_sig = hex!("24861b3edd4e7da43319c635091405feced6efa4ec99c3c3c35f6c3ba0ed8816116772e84994084db85a6c20589f6a85af569d42275c2a5dd900da5776b99d5d");
-        let expected_sig = ecdsa::Signature::from_compact(&expected_sig).unwrap();
+        let expected_sig = ecdsa::Signature::from_compact(expected_sig).unwrap();
 
         let sig = ecdsa::sign_with_noncedata(msg, &sk, &noncedata);
 
@@ -942,7 +940,7 @@ mod tests {
             SecretKey::from_str("57f0148f94d13095cfda539d0da0d1541304b678d8b36e243980aab4e1b7cead")
                 .unwrap();
         let expected_sig = hex!("047dd4d049db02b430d24c41c7925b2725bcd5a85393513bdec04b4dc363632b1054d0180094122b380f4cfa391e6296244da773173e78fc745c1b9c79f7b713");
-        let expected_sig = ecdsa::Signature::from_compact(&expected_sig).unwrap();
+        let expected_sig = ecdsa::Signature::from_compact(expected_sig).unwrap();
 
         let sig = ecdsa::sign_low_r(msg, &sk);
 
