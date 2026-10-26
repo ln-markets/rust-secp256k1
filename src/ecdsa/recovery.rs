@@ -66,24 +66,17 @@ pub struct RecoverableSignature(ffi::RecoverableSignature);
 
 impl RecoverableSignature {
     #[inline]
-    /// Converts a compact-encoded byte slice to a signature. This
+    /// Converts a 64-byte compact-encoded byte array to a signature. This
     /// representation is nonstandard and defined by the libsecp256k1 library.
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` is not exactly 64 bytes long or does not
-    /// represent a valid signature.
-    pub fn from_compact(data: &[u8], recid: RecoveryId) -> Result<RecoverableSignature, Error> {
-        if data.is_empty() {
-            return Err(Error::InvalidSignature);
-        }
-
+    /// Returns [`Error::InvalidSignature`] if `data` does not represent a valid signature.
+    pub fn from_compact(data: [u8; 64], recid: RecoveryId) -> Result<RecoverableSignature, Error> {
         let mut ret = ffi::RecoverableSignature::new();
 
         unsafe {
-            if data.len() != 64 {
-                Err(Error::InvalidSignature)
-            } else if ffi::secp256k1_ecdsa_recoverable_signature_parse_compact(
+            if ffi::secp256k1_ecdsa_recoverable_signature_parse_compact(
                 super_ffi::secp256k1_context_static,
                 &mut ret,
                 data.as_c_ptr(),
@@ -326,7 +319,7 @@ mod tests {
         let msg = Message::from_digest(ONE);
         let sig = RecoverableSignature::sign_ecdsa_recoverable(msg, &sk);
 
-        assert_eq!(Ok(sig), RecoverableSignature::from_compact(&[
+        assert_eq!(Ok(sig), RecoverableSignature::from_compact([
             0x66, 0x73, 0xff, 0xad, 0x21, 0x47, 0x74, 0x1f,
             0x04, 0x77, 0x2b, 0x6f, 0x92, 0x1f, 0x0b, 0xa6,
             0xaf, 0x0c, 0x1e, 0x77, 0xfc, 0x43, 0x9e, 0x65,
@@ -348,7 +341,7 @@ mod tests {
 
         let sig = RecoverableSignature::sign_ecdsa_recoverable_with_noncedata(msg, &sk, &noncedata);
 
-        assert_eq!(Ok(sig), RecoverableSignature::from_compact(&[
+        assert_eq!(Ok(sig), RecoverableSignature::from_compact([
             0xb5, 0x0b, 0xb6, 0x79, 0x5f, 0x31, 0x74, 0x8a,
             0x4d, 0x37, 0xc3, 0xa9, 0x7e, 0xbd, 0x06, 0xa2,
             0x2e, 0xa3, 0x37, 0x71, 0x04, 0x0f, 0x5c, 0x05,
@@ -403,17 +396,17 @@ mod tests {
         let msg = Message::from_digest(crate::test_random_32_bytes());
 
         // Zero is not a valid sig
-        let sig = RecoverableSignature::from_compact(&[0; 64], RecoveryId::Zero).unwrap();
+        let sig = RecoverableSignature::from_compact([0; 64], RecoveryId::Zero).unwrap();
         assert_eq!(sig.recover_ecdsa(msg), Err(Error::InvalidSignature));
         // ...but 111..111 is
-        let sig = RecoverableSignature::from_compact(&[1; 64], RecoveryId::Zero).unwrap();
+        let sig = RecoverableSignature::from_compact([1; 64], RecoveryId::Zero).unwrap();
         assert!(sig.recover_ecdsa(msg).is_ok());
     }
 
     #[test]
     fn test_debug_output() {
         #[rustfmt::skip]
-        let sig = RecoverableSignature::from_compact(&[
+        let sig = RecoverableSignature::from_compact([
             0x66, 0x73, 0xff, 0xad, 0x21, 0x47, 0x74, 0x1f,
             0x04, 0x77, 0x2b, 0x6f, 0x92, 0x1f, 0x0b, 0xa6,
             0xaf, 0x0c, 0x1e, 0x77, 0xfc, 0x43, 0x9e, 0x65,
@@ -430,7 +423,7 @@ mod tests {
     fn test_recov_sig_serialize_compact() {
         let recid_in = RecoveryId::One;
         #[rustfmt::skip]
-        let bytes_in = &[
+        let bytes_in = [
             0x66, 0x73, 0xff, 0xad, 0x21, 0x47, 0x74, 0x1f,
             0x04, 0x77, 0x2b, 0x6f, 0x92, 0x1f, 0x0b, 0xa6,
             0xaf, 0x0c, 0x1e, 0x77, 0xfc, 0x43, 0x9e, 0x65,
