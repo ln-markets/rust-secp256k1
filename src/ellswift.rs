@@ -189,10 +189,9 @@ impl ElligatorSwift {
         ellswift_a: ElligatorSwift,
         ellswift_b: ElligatorSwift,
         secret_key: SecretKey,
-        party: impl Into<Party>,
+        party: Party,
     ) -> SharedSecret {
         let mut shared_secret = [0u8; 32];
-        let p: Party = party.into();
         unsafe {
             let ret = ffi::secp256k1_ellswift_xdh(
                 ffi::secp256k1_context_static,
@@ -200,7 +199,7 @@ impl ElligatorSwift {
                 ellswift_a.as_c_ptr(),
                 ellswift_b.as_c_ptr(),
                 secret_key.as_c_ptr(),
-                p.to_ffi_int(),
+                party.to_ffi_int(),
                 ffi::secp256k1_ellswift_xdh_hash_function_bip324,
                 ptr::null_mut(),
             );
@@ -222,7 +221,7 @@ impl ElligatorSwift {
         ellswift_a: ElligatorSwift,
         ellswift_b: ElligatorSwift,
         secret_key: SecretKey,
-        party: impl Into<Party>,
+        party: Party,
         mut hash_function: F,
     ) -> SharedSecret
     where
@@ -230,7 +229,6 @@ impl ElligatorSwift {
     {
         let mut shared_secret = [0u8; 32];
         let hashfp = hash_callback::<F>;
-        let p: Party = party.into();
         unsafe {
             let ret = ffi::secp256k1_ellswift_xdh(
                 ffi::secp256k1_context_static,
@@ -238,7 +236,7 @@ impl ElligatorSwift {
                 ellswift_a.0.as_c_ptr(),
                 ellswift_b.0.as_c_ptr(),
                 secret_key.as_c_ptr(),
-                p.to_ffi_int(),
+                party.to_ffi_int(),
                 Some(hashfp),
                 &mut hash_function as *mut F as *mut c_void,
             );
