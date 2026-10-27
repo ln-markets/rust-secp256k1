@@ -53,6 +53,7 @@ pub(crate) const ALIGN_TO: usize = core::mem::align_of::<AlignedType>();
 
 #[cfg(test)]
 mod tests {
+    use std::alloc::{alloc, dealloc, Layout};
     use std::any::TypeId;
     use std::mem;
     use std::os::raw;
@@ -87,6 +88,21 @@ mod tests {
         .expect("array is not empty");
 
         assert!(mem::align_of::<AlignedType>() >= *max_fundamental_align);
+    }
+
+    #[test]
+    fn aligned_type_from_uninit_memory() {
+        // Safe code given a buffer, such as `Secp256k1::preallocated_new`, is free to read it.
+        fn read_buffer(buf: &mut [AlignedType]) { buf[0] = buf[1]; }
+
+        let layout = Layout::array::<AlignedType>(2).unwrap();
+        unsafe {
+            let ptr = alloc(layout);
+            assert!(!ptr.is_null());
+            let buf = core::slice::from_raw_parts_mut(ptr as *mut AlignedType, 2);
+            read_buffer(buf);
+            dealloc(ptr, layout);
+        }
     }
 }
 
