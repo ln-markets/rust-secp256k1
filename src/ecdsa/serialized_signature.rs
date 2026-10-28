@@ -10,6 +10,7 @@
 use core::borrow::Borrow;
 use core::{fmt, ops};
 
+use hex::DisplayHex as _;
 pub use into_iter::IntoIter;
 
 use super::Signature;
@@ -29,12 +30,7 @@ impl fmt::Debug for SerializedSignature {
 }
 
 impl fmt::Display for SerializedSignature {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for v in self {
-            write!(f, "{:02x}", v)?;
-        }
-        Ok(())
-    }
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { fmt::Display::fmt(&self.as_hex(), f) }
 }
 
 impl PartialEq for SerializedSignature {

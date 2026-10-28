@@ -42,7 +42,7 @@ use core::str::FromStr;
 use ffi::CPtr;
 use secp256k1_sys::types::{c_int, c_uchar, c_void};
 
-use crate::{constants, ffi, from_hex, Error, PublicKey, Secp256k1, SecretKey};
+use crate::{constants, ffi, Error, PublicKey, Secp256k1, SecretKey};
 
 unsafe extern "C" fn hash_callback<F>(
     output: *mut c_uchar,
@@ -335,13 +335,10 @@ impl Party {
 }
 
 impl FromStr for ElligatorSwift {
-    fn from_str(hex: &str) -> Result<Self, Self::Err> {
-        let mut ser = [0u8; 64];
-        let parsed = from_hex(hex, &mut ser);
-        match parsed {
-            Ok(64) => Ok(ElligatorSwift::from_byte_array(ser)),
-            _ => Err(Error::InvalidEllSwift),
-        }
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        hex::decode_to_array(s)
+            .map_err(|_| Error::InvalidEllSwift)
+            .map(ElligatorSwift::from_byte_array)
     }
     type Err = Error;
 }
@@ -349,10 +346,7 @@ impl FromStr for ElligatorSwift {
 impl fmt::LowerHex for ElligatorSwift {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let ser = self.to_byte_array();
-        for ch in ser.iter() {
-            write!(f, "{:02x}", ch)?;
-        }
-        Ok(())
+        hex::fmt_hex_exact!(f, 64, &ser, hex::Case::Lower)
     }
 }
 
@@ -375,7 +369,7 @@ mod tests {
     use crate::ellswift::{Party, SharedSecret};
     #[cfg(not(secp256k1_fuzz))]
     use crate::SecretKey;
-    use crate::{from_hex, PublicKey, XOnlyPublicKey};
+    use crate::{PublicKey, XOnlyPublicKey};
 
     #[test]
     #[cfg(not(secp256k1_fuzz))]
@@ -687,8 +681,7 @@ mod tests {
         }
         #[inline]
         fn parse_test(ell: &str, x: &str, parity: u32) -> EllswiftDecodeTest {
-            let mut enc = [0u8; 64];
-            from_hex(ell, &mut enc).unwrap();
+            let enc = hex::decode_to_array(ell).unwrap();
             let xo = XOnlyPublicKey::from_str(x).unwrap();
             let parity = if parity == 0 { crate::Parity::Even } else { crate::Parity::Odd };
             let pk = PublicKey::from_x_only_public_key(xo, parity);

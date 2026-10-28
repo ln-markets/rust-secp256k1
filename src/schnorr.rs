@@ -11,7 +11,7 @@ use secp256k1_sys::SchnorrSigExtraParams;
 
 use crate::ffi::{self, CPtr};
 use crate::key::{Keypair, XOnlyPublicKey};
-use crate::{constants, from_hex, Error, Secp256k1, Signing, Verification};
+use crate::{constants, Error, Secp256k1, Signing, Verification};
 
 /// Represents a schnorr signature.
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -48,10 +48,7 @@ impl<'de> serde::Deserialize<'de> for Signature {
 
 impl fmt::LowerHex for Signature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for ch in &self.0[..] {
-            write!(f, "{:02x}", ch)?;
-        }
-        Ok(())
+        hex::fmt_hex_exact!(f, constants::SCHNORR_SIGNATURE_SIZE, &self.0, hex::Case::Lower)
     }
 }
 
@@ -62,11 +59,7 @@ impl fmt::Display for Signature {
 impl str::FromStr for Signature {
     type Err = Error;
     fn from_str(s: &str) -> Result<Signature, Error> {
-        let mut res = [0u8; constants::SCHNORR_SIGNATURE_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(constants::SCHNORR_SIGNATURE_SIZE) => Ok(Signature::from_byte_array(res)),
-            _ => Err(Error::InvalidSignature),
-        }
+        hex::decode_to_array(s).map_err(|_| Error::InvalidSignature).map(Signature::from_byte_array)
     }
 }
 
@@ -258,14 +251,12 @@ mod tests {
     use super::*;
     use crate::schnorr::{Keypair, Signature, XOnlyPublicKey};
     use crate::Error::InvalidPublicKey;
-    use crate::{constants, from_hex, Secp256k1, SecretKey};
+    use crate::{constants, Secp256k1, SecretKey};
 
     #[cfg(not(secp256k1_fuzz))]
     macro_rules! hex_32 {
         ($hex:expr) => {{
-            let mut result = [0u8; 32];
-            from_hex($hex, &mut result).expect("valid hex string");
-            result
+            hex::decode_to_array::<32>($hex).expect("valid hex string")
         }};
     }
 
@@ -597,14 +588,10 @@ mod tests {
             should_fail_verify: bool,
         }
         fn hex_arr<T: From<[u8; N]>, const N: usize>(s: &str) -> T {
-            let mut out = [0; N];
-            from_hex(s, &mut out).unwrap();
-            out.into()
+            hex::decode_to_array::<N>(s).unwrap().into()
         }
-        let hex_vec = |s: &str| {
-            let mut v = vec![0u8; s.len() / 2];
-            from_hex(s, v.as_mut_slice()).unwrap();
-            v
+        let hex_vec = |s: &str| -> Vec<u8> {
+            hex::HexSliceToBytesIter::new(s).unwrap().collect::<Result<_, _>>().unwrap()
         };
 
         let vectors = [

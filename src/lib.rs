@@ -270,10 +270,7 @@ impl Message {
 
 impl fmt::LowerHex for Message {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for byte in self.0.iter() {
-            write!(f, "{:02x}", byte)?;
-        }
-        Ok(())
+        hex::fmt_hex_exact!(f, constants::MESSAGE_SIZE, &self.0, hex::Case::Lower)
     }
 }
 

@@ -179,11 +179,7 @@ impl std::error::Error for OutOfRangeError {}
 impl str::FromStr for Scalar {
     type Err = OutOfRangeError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut res = [0u8; 32];
-        match crate::from_hex(s, &mut res) {
-            Ok(32) => Scalar::from_be_bytes(res),
-            _ => Err(OutOfRangeError {}),
-        }
+        hex::decode_to_array(s).map_err(|_| OutOfRangeError {}).and_then(Scalar::from_be_bytes)
     }
 }
 

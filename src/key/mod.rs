@@ -18,7 +18,7 @@ use crate::ellswift::ElligatorSwift;
 use crate::ffi::types::{c_int, c_uint};
 use crate::ffi::{self, CPtr};
 use crate::Error::{self, InvalidPublicKey, InvalidPublicKeySum};
-use crate::{constants, ecdsa, from_hex, schnorr, Message, Scalar, Secp256k1};
+use crate::{constants, ecdsa, schnorr, Message, Scalar, Secp256k1};
 
 /// Public key - used to verify ECDSA signatures and to do Taproot tweaks.
 ///
@@ -48,10 +48,7 @@ impl_fast_comparisons!(PublicKey);
 impl fmt::LowerHex for PublicKey {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let ser = self.serialize();
-        for ch in &ser[..] {
-            write!(f, "{:02x}", *ch)?;
-        }
-        Ok(())
+        hex::fmt_hex_exact!(f, constants::PUBLIC_KEY_SIZE, &ser, hex::Case::Lower)
     }
 }
 
@@ -66,15 +63,15 @@ impl fmt::Debug for PublicKey {
 impl str::FromStr for PublicKey {
     type Err = Error;
     fn from_str(s: &str) -> Result<PublicKey, Error> {
-        let mut res = [0u8; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(constants::PUBLIC_KEY_SIZE) => {
-                let bytes: [u8; constants::PUBLIC_KEY_SIZE] =
-                    res[0..constants::PUBLIC_KEY_SIZE].try_into().unwrap();
+        match s.len() / 2 {
+            constants::PUBLIC_KEY_SIZE => {
+                let bytes = hex::decode_to_array(s).map_err(|_| Error::InvalidPublicKey)?;
                 PublicKey::from_byte_array_compressed(bytes)
             }
-            Ok(constants::UNCOMPRESSED_PUBLIC_KEY_SIZE) =>
-                PublicKey::from_byte_array_uncompressed(res),
+            constants::UNCOMPRESSED_PUBLIC_KEY_SIZE => {
+                let bytes = hex::decode_to_array(s).map_err(|_| Error::InvalidPublicKey)?;
+                PublicKey::from_byte_array_uncompressed(bytes)
+            }
             _ => Err(Error::InvalidPublicKey),
         }
     }
@@ -845,11 +842,9 @@ impl str::FromStr for Keypair {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut res = [0u8; constants::SECRET_KEY_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(constants::SECRET_KEY_SIZE) => Keypair::from_secret_bytes(res),
-            _ => Err(Error::InvalidSecretKey),
-        }
+        hex::decode_to_array(s)
+            .map_err(|_| Error::InvalidSecretKey)
+            .and_then(Keypair::from_secret_bytes)
     }
 }
 
@@ -925,10 +920,7 @@ impl_fast_comparisons!(XOnlyPublicKey);
 impl fmt::LowerHex for XOnlyPublicKey {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let ser = self.to_byte_array();
-        for ch in &ser[..] {
-            write!(f, "{:02x}", *ch)?;
-        }
-        Ok(())
+        hex::fmt_hex_exact!(f, constants::SCHNORR_PUBLIC_KEY_SIZE, &ser, hex::Case::Lower)
     }
 }
 
@@ -943,11 +935,9 @@ impl fmt::Debug for XOnlyPublicKey {
 impl str::FromStr for XOnlyPublicKey {
     type Err = Error;
     fn from_str(s: &str) -> Result<XOnlyPublicKey, Error> {
-        let mut res = [0u8; constants::SCHNORR_PUBLIC_KEY_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(constants::SCHNORR_PUBLIC_KEY_SIZE) => XOnlyPublicKey::from_byte_array(res),
-            _ => Err(Error::InvalidPublicKey),
-        }
+        hex::decode_to_array(s)
+            .map_err(|_| Error::InvalidPublicKey)
+            .and_then(XOnlyPublicKey::from_byte_array)
     }
 }
 
@@ -1478,6 +1468,7 @@ impl<'a> Arbitrary<'a> for XOnlyPublicKey {
 mod test {
     use core::str::FromStr;
 
+    use hex::DisplayHex;
     #[cfg(not(secp256k1_fuzz))]
     use hex_lit::hex;
     #[cfg(feature = "rand")]
@@ -1490,7 +1481,7 @@ mod test {
     use crate::Error::{InvalidPublicKey, InvalidSecretKey};
     #[cfg(feature = "rand")]
     use crate::TestRng as SmallRng;
-    use crate::{constants, from_hex, to_hex, Scalar};
+    use crate::{constants, Scalar};
 
     #[test]
     fn pubkey_from_slice() {
@@ -1679,15 +1670,15 @@ mod test {
 
     #[test]
     #[cfg(feature = "rand")]
+    #[cfg(feature = "alloc")]
     #[allow(deprecated)] // Keep the caller-supplied deterministic RNG.
     fn test_debug_output() {
         let (sk, _) = crate::generate_keypair(&mut SmallRng::from_seed([0; 16]));
 
         assert_eq!(&format!("{:?}", sk), "SecretKey(55f970894288f83a)");
 
-        let mut buf = [0u8; constants::SECRET_KEY_SIZE * 2];
         assert_eq!(
-            to_hex(sk.as_secret_bytes(), &mut buf).unwrap(),
+            sk.to_secret_bytes().to_lower_hex_string(),
             "a3da5346582b9273dd4a2bb83bbdfad9c398863cff589b1c4646accc16fde327"
         );
     }
@@ -2413,11 +2404,11 @@ mod test {
     }
 
     #[test]
+    #[cfg(feature = "alloc")]
     fn test_keypair_from_str() {
         let keypair = Keypair::test_random();
-        let mut buf = [0_u8; constants::SECRET_KEY_SIZE * 2]; // Holds hex digits.
-        let s = to_hex(&keypair.secret_key().to_secret_bytes(), &mut buf).unwrap();
-        let parsed_key = Keypair::from_str(s).unwrap();
+        let s = keypair.secret_key().to_secret_bytes().to_lower_hex_string();
+        let parsed_key = Keypair::from_str(&s).unwrap();
         assert_eq!(parsed_key, keypair);
     }
 

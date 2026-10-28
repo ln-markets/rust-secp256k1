@@ -8,8 +8,7 @@ use serde::ser::SerializeTuple;
 
 use crate::ffi::CPtr as _;
 use crate::{
-    constants, ecdsa, ffi, from_hex, Error, Keypair, Message, Parity, PublicKey, Scalar,
-    XOnlyPublicKey,
+    constants, ecdsa, ffi, Error, Keypair, Message, Parity, PublicKey, Scalar, XOnlyPublicKey,
 };
 
 mod encapsulate {
@@ -130,11 +129,9 @@ impl Eq for SecretKey {}
 impl str::FromStr for SecretKey {
     type Err = Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut res = [0u8; constants::SECRET_KEY_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(constants::SECRET_KEY_SIZE) => SecretKey::from_secret_bytes(res),
-            _ => Err(Error::InvalidSecretKey),
-        }
+        hex::decode_to_array(s)
+            .map_err(|_| Error::InvalidSecretKey)
+            .and_then(SecretKey::from_secret_bytes)
     }
 }
 
