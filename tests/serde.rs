@@ -1,6 +1,6 @@
 #![cfg(feature = "serde")]
 
-extern crate bincode;
+extern crate postcard;
 extern crate secp256k1;
 extern crate serde_cbor;
 
@@ -38,9 +38,11 @@ static XONLY_PK_BYTES: [u8; 32] = [
     0x4a, 0xc8, 0x87, 0xfe, 0x91, 0xdd, 0xd1, 0x66,
 ];
 
+// The MuSig2 types are serialized as byte strings; postcard prefixes those
+// with a single varint length byte.
 #[rustfmt::skip]
-static MUSIG_PUBLIC_NONCE_BYTES: [u8; 74] = [
-    0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+static MUSIG_PUBLIC_NONCE_BYTES: [u8; 67] = [
+    0x42,
     0x03, 0xf4, 0xa3, 0x61, 0xab, 0xd3, 0xd5, 0x05,
     0x35, 0xbe, 0x08, 0x42, 0x1d, 0xbc, 0x73, 0xb0,
     0xa8, 0xf5, 0x95, 0x65, 0x4a, 0xe3, 0x23, 0x8a,
@@ -53,8 +55,8 @@ static MUSIG_PUBLIC_NONCE_BYTES: [u8; 74] = [
 ];
 
 #[rustfmt::skip]
-static MUSIG_AGGREGATED_NONCE_BYTES: [u8; 74] = [
-    0x42, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+static MUSIG_AGGREGATED_NONCE_BYTES: [u8; 67] = [
+    0x42,
     0x02, 0x18, 0xc3, 0x0f, 0xe0, 0xf5, 0x67, 0xa4,
     0xa9, 0xc0, 0x5e, 0xb4, 0x83, 0x5e, 0x27, 0x35,
     0x41, 0x9c, 0xf3, 0x0f, 0x83, 0x4c, 0x9c, 0xe2,
@@ -67,8 +69,8 @@ static MUSIG_AGGREGATED_NONCE_BYTES: [u8; 74] = [
 ];
 
 #[rustfmt::skip]
-static MUSIG_PARTIAL_SIG_BYTES: [u8; 40] = [
-    0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+static MUSIG_PARTIAL_SIG_BYTES: [u8; 33] = [
+    0x20,
     0x28, 0x9e, 0xeb, 0x2f, 0x5e, 0xfc, 0x31, 0x4a,
     0xa6, 0xd8, 0x7b, 0xf5, 0x81, 0x25, 0x04, 0x3c,
     0x96, 0xd1, 0x5a, 0x00, 0x7d, 0xb4, 0xb6, 0xaa,
@@ -79,39 +81,41 @@ fn secret_key() -> SecretKey {
     SecretKey::from_secret_bytes(SK_BYTES).expect("failed to create sk from slice")
 }
 
-// Our current serde serialization implementation is only guaranteed to be fixed
-// width for bincode. https://docs.rs/bincode/latest/bincode/index.html
+fn postcard_serialize<T: serde::Serialize>(t: &T) -> Vec<u8> {
+    // 72 bytes (maximum DER signature size) plus a length byte.
+    const BUF_SIZE: usize = 128;
+
+    let mut buf = [0u8; BUF_SIZE];
+    postcard::to_slice(t, &mut buf).expect("postcard serialization").to_vec()
+}
+
 #[test]
-fn bincode_secret_key() {
+fn postcard_secret_key() {
     let sk = secret_key();
-    let ser = bincode::serialize(&sk).unwrap();
 
-    assert_eq!(ser, SK_BYTES);
+    assert_eq!(postcard_serialize(&sk), SK_BYTES);
 }
 
 #[test]
-fn bincode_public_key() {
+fn postcard_public_key() {
     let pk = PublicKey::from_slice(&PK_BYTES).expect("failed to create pk from slice");
-    let ser = bincode::serialize(&pk).unwrap();
 
-    assert_eq!(ser, &PK_BYTES as &[u8])
+    assert_eq!(postcard_serialize(&pk), &PK_BYTES as &[u8])
 }
 
 #[test]
-fn bincode_keypair() {
+fn postcard_keypair() {
     let kp = Keypair::from_secret_bytes(SK_BYTES).expect("failed to create keypair");
-    let ser = bincode::serialize(&kp).unwrap();
 
-    assert_eq!(ser, SK_BYTES);
+    assert_eq!(postcard_serialize(&kp), SK_BYTES);
 }
 
 #[test]
-fn bincode_x_only_public_key() {
+fn postcard_x_only_public_key() {
     let pk = XOnlyPublicKey::from_byte_array(XONLY_PK_BYTES)
         .expect("failed to create xonly pk from slice");
-    let ser = bincode::serialize(&pk).unwrap();
 
-    assert_eq!(ser, XONLY_PK_BYTES);
+    assert_eq!(postcard_serialize(&pk), XONLY_PK_BYTES);
 }
 
 #[test]
@@ -133,23 +137,21 @@ fn scalar_human_readable() {
 }
 
 #[test]
-fn musig() {
-    let public_nonce: musig::PublicNonce = bincode::deserialize(&MUSIG_PUBLIC_NONCE_BYTES).unwrap();
-    let ser = bincode::serialize(&public_nonce).unwrap();
-
-    assert_eq!(ser, MUSIG_PUBLIC_NONCE_BYTES);
+fn postcard_musig() {
+    let public_nonce: musig::PublicNonce =
+        postcard::from_bytes(&MUSIG_PUBLIC_NONCE_BYTES).unwrap();
+    assert_eq!(postcard_serialize(&public_nonce), MUSIG_PUBLIC_NONCE_BYTES);
 
     let aggregated_nonce: musig::AggregatedNonce =
-        bincode::deserialize(&MUSIG_AGGREGATED_NONCE_BYTES).unwrap();
-    let ser = bincode::serialize(&aggregated_nonce).unwrap();
-
-    assert_eq!(ser, MUSIG_AGGREGATED_NONCE_BYTES);
+        postcard::from_bytes(&MUSIG_AGGREGATED_NONCE_BYTES).unwrap();
+    assert_eq!(
+        postcard_serialize(&aggregated_nonce),
+        MUSIG_AGGREGATED_NONCE_BYTES
+    );
 
     let partial_sig: musig::PartialSignature =
-        bincode::deserialize(&MUSIG_PARTIAL_SIG_BYTES).unwrap();
-    let ser = bincode::serialize(&partial_sig).unwrap();
-
-    assert_eq!(ser, MUSIG_PARTIAL_SIG_BYTES);
+        postcard::from_bytes(&MUSIG_PARTIAL_SIG_BYTES).unwrap();
+    assert_eq!(postcard_serialize(&partial_sig), MUSIG_PARTIAL_SIG_BYTES);
 }
 
 struct LaxSeqDeserializer<'a>(&'a [u8]);
