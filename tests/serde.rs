@@ -2,7 +2,6 @@
 
 extern crate postcard;
 extern crate secp256k1;
-extern crate serde_cbor;
 
 use core::fmt;
 
@@ -208,16 +207,6 @@ fn postcard_shared_secret() {
 
     let de: ecdh::SharedSecret = postcard::from_bytes(&ser).unwrap();
     assert_eq!(de, secret);
-}
-
-#[test]
-fn cbor() {
-    let sk = secret_key();
-    let e = serde_cbor::to_vec(&sk).unwrap();
-    // Secret key is 32 bytes. CBOR adds a byte of metadata for 20 of these bytes,
-    // (Apparently, any byte whose value is <24 gets an extra byte.)
-    // It also adds a 1-byte length prefix and a byte of metadata for the whole vector.
-    assert_eq!(e.len(), 54);
 }
 
 #[test]

@@ -31,8 +31,8 @@
 #![no_std]
 #![no_main]
 extern crate libc;
+extern crate postcard;
 extern crate secp256k1;
-extern crate serde_cbor;
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
@@ -52,10 +52,7 @@ use core::panic::PanicInfo;
 use secp256k1::ecdh::{self, SharedSecret};
 use secp256k1::ffi::types::AlignedType;
 use secp256k1::rand::{CryptoRng, RngCore};
-use secp256k1::serde::Serialize;
 use secp256k1::*;
-use serde_cbor::ser::SliceWrite;
-use serde_cbor::{de, Serializer};
 
 fn abort() -> ! { unsafe { libc::abort() } }
 
@@ -93,12 +90,9 @@ pub extern "C" fn main(_argc: i32, _argv: *const *const u8) -> i32 {
     let new_rec_sig = ecdsa::RecoverableSignature::from_compact(data, rec_id).unwrap();
     assert_eq!(rec_sig, new_rec_sig);
 
-    let mut cbor_ser = [0u8; 100];
-    let writer = SliceWrite::new(&mut cbor_ser[..]);
-    let mut ser = Serializer::new(writer);
-    sig.serialize(&mut ser).unwrap();
-    let size = ser.into_inner().bytes_written();
-    let new_sig: ecdsa::Signature = de::from_mut_slice(&mut cbor_ser[..size]).unwrap();
+    let mut postcard_ser = [0u8; 100];
+    let size = postcard::to_slice(&sig, &mut postcard_ser).unwrap().len();
+    let new_sig: ecdsa::Signature = postcard::from_bytes(&postcard_ser[..size]).unwrap();
     assert_eq!(sig, new_sig);
 
     let _ = SharedSecret::new(&public_key, &secret_key);
