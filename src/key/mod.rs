@@ -852,11 +852,7 @@ impl str::FromStr for Keypair {
 impl serde::Serialize for Keypair {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if s.is_human_readable() {
-            let mut buf = [0u8; constants::SECRET_KEY_SIZE * 2];
-            s.serialize_str(
-                crate::to_hex(&self.to_secret_bytes(), &mut buf)
-                    .expect("fixed-size hex serialization"),
-            )
+            crate::serde_util::serialize_hex_32(&self.to_secret_bytes(), s)
         } else {
             let mut tuple = s.serialize_tuple(constants::SECRET_KEY_SIZE)?;
             for byte in self.to_secret_bytes() {

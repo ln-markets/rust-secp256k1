@@ -187,10 +187,7 @@ impl str::FromStr for Scalar {
 impl serde::Serialize for Scalar {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if s.is_human_readable() {
-            let mut buf = [0u8; 64];
-            s.serialize_str(
-                crate::to_hex(&self.to_be_bytes(), &mut buf).expect("fixed-size hex serialization"),
-            )
+            crate::serde_util::serialize_hex_32(self.as_be_bytes(), s)
         } else {
             let mut tuple = s.serialize_tuple(32)?;
             for byte in self.as_be_bytes().iter() {

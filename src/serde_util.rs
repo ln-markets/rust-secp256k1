@@ -4,7 +4,15 @@ use core::fmt;
 use core::marker::PhantomData;
 use core::str::{self, FromStr};
 
+use hex::buf_encoder::BufEncoder;
 use serde::de;
+
+/// Serializes `bytes` as a lowercase hex string.
+pub fn serialize_hex_32<S: serde::Serializer>(bytes: &[u8; 32], s: S) -> Result<S::Ok, S::Error> {
+    let mut buf = BufEncoder::<64>::new(hex::Case::Lower);
+    buf.put_bytes(bytes);
+    s.serialize_str(buf.as_str())
+}
 
 /// A serde visitor that works for `T`s implementing `FromStr`.
 pub struct FromStrVisitor<T> {
