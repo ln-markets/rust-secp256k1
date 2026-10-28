@@ -2,6 +2,7 @@
 
 extern crate postcard;
 extern crate secp256k1;
+extern crate serde_json;
 
 use core::fmt;
 
@@ -113,6 +114,16 @@ fn postcard_serialize<T: serde::Serialize>(t: &T) -> Vec<u8> {
 
     let mut buf = [0u8; BUF_SIZE];
     postcard::to_slice(t, &mut buf).expect("postcard serialization").to_vec()
+}
+
+fn json_round_trip<T>(t: &T, json: &str)
+where
+    T: serde::Serialize + serde::de::DeserializeOwned + PartialEq + fmt::Debug,
+{
+    assert_eq!(serde_json::to_string(t).unwrap(), json);
+
+    let de: T = serde_json::from_str(json).unwrap();
+    assert_eq!(de, *t);
 }
 
 #[test]
@@ -229,6 +240,109 @@ fn postcard_musig() {
     let partial_sig: musig::PartialSignature =
         postcard::from_bytes(&MUSIG_PARTIAL_SIG_BYTES).unwrap();
     assert_eq!(postcard_serialize(&partial_sig), MUSIG_PARTIAL_SIG_BYTES);
+}
+
+#[test]
+fn json_secret_key() {
+    let sk = secret_key();
+
+    json_round_trip(&sk, "\"0001020304050607161718192021222324252627282930310f101fa0a9aaafff\"");
+}
+
+#[test]
+fn json_public_key() {
+    let pk = PublicKey::from_slice(&PK_BYTES).expect("failed to create pk from slice");
+
+    json_round_trip(&pk, "\"0218845781f631c48f1c9709e23092067d06837f30aa0cd0544ac887fe91ddd166\"");
+}
+
+#[test]
+fn json_keypair() {
+    let kp = Keypair::from_secret_bytes(SK_BYTES).expect("failed to create keypair");
+
+    json_round_trip(&kp, "\"0001020304050607161718192021222324252627282930310f101fa0a9aaafff\"");
+}
+
+#[test]
+fn json_parity() {
+    json_round_trip(&Parity::Even, "0");
+    json_round_trip(&Parity::Odd, "1");
+}
+
+#[test]
+fn json_x_only_public_key() {
+    let pk = XOnlyPublicKey::from_byte_array(XONLY_PK_BYTES)
+        .expect("failed to create xonly pk from slice");
+
+    json_round_trip(&pk, "\"18845781f631c48f1c9709e23092067d06837f30aa0cd0544ac887fe91ddd166\"");
+}
+
+#[test]
+fn json_scalar() {
+    let scalar = Scalar::from_be_bytes(SK_BYTES).unwrap();
+
+    json_round_trip(
+        &scalar,
+        "\"0001020304050607161718192021222324252627282930310f101fa0a9aaafff\"",
+    );
+}
+
+#[test]
+fn json_schnorr_signature() {
+    let sig = schnorr::Signature::from_byte_array(SCHNORR_SIG_BYTES);
+
+    json_round_trip(
+        &sig,
+        "\"14d0bf1a8953506fb460f58be141af767fd112535fb3922ef217308e2c26706f\
+         1eeb432b3dba9a01082f9e4d4ef5678ad0d9d532c0dfa907b568722d0b0119ba\"",
+    );
+}
+
+#[test]
+fn json_ecdsa_signature() {
+    let sig = ecdsa::Signature::from_der(&ECDSA_SIG_DER_BYTES).unwrap();
+
+    json_round_trip(
+        &sig,
+        "\"30450221009d0bad576719d32ae76bedb34c774866673cbde3f4e12951555c9408\
+         e6ce774b02202876e7102f204f6bfee26c967c3926ce702cf97d4b010062e193f7\
+         63190f6776\"",
+    );
+}
+
+#[test]
+fn json_shared_secret() {
+    let secret = ecdh::SharedSecret::from_secret_bytes(SK_BYTES);
+
+    json_round_trip(
+        &secret,
+        "\"0001020304050607161718192021222324252627282930310f101fa0a9aaafff\"",
+    );
+}
+
+#[test]
+fn json_musig() {
+    let public_nonce: musig::PublicNonce = postcard::from_bytes(&MUSIG_PUBLIC_NONCE_BYTES).unwrap();
+    json_round_trip(
+        &public_nonce,
+        "\"03f4a361abd3d50535be08421dbc73b0a8f595654ae3238afcaf2599f94e2520\
+         4c036ba174214433e21f5cd0fcb14b038eb40b05b7e7c820dd21aa568fdb0a9de4d7\"",
+    );
+
+    let aggregated_nonce: musig::AggregatedNonce =
+        postcard::from_bytes(&MUSIG_AGGREGATED_NONCE_BYTES).unwrap();
+    json_round_trip(
+        &aggregated_nonce,
+        "\"0218c30fe0f567a4a9c05eb4835e2735419cf30f834c9ce2fe3430f021ba4eac\
+         d503112e97bcf6a022d236d71a9357824a2b19515f980131b3970b087cadf94cc4a7\"",
+    );
+
+    let partial_sig: musig::PartialSignature =
+        postcard::from_bytes(&MUSIG_PARTIAL_SIG_BYTES).unwrap();
+    json_round_trip(
+        &partial_sig,
+        "\"289eeb2f5efc314aa6d87bf58125043c96d15a007db4b6aaaac7d18086f49a99\"",
+    );
 }
 
 struct LaxSeqDeserializer<'a>(&'a [u8]);
