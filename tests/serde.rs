@@ -7,7 +7,8 @@ extern crate serde_json;
 use core::fmt;
 
 use secp256k1::{
-    ecdh, ecdsa, musig, schnorr, Keypair, Parity, PublicKey, Scalar, SecretKey, XOnlyPublicKey,
+    ecdh, ecdsa, musig, schnorr, Keypair, NonZeroScalar, Parity, PublicKey, Scalar, SecretKey,
+    XOnlyPublicKey,
 };
 use serde::de::value::{Error as ValueError, SeqDeserializer};
 use serde::de::{DeserializeOwned, Deserializer, Visitor};
@@ -229,6 +230,19 @@ fn scalar_human_readable() {
 }
 
 #[test]
+fn postcard_non_zero_scalar() {
+    let scalar = NonZeroScalar::from_be_bytes(SK_BYTES).unwrap();
+    let hex = "0001020304050607161718192021222324252627282930310f101fa0a9aaafff";
+    assert_tokens(&scalar.readable(), &[Token::Str(hex)]);
+
+    let ser = postcard_serialize(&scalar);
+    assert_eq!(ser, SK_BYTES);
+    assert_eq!(postcard::from_bytes::<NonZeroScalar>(&ser).unwrap(), scalar);
+
+    assert!(postcard::from_bytes::<NonZeroScalar>(&[0u8; 32]).is_err());
+}
+
+#[test]
 fn postcard_musig() {
     let public_nonce: musig::PublicNonce = postcard::from_bytes(&MUSIG_PUBLIC_NONCE_BYTES).unwrap();
     assert_eq!(postcard_serialize(&public_nonce), MUSIG_PUBLIC_NONCE_BYTES);
@@ -377,6 +391,7 @@ fn trailing_bytes_rejected() {
     check::<SecretKey>(&SK_BYTES);
     check::<Keypair>(&SK_BYTES);
     check::<Scalar>(&SK_BYTES);
+    check::<NonZeroScalar>(&SK_BYTES);
     check::<PublicKey>(&PK_BYTES);
     check::<XOnlyPublicKey>(&XONLY_PK_BYTES);
 }

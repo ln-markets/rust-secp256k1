@@ -10,6 +10,8 @@
 use core::{fmt, ops, str};
 
 #[cfg(feature = "serde")]
+use serde::de::Error as _;
+#[cfg(feature = "serde")]
 use serde::ser::SerializeTuple;
 
 use crate::constants;
@@ -77,7 +79,7 @@ impl Scalar {
         }
     }
 
-    /// Tries to deserialize from big endian bytes
+    /// Tries to deserialize from big endian bytes.
     ///
     /// **Security warning:** this function is not constant time!
     /// Passing secret data is not recommended.
@@ -94,7 +96,7 @@ impl Scalar {
         }
     }
 
-    /// Tries to deserialize from little endian bytes
+    /// Tries to deserialize from little endian bytes.
     ///
     /// **Security warning:** this function is not constant time!
     /// Passing secret data is not recommended.
@@ -158,7 +160,123 @@ impl From<crate::SecretKey> for Scalar {
     fn from(value: crate::SecretKey) -> Self { Scalar(value.to_secret_bytes()) }
 }
 
-/// Error returned when the value of scalar is invalid - larger than the curve order.
+/// Positive 256-bit integer guaranteed to be non-zero and less than the secp256k1 curve order.
+///
+/// This is a [`Scalar`] that is statically known not to be zero, which makes it usable in places
+/// where a zero scalar would be invalid, such as multiplicative tweaks.
+///
+/// [`SecretKey`]: crate::SecretKey
+#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+pub struct NonZeroScalar(Scalar);
+impl_pretty_debug!(NonZeroScalar);
+impl_non_secure_erase!(NonZeroScalar, 0, Scalar::ONE);
+
+impl NonZeroScalar {
+    /// [`NonZeroScalar`] representing `1`
+    pub const ONE: NonZeroScalar = NonZeroScalar(Scalar::ONE);
+    /// Maximum valid value: `curve_order - 1`
+    pub const MAX: NonZeroScalar = NonZeroScalar(Scalar::MAX);
+
+    /// Generates a random non-zero scalar using the system random number generator.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the system random number generator fails.
+    #[cfg(feature = "getrandom")]
+    pub fn random() -> Result<Self, getrandom::Error> {
+        loop {
+            let bytes = crate::random::strong_random32()?;
+            // unlikely to be zero or go past MAX
+            if let Ok(scalar) = NonZeroScalar::from_be_bytes(bytes) {
+                break Ok(scalar);
+            }
+        }
+    }
+
+    /// Tries to construct a [`NonZeroScalar`] from `scalar`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OutOfRangeError`] when `scalar` is zero.
+    pub fn new(scalar: Scalar) -> Result<Self, OutOfRangeError> {
+        if scalar == Scalar::ZERO {
+            Err(OutOfRangeError {})
+        } else {
+            Ok(NonZeroScalar(scalar))
+        }
+    }
+
+    /// Tries to deserialize from big endian bytes
+    ///
+    /// **Security warning:** this function is not constant time!
+    /// Passing secret data is not recommended.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OutOfRangeError`] when the value is zero or not less than the curve order.
+    pub fn from_be_bytes(value: [u8; 32]) -> Result<Self, OutOfRangeError> {
+        Scalar::from_be_bytes(value).and_then(Self::new)
+    }
+
+    /// Tries to deserialize from little endian bytes
+    ///
+    /// **Security warning:** this function is not constant time!
+    /// Passing secret data is not recommended.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OutOfRangeError`] when the value is zero or not less than the curve order.
+    pub fn from_le_bytes(mut value: [u8; 32]) -> Result<Self, OutOfRangeError> {
+        value.reverse();
+        Self::from_be_bytes(value)
+    }
+
+    /// Serializes to big endian bytes
+    pub fn to_be_bytes(self) -> [u8; 32] { self.0.to_be_bytes() }
+
+    /// Serializes to little endian bytes
+    pub fn to_le_bytes(self) -> [u8; 32] { self.0.to_le_bytes() }
+
+    /// Returns this value as a [`Scalar`].
+    pub fn to_scalar(self) -> Scalar { self.0 }
+
+    pub(crate) fn as_c_ptr(&self) -> *const u8 { self.0.as_c_ptr() }
+
+    /// Constructor for unit testing.
+    #[cfg(test)]
+    pub fn test_random() -> Self {
+        loop {
+            if let Ok(ret) = Self::new(Scalar::test_random()) {
+                return ret;
+            }
+        }
+    }
+}
+
+impl<I> ops::Index<I> for NonZeroScalar
+where
+    [u8]: ops::Index<I>,
+{
+    type Output = <[u8] as ops::Index<I>>::Output;
+
+    #[inline]
+    fn index(&self, index: I) -> &Self::Output { &self.0[index] }
+}
+
+impl From<NonZeroScalar> for Scalar {
+    fn from(value: NonZeroScalar) -> Self { value.0 }
+}
+
+impl From<crate::SecretKey> for NonZeroScalar {
+    fn from(value: crate::SecretKey) -> Self {
+        // A valid secret key is always non-zero and less than the curve order.
+        NonZeroScalar(Scalar::from(value))
+    }
+}
+
+/// Error returned when the value of a scalar is out of range.
+///
+/// That is, when it is not less than the curve order, or, for [`NonZeroScalar`], when it is zero.
 // Intentionally doesn't implement `Copy` to improve forward compatibility.
 // Same reason for `non_exhaustive`.
 #[allow(missing_copy_implementations)]
@@ -179,6 +297,13 @@ impl str::FromStr for Scalar {
     type Err = OutOfRangeError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         hex::decode_to_array(s).map_err(|_| OutOfRangeError {}).and_then(Scalar::from_be_bytes)
+    }
+}
+
+impl str::FromStr for NonZeroScalar {
+    type Err = OutOfRangeError;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Scalar::from_str(s).and_then(NonZeroScalar::new)
     }
 }
 
@@ -210,5 +335,63 @@ impl<'de> serde::Deserialize<'de> for Scalar {
             });
             d.deserialize_tuple(32, visitor)
         }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for NonZeroScalar {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for NonZeroScalar {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Scalar::deserialize(d).and_then(|s| {
+            NonZeroScalar::new(s).map_err(|_| {
+                D::Error::invalid_value(
+                    serde::de::Unexpected::Other("zero scalar"),
+                    &"a non-zero scalar",
+                )
+            })
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn non_zero_scalar_rejects_zero() {
+        assert_eq!(NonZeroScalar::new(Scalar::ZERO), Err(OutOfRangeError {}));
+        assert_eq!(NonZeroScalar::from_be_bytes([0; 32]), Err(OutOfRangeError {}));
+        assert_eq!(NonZeroScalar::from_le_bytes([0; 32]), Err(OutOfRangeError {}));
+    }
+
+    #[test]
+    fn non_zero_scalar_rejects_out_of_range() {
+        assert!(matches!(NonZeroScalar::from_be_bytes([0xff; 32]), Err(OutOfRangeError {})));
+        assert!(matches!(NonZeroScalar::from_le_bytes([0xff; 32]), Err(OutOfRangeError {})));
+    }
+
+    #[test]
+    fn non_zero_scalar_accepts_valid() {
+        assert_eq!(NonZeroScalar::new(Scalar::ONE), Ok(NonZeroScalar::ONE));
+        assert_eq!(NonZeroScalar::new(Scalar::MAX), Ok(NonZeroScalar::MAX));
+        assert_eq!(NonZeroScalar::from_be_bytes(MAX_RAW), Ok(NonZeroScalar::MAX));
+
+        let scalar = NonZeroScalar::test_random();
+        assert_eq!(NonZeroScalar::from_be_bytes(scalar.to_be_bytes()), Ok(scalar));
+        assert_eq!(NonZeroScalar::from_le_bytes(scalar.to_le_bytes()), Ok(scalar));
+        assert_eq!(scalar.to_be_bytes(), scalar.to_scalar().to_be_bytes());
+        assert_eq!(Scalar::from(scalar), scalar.to_scalar());
+    }
+
+    #[test]
+    fn non_zero_scalar_from_secret_key() {
+        let sk = crate::SecretKey::test_random();
+        assert_eq!(NonZeroScalar::from(sk).to_be_bytes(), sk.to_secret_bytes());
     }
 }

@@ -220,7 +220,7 @@ pub use crate::{
         sort_pubkeys, InvalidParityValue, InvalidPublicKeyError, InvalidSecretKeyError,
         InvalidXOnlyPublicKeyError, Keypair, Parity, PublicKey, SecretKey, XOnlyPublicKey,
     },
-    scalar::Scalar,
+    scalar::{NonZeroScalar, Scalar},
 };
 
 /// A (hashed) message input to an ECDSA signature.
