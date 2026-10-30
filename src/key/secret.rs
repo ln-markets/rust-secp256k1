@@ -9,8 +9,8 @@ use serde::ser::SerializeTuple;
 
 use crate::ffi::CPtr as _;
 use crate::{
-    constants, ecdsa, ffi, Error, FromHexError, InvalidSecretKeyError, Keypair, Message, Parity,
-    PublicKey, Scalar, XOnlyPublicKey,
+    constants, ecdsa, ffi, Error, FromHexError, InvalidSecretKeyError, Keypair, Message,
+    NonZeroScalar, Parity, PublicKey, Scalar, XOnlyPublicKey,
 };
 
 mod encapsulate {
@@ -250,25 +250,18 @@ impl SecretKey {
     }
 
     /// Tweaks a [`SecretKey`] by multiplying by `tweak` modulo the curve order.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the resulting key would be invalid.
     #[inline]
     #[must_use = "you forgot to use the tweaked secret key"]
-    pub fn mul_tweak(mut self, tweak: &Scalar) -> Result<SecretKey, Error> {
-        unsafe {
-            if ffi::secp256k1_ec_seckey_tweak_mul(
+    pub fn mul_tweak(mut self, tweak: &NonZeroScalar) -> SecretKey {
+        let res = unsafe {
+            ffi::secp256k1_ec_seckey_tweak_mul(
                 ffi::secp256k1_context_static,
                 self.as_mut_c_ptr(),
                 tweak.as_c_ptr(),
-            ) != 1
-            {
-                Err(Error::InvalidTweak)
-            } else {
-                Ok(self)
-            }
-        }
+            )
+        };
+        debug_assert_eq!(res, 1);
+        self
     }
 
     /// Constructs an ECDSA signature for `msg` with best-effort auxiliary randomness.
