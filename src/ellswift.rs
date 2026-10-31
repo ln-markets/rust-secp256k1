@@ -339,7 +339,7 @@ impl FromStr for ElligatorSwift {
         let mut ser = [0u8; 64];
         let parsed = from_hex(hex, &mut ser);
         match parsed {
-            Ok(64) => Ok(ElligatorSwift::from_array(ser)),
+            Ok(64) => Ok(ElligatorSwift::from_byte_array(ser)),
             _ => Err(Error::InvalidEllSwift),
         }
     }
@@ -348,7 +348,7 @@ impl FromStr for ElligatorSwift {
 
 impl fmt::LowerHex for ElligatorSwift {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let ser = self.to_array();
+        let ser = self.to_byte_array();
         for ch in ser.iter() {
             write!(f, "{:02x}", ch)?;
         }
@@ -660,14 +660,14 @@ mod tests {
             // We are not the initiator, so we are B
             let (el_a, el_b) = if initiator == 0 {
                 (
-                    ElligatorSwift::from_array(ellswift_theirs),
-                    ElligatorSwift::from_array(ellswift_ours),
+                    ElligatorSwift::from_byte_array(ellswift_theirs),
+                    ElligatorSwift::from_byte_array(ellswift_ours),
                 )
             } else {
                 // We are the initiator, so we are A
                 (
-                    ElligatorSwift::from_array(ellswift_ours),
-                    ElligatorSwift::from_array(ellswift_theirs),
+                    ElligatorSwift::from_byte_array(ellswift_ours),
+                    ElligatorSwift::from_byte_array(ellswift_theirs),
                 )
             };
             let sec_key = SecretKey::from_secret_bytes(my_secret).unwrap();
@@ -781,7 +781,7 @@ mod tests {
         );
 
         for test in tests.iter() {
-            let pk = PublicKey::from_ellswift(ElligatorSwift::from_array(test.enc));
+            let pk = PublicKey::from_ellswift(ElligatorSwift::from_byte_array(test.enc));
             assert_eq!(pk, test.key);
         }
     }
