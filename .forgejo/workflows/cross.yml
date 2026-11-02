@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: https://data.forgejo.org/actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98 # v6
       - uses: ./.forgejo/actions/setup-rbmt
-      - name: "Install avr-gcc"
+      - name: "Install avr-gcc and simavr"
         run: |
           set -eu
           PREFIX="$HOME/avr-toolchain"
@@ -61,7 +61,8 @@ jobs:
                     -o Dir::State=$PREFIX/state
                     -o Dir::State::status=$PREFIX/status"
           apt-get $APT_OPTS update
-          (cd "$PREFIX/debs" && apt-get $APT_OPTS download binutils-avr gcc-avr avr-libc)
+          (cd "$PREFIX/debs" && apt-get $APT_OPTS download binutils-avr gcc-avr avr-libc \
+                                                          simavr libsimavr2 libelf1t64)
           for deb in "$PREFIX"/debs/*.deb; do dpkg -x "$deb" "$PREFIX"; done
 
           # avr-gcc finds its own files relative to the binary, but avr-libc's
@@ -75,9 +76,18 @@ jobs:
           EOF
           chmod +x "$PREFIX/bin/avr-gcc"
 
+          # simavr's core library and its libelf dependency are relocated too.
+          LIBDIR=$(echo "$PREFIX"/usr/lib/*-linux-gnu)
+          cat > "$PREFIX/bin/simavr" <<EOF
+          #!/bin/sh
+          export LD_LIBRARY_PATH="$LIBDIR\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+          exec "$PREFIX/usr/bin/simavr" "\$@"
+          EOF
+          chmod +x "$PREFIX/bin/simavr"
+
           # Link the rest of the binaries (avr-as, avr-ld, avr-size, ...) next to
-          # the wrapper, so that only one directory goes on PATH. With two, the
-          # wrapper would depend on the order runners apply GITHUB_PATH in.
+          # the wrappers, so that only one directory goes on PATH. With two, the
+          # wrappers would depend on the order runners apply GITHUB_PATH in.
           for tool in "$PREFIX"/usr/bin/*; do
             [ -e "$PREFIX/bin/${tool##*/}" ] || ln -s "$tool" "$PREFIX/bin/"
           done
@@ -90,6 +100,9 @@ jobs:
           printf 'int main(void) { return 0; }\n' > "$PREFIX/smoke.c"
           avr-gcc -mmcu=atmega2560 -Os -o "$PREFIX/smoke.elf" "$PREFIX/smoke.c"
           avr-size "$PREFIX/smoke.elf"
+          # simavr exits 1 after listing its cores, so check what it printed.
+          simavr --list-cores > "$PREFIX/cores" || true
+          grep -qw atmega2560 "$PREFIX/cores"
       # `lowmemory` is required. At the default table sizes, the precomp tables
       # exceed avr-gcc's 32767-byte maximum object size.
       # `lowmemory,alloc,recovery,serde` is the largest feature set that builds.
@@ -108,12 +121,16 @@ jobs:
       # Linking a whole firmware is a stronger check than the library builds
       # above: it catches missing symbols, panic handler problems, and code that
       # no longer fits in flash.
-      #
-      # This only builds the firmware but doesn't run it. Emulation runs currently fail
-      # because calls from Rust into libsecp return incorrect results, likely from a
-      # Rust/LLVM bug, as pure C works correctly.
       - name: "Build AVR firmware"
         working-directory: avr_test
         run: |
           cargo rbmt run --toolchain=nightly --lock-file=existing -- build --release
           avr-size --format=avr --mcu=atmega2560 target/avr-none/release/avr_test.elf
+      # Run through simavr rather than QEMU to avoid an upstream emulator bug. The
+      # timeout catches a firmware crash.
+      - name: "Run AVR firmware"
+        working-directory: avr_test
+        run: |
+          timeout 300 simavr -m atmega2560 -f 16000000 \
+              target/avr-none/release/avr_test.elf 2>&1 | tee simavr.log
+          grep -q "Verified Successfully!" simavr.log
