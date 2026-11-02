@@ -122,7 +122,7 @@ fn run() {
     check(rec_sig.recover_ecdsa(message).as_ref() == Ok(&public_key), b"recover");
     let (rec_id, data) = rec_sig.serialize_compact();
     check(
-        ecdsa::RecoverableSignature::from_compact(&data, rec_id).as_ref() == Ok(&rec_sig),
+        ecdsa::RecoverableSignature::from_compact(data, rec_id).as_ref() == Ok(&rec_sig),
         b"recid round trip",
     );
     report(b"recovery ok");
