@@ -20,14 +20,18 @@
 //! It targets the ATmega2560 because the library does not come close to fitting
 //! in the 32KB of flash on the more common ATmega328P.
 //!
-//! ## Why this file avoids `core::fmt`
+//! ## What does not fit
 //!
 //! AVR is a Harvard architecture and `.rodata` has no flash addressing mode, so
 //! avr-gcc copies read-only data into SRAM at startup. The ATmega2560 has only
-//! 8KB of SRAM and the precomputed tables already claim most of it, which leaves
-//! under 2KB of stack. `core::fmt` alone costs about 1.8KB of that, which is
-//! enough to push signing past the limit, so output here is plain byte strings
-//! and failures report a stage name rather than a formatted panic message.
+//! 8KB of SRAM and the precomputed tables and other constants already claim
+//! 4.5KB of it, which leaves about 3.5KB of stack. Key generation and signing fit,
+//! but ECDSA verification, public key recovery and ECDH each need over 4KB, so
+//! they cannot run at all. Instead of verifying what it signs, the firmware checks
+//! its outputs against known answers computed on an x86_64 host.
+//!
+//! For the same reason, this file avoids `core::fmt` and reports failures as
+//! a stage name rather than a formatted panic message.
 //!
 //! Run it locally with:
 //!
@@ -43,7 +47,7 @@
 use core::panic::PanicInfo;
 use core::ptr;
 
-use secp256k1::{ecdh, ecdsa, Message, PublicKey, SecretKey};
+use secp256k1::{ecdsa, Message, PublicKey, SecretKey};
 
 // USART0 on the ATmega2560, addressed in data space.
 const UCSR0A: *mut u8 = 0xC0 as *mut u8;
@@ -85,10 +89,14 @@ fn report(line: &[u8]) {
 /// rather than a formatted panic message.
 fn check(cond: bool, what: &[u8]) {
     if !cond {
-        report(b"FAILED:");
-        report(what);
-        halt();
+        fail(what);
     }
+}
+
+fn fail(what: &[u8]) -> ! {
+    report(b"FAILED:");
+    report(what);
+    halt()
 }
 
 fn halt() -> ! { loop {} }
@@ -100,46 +108,56 @@ const SECRET: [u8; 32] = [
     0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef,
 ];
 
-fn run() {
-    let Ok(secret_key) = SecretKey::from_secret_bytes(SECRET) else {
-        report(b"FAILED: secret key");
-        halt();
-    };
-    let public_key = PublicKey::from_secret_key(&secret_key);
-    let message = Message::from_digest([0xab; 32]);
-    report(b"keys ok");
+/// The compressed public key for [`SECRET`], computed on x86_64.
+const PUBLIC_KEY: [u8; 33] = [
+    0x03, 0x46, 0x46, 0xae, 0x50, 0x47, 0x31, 0x6b, 0x42, 0x30, 0xd0, 0x08, 0x6c, 0x8a, 0xce, 0xc6,
+    0x87, 0xf0, 0x0b, 0x1c, 0xd9, 0xd1, 0xdc, 0x63, 0x4f, 0x6c, 0xb3, 0x58, 0xac, 0x0a, 0x9a, 0x8f,
+    0xff,
+];
 
+/// The compact ECDSA signature of `[0xab; 32]` by [`SECRET`], computed on
+/// x86_64. Signing is deterministic (RFC 6979), so the AVR must produce exactly
+/// these bytes.
+const SIGNATURE: [u8; 64] = [
+    0xbe, 0x38, 0x5b, 0x64, 0x0c, 0x9c, 0x28, 0xba, 0x44, 0x27, 0xf8, 0xd1, 0xc6, 0xb2, 0xb0, 0x64,
+    0x74, 0x45, 0x97, 0x53, 0x45, 0x68, 0xfd, 0x4e, 0x40, 0xa7, 0x39, 0x19, 0xbc, 0x10, 0x23, 0x6e,
+    0x62, 0x1b, 0x86, 0x8e, 0x7f, 0x8e, 0x9c, 0xf3, 0xe0, 0xf6, 0xa7, 0x0c, 0x26, 0x17, 0x65, 0x54,
+    0x63, 0x61, 0x52, 0xcd, 0x7c, 0x12, 0x7e, 0xbe, 0x35, 0x45, 0xa8, 0x73, 0x79, 0x05, 0xea, 0x8b,
+];
+
+fn run() {
     // These free functions go through the global context, which on AVR always
     // falls back to a stack-local copy because the target has no atomic CAS.
-    let sig = ecdsa::sign(message, &secret_key);
-    check(ecdsa::verify(&sig, message, &public_key).is_ok(), b"ecdsa verify");
+    let Ok(secret_key) = SecretKey::from_secret_bytes(SECRET) else { fail(b"secret key") };
+    let public_key = PublicKey::from_secret_key(&secret_key);
+    check(public_key.serialize() == PUBLIC_KEY, b"public key");
+    // Parsing a compressed key takes a field square root.
+    check(
+        PublicKey::from_byte_array_compressed(PUBLIC_KEY).as_ref() == Ok(&public_key),
+        b"pubkey round trip",
+    );
+    report(b"keys ok");
+
+    let message = Message::from_digest([0xab; 32]);
+    let sig = ecdsa::sign_deterministic(message, &secret_key);
+    check(sig.serialize_compact() == SIGNATURE, b"ecdsa sign");
+    // Serialization round trips exercise the 16-bit `size_t` paths in the C
+    // library.
+    let der = sig.serialize_der();
+    check(ecdsa::Signature::from_der(&der).as_ref() == Ok(&sig), b"der round trip");
     report(b"ecdsa ok");
 
-    let rec_sig = ecdsa::RecoverableSignature::sign(message, &secret_key);
-    check(ecdsa::verify(&rec_sig.to_standard(), message, &public_key).is_ok(), b"recoverable");
-    // Recovery round trips through `c_int`, which is the type that has to narrow
-    // to 16 bits on this target.
-    check(rec_sig.recover_ecdsa(message).as_ref() == Ok(&public_key), b"recover");
+    let rec_sig = ecdsa::RecoverableSignature::sign_deterministic(message, &secret_key);
+    check(rec_sig.to_standard() == sig, b"recoverable sign");
+    // The recovery ID round trips through `c_int`, which is the type that has to
+    // narrow to 16 bits on this target.
     let (rec_id, data) = rec_sig.serialize_compact();
+    check(rec_id == ecdsa::RecoveryId::Zero && data == SIGNATURE, b"recoverable compact");
     check(
         ecdsa::RecoverableSignature::from_compact(data, rec_id).as_ref() == Ok(&rec_sig),
         b"recid round trip",
     );
     report(b"recovery ok");
-
-    let _ = ecdh::shared_secret_point(&public_key, &secret_key);
-    report(b"ecdh ok");
-
-    // Serialization round trips, which exercise the 16-bit `size_t` paths in the
-    // C library.
-    let serialized = public_key.serialize();
-    check(
-        PublicKey::from_byte_array_compressed(serialized).as_ref() == Ok(&public_key),
-        b"pubkey round trip",
-    );
-    let der = sig.serialize_der();
-    check(ecdsa::Signature::from_der(&der).as_ref() == Ok(&sig), b"der round trip");
-    report(b"serialization ok");
 }
 
 #[no_mangle]
