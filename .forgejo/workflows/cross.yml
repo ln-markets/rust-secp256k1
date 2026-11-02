@@ -75,12 +75,16 @@ jobs:
           EOF
           chmod +x "$PREFIX/bin/avr-gcc"
 
-          # Wrapper first; avr-as, avr-ld and avr-size come from binutils.
+          # Link the rest of the binaries (avr-as, avr-ld, avr-size, ...) next to
+          # the wrapper, so that only one directory goes on PATH. With two, the
+          # wrapper would depend on the order runners apply GITHUB_PATH in.
+          for tool in "$PREFIX"/usr/bin/*; do
+            [ -e "$PREFIX/bin/${tool##*/}" ] || ln -s "$tool" "$PREFIX/bin/"
+          done
           if [ -n "${GITHUB_PATH:-}" ]; then
             echo "$PREFIX/bin" >> "$GITHUB_PATH"
-            echo "$PREFIX/usr/bin" >> "$GITHUB_PATH"
           fi
-          export PATH="$PREFIX/bin:$PREFIX/usr/bin:$PATH"
+          export PATH="$PREFIX/bin:$PATH"
 
           # Fail here rather than inside a build script if the prefix is wrong.
           printf 'int main(void) { return 0; }\n' > "$PREFIX/smoke.c"
