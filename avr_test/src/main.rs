@@ -31,7 +31,9 @@
 //! its outputs against known answers computed on an x86_64 host.
 //!
 //! For the same reason, this file avoids `core::fmt` and reports failures as
-//! a stage name rather than a formatted panic message.
+//! a stage name rather than a formatted panic message. It also measures how
+//! much stack was left unused, since an overflow would silently overwrite the
+//! tables rather than fault.
 //!
 //! Run it locally with:
 //!
@@ -45,7 +47,7 @@
 #![no_main]
 
 use core::panic::PanicInfo;
-use core::ptr;
+use core::ptr::{self, addr_of, addr_of_mut};
 
 use secp256k1::{ecdsa, Message, PublicKey, SecretKey};
 
@@ -60,6 +62,16 @@ const UDR0: *mut u8 = 0xC6 as *mut u8;
 const UDRE0: u8 = 5; // "data register empty" in UCSR0A
 const TXEN0: u8 = 3; // "transmitter enable" in UCSR0B
 
+// The stack pointer registers, addressed in data space.
+const SPL: *const u8 = 0x5D as *const u8;
+const SPH: *const u8 = 0x5E as *const u8;
+
+extern "C" {
+    /// The end of `.data` and `.bss`, from avr-libc's linker script. The stack
+    /// grows down towards it.
+    static mut __heap_start: u8;
+}
+
 /// Configures USART0 for 9600 baud 8N1 at 16MHz.
 fn uart_init() {
     // SAFETY: these are the MCU's memory-mapped USART0 registers, and this
@@ -72,15 +84,36 @@ fn uart_init() {
     }
 }
 
-/// Writes a line to USART0, which the emulator surfaces as its serial port.
-fn report(line: &[u8]) {
+/// Writes bytes to USART0, which the emulator surfaces as its serial port.
+fn write(bytes: &[u8]) {
     // SAFETY: as above; we spin until the transmit buffer can accept each byte.
     unsafe {
-        for byte in line.iter().chain(b"\n") {
+        for byte in bytes {
             while ptr::read_volatile(UCSR0A) & (1 << UDRE0) == 0 {}
             ptr::write_volatile(UDR0, *byte);
         }
     }
+}
+
+/// Writes a line to USART0.
+fn report(line: &[u8]) {
+    write(line);
+    write(b"\n");
+}
+
+/// Writes `n` to USART0 in decimal.
+fn write_decimal(mut n: u16) {
+    let mut digits = [0u8; 5];
+    let mut start = digits.len();
+    loop {
+        start -= 1;
+        digits[start] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    write(&digits[start..]);
 }
 
 /// Reports and halts if `cond` does not hold.
@@ -100,6 +133,38 @@ fn fail(what: &[u8]) -> ! {
 }
 
 fn halt() -> ! { loop {} }
+
+/// Marks unused stack so that [`stack_headroom`] can tell how deep it got.
+const STACK_PAINT: u8 = 0xa5;
+
+/// Fills the memory between the end of static data and the stack pointer with
+/// [`STACK_PAINT`].
+fn paint_stack() {
+    // SAFETY: nothing is allocated between `__heap_start` and the stack, and we
+    // stop short of the stack pointer to leave room for this function's frame.
+    unsafe {
+        let sp = (ptr::read_volatile(SPH) as usize) << 8 | ptr::read_volatile(SPL) as usize;
+        let mut p = addr_of_mut!(__heap_start);
+        while (p as usize) < sp - 32 {
+            ptr::write_volatile(p, STACK_PAINT);
+            p = p.add(1);
+        }
+    }
+}
+
+/// Returns how many bytes above the end of static data the stack never reached.
+fn stack_headroom() -> u16 {
+    // SAFETY: as for `paint_stack`; this only reads the same memory back.
+    unsafe {
+        let mut p = addr_of!(__heap_start);
+        let mut n = 0;
+        while ptr::read_volatile(p) == STACK_PAINT {
+            n += 1;
+            p = p.add(1);
+        }
+        n
+    }
+}
 
 /// A fixed secret key. AVR has no entropy source and the `rand` feature needs
 /// `std`, so the inputs here are hardcoded.
@@ -162,10 +227,17 @@ fn run() {
 
 #[no_mangle]
 pub extern "C" fn main() -> ! {
+    paint_stack();
     uart_init();
     report(b"secp256k1 avr test");
 
     run();
+
+    let headroom = stack_headroom();
+    write(b"stack headroom: ");
+    write_decimal(headroom);
+    report(b" bytes");
+    check(headroom > 0, b"stack overflow");
 
     // CI greps for this exact string, so it must be the last thing printed and
     // must only be reachable if every check above held.
