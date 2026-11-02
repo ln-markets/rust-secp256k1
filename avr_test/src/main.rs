@@ -35,17 +35,21 @@
 //! much stack was left unused, since an overflow would silently overwrite the
 //! tables rather than fault.
 //!
-//! Run it locally with:
+//! ## Running it
+//!
+//! QEMU cannot run this firmware: its AVR `ELPM` instruction ignores `RAMPZ`.
+//! Use simavr instead, which exits once the firmware halts:
 //!
 //! ```text
 //! cargo +nightly build --release
-//! qemu-system-avr -machine mega2560 -display none -serial stdio \
-//!     -bios target/avr-none/release/avr_test.elf
+//! simavr -m atmega2560 -f 16000000 target/avr-none/release/avr_test.elf
 //! ```
 
 #![no_std]
 #![no_main]
+#![feature(asm_experimental_arch)]
 
+use core::arch::asm;
 use core::panic::PanicInfo;
 use core::ptr::{self, addr_of, addr_of_mut};
 
@@ -60,11 +64,13 @@ const UBRR0H: *mut u8 = 0xC5 as *mut u8;
 const UDR0: *mut u8 = 0xC6 as *mut u8;
 
 const UDRE0: u8 = 5; // "data register empty" in UCSR0A
+const TXC0: u8 = 6; // "transmit complete" in UCSR0A
 const TXEN0: u8 = 3; // "transmitter enable" in UCSR0B
 
-// The stack pointer registers, addressed in data space.
+// The stack pointer and sleep mode control registers, addressed in data space.
 const SPL: *const u8 = 0x5D as *const u8;
 const SPH: *const u8 = 0x5E as *const u8;
+const SMCR: *mut u8 = 0x53 as *mut u8;
 
 extern "C" {
     /// The end of `.data` and `.bss`, from avr-libc's linker script. The stack
@@ -90,6 +96,8 @@ fn write(bytes: &[u8]) {
     unsafe {
         for byte in bytes {
             while ptr::read_volatile(UCSR0A) & (1 << UDRE0) == 0 {}
+            // Clear "transmit complete" so that `halt` can wait for this byte.
+            ptr::write_volatile(UCSR0A, 1 << TXC0);
             ptr::write_volatile(UDR0, *byte);
         }
     }
@@ -132,7 +140,21 @@ fn fail(what: &[u8]) -> ! {
     halt()
 }
 
-fn halt() -> ! { loop {} }
+/// Waits for the UART to finish sending, then stops the CPU.
+///
+/// Sleeping with interrupts disabled never wakes, and simavr treats it as the
+/// program exiting.
+fn halt() -> ! {
+    // SAFETY: memory-mapped registers as above, and `cli; sleep` touches only
+    // the interrupt flag.
+    unsafe {
+        while ptr::read_volatile(UCSR0A) & (1 << TXC0) == 0 {}
+        ptr::write_volatile(SMCR, (0b010 << 1) | 1); // power-down mode, sleep enabled
+        loop {
+            asm!("cli", "sleep");
+        }
+    }
+}
 
 /// Marks unused stack so that [`stack_headroom`] can tell how deep it got.
 const STACK_PAINT: u8 = 0xa5;
