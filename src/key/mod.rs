@@ -13,7 +13,8 @@ use arbitrary::{Arbitrary, Unstructured};
 #[cfg(feature = "serde")]
 use serde::ser::SerializeTuple;
 
-pub use self::error::InvalidSecretKeyError;
+use self::error::InvalidPublicKeyErrorInner;
+pub use self::error::{InvalidPublicKeyError, InvalidSecretKeyError};
 pub use self::secret::SecretKey;
 use crate::ellswift::ElligatorSwift;
 use crate::ffi::types::{c_int, c_uint};
@@ -67,11 +68,11 @@ impl str::FromStr for PublicKey {
         match s.len() / 2 {
             constants::PUBLIC_KEY_SIZE => {
                 let bytes = hex::decode_to_array(s).map_err(|_| Error::InvalidPublicKey)?;
-                PublicKey::from_byte_array_compressed(bytes)
+                PublicKey::from_byte_array_compressed(bytes).map_err(|_| Error::InvalidPublicKey)
             }
             constants::UNCOMPRESSED_PUBLIC_KEY_SIZE => {
                 let bytes = hex::decode_to_array(s).map_err(|_| Error::InvalidPublicKey)?;
-                PublicKey::from_byte_array_uncompressed(bytes)
+                PublicKey::from_byte_array_uncompressed(bytes).map_err(|_| Error::InvalidPublicKey)
             }
             _ => Err(Error::InvalidPublicKey),
         }
@@ -120,10 +121,10 @@ impl PublicKey {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidPublicKey`] if `data` is neither 33 bytes (compressed) nor 65 bytes
+    /// Returns [`InvalidPublicKeyError`] if `data` is neither 33 bytes (compressed) nor 65 bytes
     /// (uncompressed) long, or if it does not represent a valid secp256k1 point.
     #[inline]
-    pub fn from_slice(data: &[u8]) -> Result<PublicKey, Error> {
+    pub fn from_slice(data: &[u8]) -> Result<PublicKey, InvalidPublicKeyError> {
         match data.len() {
             constants::PUBLIC_KEY_SIZE => PublicKey::from_byte_array_compressed(
                 <[u8; constants::PUBLIC_KEY_SIZE]>::try_from(data).unwrap(),
@@ -131,7 +132,7 @@ impl PublicKey {
             constants::UNCOMPRESSED_PUBLIC_KEY_SIZE => PublicKey::from_byte_array_uncompressed(
                 <[u8; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE]>::try_from(data).unwrap(),
             ),
-            _ => Err(InvalidPublicKey),
+            len => Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidLength { len })),
         }
     }
 
@@ -139,11 +140,11 @@ impl PublicKey {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidPublicKey`] if the array does not represent a valid secp256k1 point.
+    /// Returns [`InvalidPublicKeyError`] if the array does not represent a valid secp256k1 point.
     #[inline]
     pub fn from_byte_array_compressed(
         data: [u8; constants::PUBLIC_KEY_SIZE],
-    ) -> Result<PublicKey, Error> {
+    ) -> Result<PublicKey, InvalidPublicKeyError> {
         unsafe {
             let mut pk = ffi::PublicKey::new();
             if ffi::secp256k1_ec_pubkey_parse(
@@ -155,7 +156,7 @@ impl PublicKey {
             {
                 Ok(PublicKey(pk))
             } else {
-                Err(InvalidPublicKey)
+                Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidEncoding))
             }
         }
     }
@@ -164,11 +165,11 @@ impl PublicKey {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidPublicKey`] if the array does not represent a valid secp256k1 point.
+    /// Returns [`InvalidPublicKeyError`] if the array does not represent a valid secp256k1 point.
     #[inline]
     pub fn from_byte_array_uncompressed(
         data: [u8; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE],
-    ) -> Result<PublicKey, Error> {
+    ) -> Result<PublicKey, InvalidPublicKeyError> {
         unsafe {
             let mut pk = ffi::PublicKey::new();
             if ffi::secp256k1_ec_pubkey_parse(
@@ -180,7 +181,7 @@ impl PublicKey {
             {
                 Ok(PublicKey(pk))
             } else {
-                Err(InvalidPublicKey)
+                Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidEncoding))
             }
         }
     }
@@ -1485,8 +1486,14 @@ mod test {
 
     #[test]
     fn pubkey_from_slice() {
-        assert_eq!(PublicKey::from_slice(&[]), Err(InvalidPublicKey));
-        assert_eq!(PublicKey::from_slice(&[1, 2, 3]), Err(InvalidPublicKey));
+        assert_eq!(
+            PublicKey::from_slice(&[]),
+            Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidLength { len: 0 }))
+        );
+        assert_eq!(
+            PublicKey::from_slice(&[1, 2, 3]),
+            Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidLength { len: 3 }))
+        );
 
         let uncompressed = PublicKey::from_slice(&[
             4, 54, 57, 149, 239, 162, 148, 175, 246, 254, 239, 75, 154, 152, 10, 82, 234, 224, 85,
@@ -1541,7 +1548,10 @@ mod test {
         ser[0] = 7;
         assert_eq!(PublicKey::from_slice(&ser), Ok(pk));
         ser[0] = 6;
-        assert_eq!(PublicKey::from_slice(&ser), Err(InvalidPublicKey));
+        assert_eq!(
+            PublicKey::from_slice(&ser),
+            Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidEncoding)),
+        );
     }
 
     #[test]
@@ -1566,7 +1576,10 @@ mod test {
             ser[0] = tag;
             assert_eq!(PublicKey::from_slice(&ser), Ok(pk));
             ser[0] = tag ^ 1;
-            assert_eq!(PublicKey::from_slice(&ser), Err(InvalidPublicKey));
+            assert_eq!(
+                PublicKey::from_slice(&ser),
+                Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidEncoding)),
+            );
         }
     }
 
@@ -1638,34 +1651,43 @@ mod test {
 
     #[test]
     fn test_pubkey_from_bad_slice() {
+        use InvalidPublicKeyErrorInner as E;
+
         // Bad sizes
         assert_eq!(
             PublicKey::from_slice(&[0; constants::PUBLIC_KEY_SIZE - 1]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidLength { len: constants::PUBLIC_KEY_SIZE - 1 }))
         );
         assert_eq!(
             PublicKey::from_slice(&[0; constants::PUBLIC_KEY_SIZE + 1]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidLength { len: constants::PUBLIC_KEY_SIZE + 1 }))
         );
         assert_eq!(
             PublicKey::from_slice(&[0; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE - 1]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidLength {
+                len: constants::UNCOMPRESSED_PUBLIC_KEY_SIZE - 1
+            }))
         );
         assert_eq!(
             PublicKey::from_slice(&[0; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE + 1]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidLength {
+                len: constants::UNCOMPRESSED_PUBLIC_KEY_SIZE + 1
+            }))
         );
 
         // Bad parse
         assert_eq!(
             PublicKey::from_slice(&[0xff; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidEncoding))
         );
         assert_eq!(
             PublicKey::from_slice(&[0x55; constants::PUBLIC_KEY_SIZE]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidEncoding))
         );
-        assert_eq!(PublicKey::from_slice(&[]), Err(InvalidPublicKey));
+        assert_eq!(
+            PublicKey::from_slice(&[]),
+            Err(InvalidPublicKeyError(E::InvalidLength { len: 0 }))
+        );
     }
 
     #[test]
