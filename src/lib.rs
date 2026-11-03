@@ -217,8 +217,8 @@ pub use crate::{
         VerifyOnlyPreallocated,
     },
     key::{
-        sort_pubkeys, InvalidParityValue, InvalidPublicKeyError, InvalidSecretKeyError, Keypair,
-        Parity, PublicKey, SecretKey, XOnlyPublicKey,
+        sort_pubkeys, InvalidParityValue, InvalidPublicKeyError, InvalidSecretKeyError,
+        InvalidXOnlyPublicKeyError, Keypair, Parity, PublicKey, SecretKey, XOnlyPublicKey,
     },
     scalar::Scalar,
 };

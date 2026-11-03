@@ -14,7 +14,7 @@ use arbitrary::{Arbitrary, Unstructured};
 use serde::ser::SerializeTuple;
 
 use self::error::InvalidPublicKeyErrorInner;
-pub use self::error::{InvalidPublicKeyError, InvalidSecretKeyError};
+pub use self::error::{InvalidPublicKeyError, InvalidSecretKeyError, InvalidXOnlyPublicKeyError};
 pub use self::secret::SecretKey;
 use crate::ellswift::ElligatorSwift;
 use crate::ffi::types::{c_int, c_uint};
@@ -937,8 +937,9 @@ impl str::FromStr for XOnlyPublicKey {
     type Err = Error;
     fn from_str(s: &str) -> Result<XOnlyPublicKey, Error> {
         hex::decode_to_array(s)
-            .map_err(|_| Error::InvalidPublicKey)
+            .map_err(|_| InvalidXOnlyPublicKeyError)
             .and_then(XOnlyPublicKey::from_byte_array)
+            .map_err(|_| Error::InvalidPublicKey)
     }
 }
 
@@ -973,7 +974,7 @@ impl XOnlyPublicKey {
     #[inline]
     pub fn from_slice(data: &[u8]) -> Result<XOnlyPublicKey, Error> {
         match <[u8; constants::SCHNORR_PUBLIC_KEY_SIZE]>::try_from(data) {
-            Ok(data) => Self::from_byte_array(data),
+            Ok(data) => Self::from_byte_array(data).map_err(|_| InvalidPublicKey),
             Err(_) => Err(InvalidPublicKey),
         }
     }
@@ -982,12 +983,12 @@ impl XOnlyPublicKey {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidPublicKey`] if the array does not represent a valid Secp256k1 point
-    /// x coordinate.
+    /// Returns [`InvalidXOnlyPublicKeyError`] if the array does not represent a valid Secp256k1
+    /// point x coordinate.
     #[inline]
     pub fn from_byte_array(
         data: [u8; constants::SCHNORR_PUBLIC_KEY_SIZE],
-    ) -> Result<XOnlyPublicKey, Error> {
+    ) -> Result<XOnlyPublicKey, InvalidXOnlyPublicKeyError> {
         unsafe {
             let mut pk = ffi::XOnlyPublicKey::new();
             if ffi::secp256k1_xonly_pubkey_parse(
@@ -998,7 +999,7 @@ impl XOnlyPublicKey {
             {
                 Ok(XOnlyPublicKey(pk))
             } else {
-                Err(Error::InvalidPublicKey)
+                Err(InvalidXOnlyPublicKeyError)
             }
         }
     }

@@ -72,3 +72,28 @@ impl std::error::Error for InvalidPublicKeyError {
         }
     }
 }
+
+/// Error returned when bytes are not a valid x-only public key.
+///
+/// A valid x-only public key is the x coordinate of a point on the curve.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct InvalidXOnlyPublicKeyError;
+
+impl From<Infallible> for InvalidXOnlyPublicKeyError {
+    fn from(never: Infallible) -> Self { match never {} }
+}
+
+impl fmt::Display for InvalidXOnlyPublicKeyError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("x-only public key is not the x coordinate of a point on the curve")
+    }
+}
+
+#[cfg(feature = "std")]
+impl std::error::Error for InvalidXOnlyPublicKeyError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        let Self = self;
+        None
+    }
+}
