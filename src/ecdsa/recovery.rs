@@ -6,7 +6,7 @@ use core::ptr;
 
 use self::super_ffi::CPtr;
 use super::ffi as super_ffi;
-use crate::ecdsa::Signature;
+use crate::ecdsa::{InvalidCompactSignatureError, Signature};
 use crate::ffi::recovery as ffi;
 use crate::ffi::types::c_int;
 use crate::{key, Error, Message, Secp256k1, Signing, Verification};
@@ -70,8 +70,11 @@ impl RecoverableSignature {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` does not represent a valid signature.
-    pub fn from_compact(data: [u8; 64], recid: RecoveryId) -> Result<RecoverableSignature, Error> {
+    /// Returns [`InvalidCompactSignatureError`] if `data` does not represent a valid signature.
+    pub fn from_compact(
+        data: [u8; 64],
+        recid: RecoveryId,
+    ) -> Result<RecoverableSignature, InvalidCompactSignatureError> {
         let mut ret = ffi::RecoverableSignature::new();
 
         unsafe {
@@ -84,7 +87,7 @@ impl RecoverableSignature {
             {
                 Ok(RecoverableSignature(ret))
             } else {
-                Err(Error::InvalidSignature)
+                Err(InvalidCompactSignatureError)
             }
         }
     }

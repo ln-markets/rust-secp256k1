@@ -4,7 +4,8 @@ use secp256k1::{ecdsa, Error, InvalidSecretKeyError, Message, PublicKey, SecretK
 
 fn recover(msg_digest: [u8; 32], sig: [u8; 64], recovery_id: u8) -> Result<PublicKey, Error> {
     let id = ecdsa::RecoveryId::try_from(i32::from(recovery_id))?;
-    let sig = ecdsa::RecoverableSignature::from_compact(sig, id)?;
+    let sig =
+        ecdsa::RecoverableSignature::from_compact(sig, id).map_err(|_| Error::InvalidSignature)?;
     let msg = Message::from_digest(msg_digest);
 
     sig.recover_ecdsa(msg)
@@ -35,5 +36,5 @@ fn main() {
 
     let (recovery_id, serialize_sig) = signature.serialize_compact();
 
-    assert_eq!(recover(msg_digest, serialize_sig, recovery_id.to_u8()), Ok(pubkey));
+    assert_eq!(recover(msg_digest, serialize_sig, recovery_id.to_u8()).unwrap(), pubkey);
 }

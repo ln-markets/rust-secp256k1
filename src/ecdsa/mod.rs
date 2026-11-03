@@ -2,12 +2,14 @@
 
 //! Structs and functionality related to the ECDSA signature algorithm.
 
+mod error;
 #[cfg(feature = "recovery")]
 mod recovery;
 pub mod serialized_signature;
 
 use core::{fmt, ptr, str};
 
+pub use self::error::InvalidCompactSignatureError;
 #[cfg(feature = "recovery")]
 pub use self::recovery::{RecoverableSignature, RecoveryId};
 pub use self::serialized_signature::SerializedSignature;
@@ -115,8 +117,8 @@ impl Signature {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` does not represent a valid signature.
-    pub fn from_compact(data: [u8; 64]) -> Result<Signature, Error> {
+    /// Returns [`InvalidCompactSignatureError`] if `data` does not represent a valid signature.
+    pub fn from_compact(data: [u8; 64]) -> Result<Signature, InvalidCompactSignatureError> {
         unsafe {
             let mut ret = ffi::Signature::new();
             if ffi::secp256k1_ecdsa_signature_parse_compact(
@@ -127,7 +129,7 @@ impl Signature {
             {
                 Ok(Signature(ret))
             } else {
-                Err(Error::InvalidSignature)
+                Err(InvalidCompactSignatureError)
             }
         }
     }
@@ -570,7 +572,7 @@ pub(crate) fn der_length_check(sig: &ffi::Signature, max_len: usize) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::ecdsa::Signature;
+    use crate::ecdsa::{InvalidCompactSignatureError, Signature};
     use crate::Scalar;
 
     #[test]
@@ -607,7 +609,7 @@ mod tests {
         bytes[32..].copy_from_slice(&s.to_be_bytes());
         bytes[31] += 1;
 
-        assert!(Signature::from_compact(bytes).is_err())
+        assert_eq!(Signature::from_compact(bytes), Err(InvalidCompactSignatureError))
     }
 
     #[test]
@@ -619,6 +621,6 @@ mod tests {
         bytes[32..].copy_from_slice(&s.to_be_bytes());
         bytes[63] += 1;
 
-        assert!(Signature::from_compact(bytes).is_err())
+        assert_eq!(Signature::from_compact(bytes), Err(InvalidCompactSignatureError))
     }
 }
