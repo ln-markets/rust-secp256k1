@@ -1694,6 +1694,15 @@ mod fuzz_dummy {
             1
         }
     }
+    /// Returns whether pk's compressed encoding has a 0x03 prefix
+    unsafe fn test_pk_is_odd(pk: *const PublicKey) -> bool {
+        let pk = &(&*pk).0;
+        if (pk[32] == 0 || pk[32] == 0xff) && pk[1..32] == pk[33..64] {
+            pk[32] == 0xff
+        } else {
+            pk[63] & 1 == 1
+        }
+    }
     unsafe fn test_cleanup_pk(pk: *mut PublicKey) {
         (&mut *pk).0[32..].copy_from_slice(&(&*pk).0[..32]);
         if (&*pk).0[32] <= 0x7f {
@@ -1749,10 +1758,10 @@ mod fuzz_dummy {
         assert_eq!(test_pk_validate(cx, pk), 1);
         if compressed == SECP256K1_SER_COMPRESSED {
             assert_eq!(*out_len, 33);
-            if (*pk).0[32] <= 0x7f {
-                *output = 2;
-            } else {
+            if test_pk_is_odd(pk) {
                 *output = 3;
+            } else {
+                *output = 2;
             }
             ptr::copy((*pk).0.as_ptr(), output.offset(1), 32);
         } else if compressed == SECP256K1_SER_UNCOMPRESSED {
@@ -2076,7 +2085,7 @@ mod fuzz_dummy {
     ) -> c_int {
         check_context_flags(cx, 0);
         if !pk_parity.is_null() {
-            *pk_parity = ((*pubkey).0[32] == 0).into();
+            *pk_parity = (!test_pk_is_odd(pubkey)).into();
         }
         (*xonly_pubkey).0.copy_from_slice(&(&*pubkey).0);
         assert_eq!(test_pk_validate(cx, pubkey), 1);
