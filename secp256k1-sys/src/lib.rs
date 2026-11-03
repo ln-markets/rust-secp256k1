@@ -1732,7 +1732,6 @@ mod fuzz_dummy {
                     0
                 } else {
                     ptr::copy(input.offset(1), (&mut *pk).0.as_mut_ptr(), 64);
-                    test_cleanup_pk(pk);
                     test_pk_validate(cx, pk)
                 },
             _ => 0,
