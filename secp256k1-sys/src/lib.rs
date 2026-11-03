@@ -1682,17 +1682,10 @@ mod fuzz_dummy {
         assert_eq!(cx_flags & required_flags, required_flags);
     }
 
-    /// Checks that pk != 0xffff...ffff and pk[1..32] == pk[33..64]
+    /// Checks that pk[..32] is a valid secret key
     unsafe fn test_pk_validate(cx: *const Context, pk: *const PublicKey) -> c_int {
         check_context_flags(cx, 0);
-        if (&*pk).0[1..32] != (&*pk).0[33..64]
-            || ((*pk).0[32] != 0 && (&*pk).0[32] != 0xff)
-            || secp256k1_ec_seckey_verify(cx, (&*pk).0[0..32].as_ptr()) == 0
-        {
-            0
-        } else {
-            1
-        }
+        secp256k1_ec_seckey_verify(cx, (&*pk).0[0..32].as_ptr())
     }
     /// Returns whether pk's compressed encoding has a 0x03 prefix
     unsafe fn test_pk_is_odd(pk: *const PublicKey) -> bool {
