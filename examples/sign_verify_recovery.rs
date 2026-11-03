@@ -3,7 +3,8 @@ extern crate secp256k1;
 use secp256k1::{ecdsa, Error, InvalidSecretKeyError, Message, PublicKey, SecretKey};
 
 fn recover(msg_digest: [u8; 32], sig: [u8; 64], recovery_id: u8) -> Result<PublicKey, Error> {
-    let id = ecdsa::RecoveryId::try_from(i32::from(recovery_id))?;
+    let id = ecdsa::RecoveryId::try_from(i32::from(recovery_id))
+        .map_err(|_| Error::InvalidRecoveryId)?;
     let sig =
         ecdsa::RecoverableSignature::from_compact(sig, id).map_err(|_| Error::InvalidSignature)?;
     let msg = Message::from_digest(msg_digest);

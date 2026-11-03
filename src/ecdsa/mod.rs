@@ -10,6 +10,8 @@ pub mod serialized_signature;
 use core::{fmt, ptr, str};
 
 pub(crate) use self::error::InvalidDerSignatureErrorInner;
+#[cfg(feature = "recovery")]
+pub use self::error::InvalidRecoveryIdError;
 pub use self::error::{InvalidCompactSignatureError, InvalidDerSignatureError};
 #[cfg(feature = "recovery")]
 pub use self::recovery::{RecoverableSignature, RecoveryId};

@@ -68,3 +68,33 @@ impl std::error::Error for InvalidDerSignatureError {
         }
     }
 }
+
+/// Error returned when conversion from an integer to [`RecoveryId`] fails.
+///
+/// [`RecoveryId`]: super::RecoveryId
+#[cfg(feature = "recovery")]
+// Intentionally doesn't implement Copy.
+#[allow(missing_copy_implementations)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InvalidRecoveryIdError(pub(super) i32);
+
+#[cfg(feature = "recovery")]
+impl From<Infallible> for InvalidRecoveryIdError {
+    fn from(never: Infallible) -> Self { match never {} }
+}
+
+#[cfg(feature = "recovery")]
+impl fmt::Display for InvalidRecoveryIdError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "invalid value {} for RecoveryId - must be between 0 and 3", self.0)
+    }
+}
+
+#[cfg(feature = "recovery")]
+#[cfg(feature = "std")]
+impl std::error::Error for InvalidRecoveryIdError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        let Self(_) = self;
+        None
+    }
+}
