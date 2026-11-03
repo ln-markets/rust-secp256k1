@@ -147,7 +147,6 @@ pub struct Context(c_int);
 /// Library-internal representation of a Secp256k1 public key
 #[repr(C)]
 #[derive(Copy, Clone)]
-#[cfg_attr(secp256k1_fuzz, derive(PartialEq, Eq, PartialOrd, Ord, Hash))]
 pub struct PublicKey([c_uchar; 64]);
 impl_array_newtype!(PublicKey, c_uchar, 64);
 impl_raw_debug!(PublicKey);
@@ -198,14 +197,12 @@ impl PublicKey {
     }
 }
 
-#[cfg(not(secp256k1_fuzz))]
 impl PartialOrd for PublicKey {
     fn partial_cmp(&self, other: &PublicKey) -> Option<core::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
 
-#[cfg(not(secp256k1_fuzz))]
 impl Ord for PublicKey {
     fn cmp(&self, other: &PublicKey) -> core::cmp::Ordering {
         let ret = unsafe { secp256k1_ec_pubkey_cmp(secp256k1_context_static, self, other) };
@@ -213,15 +210,12 @@ impl Ord for PublicKey {
     }
 }
 
-#[cfg(not(secp256k1_fuzz))]
 impl PartialEq for PublicKey {
     fn eq(&self, other: &Self) -> bool { self.cmp(other) == core::cmp::Ordering::Equal }
 }
 
-#[cfg(not(secp256k1_fuzz))]
 impl Eq for PublicKey {}
 
-#[cfg(not(secp256k1_fuzz))]
 impl core::hash::Hash for PublicKey {
     fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
         let ser = self.serialize();
@@ -1769,6 +1763,20 @@ mod fuzz_dummy {
             panic!("Bad flags");
         }
         1
+    }
+
+    /// Compares the compressed encodings of pubkey1 and pubkey2
+    pub unsafe fn secp256k1_ec_pubkey_cmp(
+        cx: *const Context,
+        pubkey1: *const PublicKey,
+        pubkey2: *const PublicKey,
+    ) -> c_int {
+        check_context_flags(cx, 0);
+        match (&*pubkey1).serialize().cmp(&(&*pubkey2).serialize()) {
+            core::cmp::Ordering::Less => -1,
+            core::cmp::Ordering::Equal => 0,
+            core::cmp::Ordering::Greater => 1,
+        }
     }
 
     // EC
