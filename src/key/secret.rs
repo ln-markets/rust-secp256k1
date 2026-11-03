@@ -9,7 +9,8 @@ use serde::ser::SerializeTuple;
 
 use crate::ffi::CPtr as _;
 use crate::{
-    constants, ecdsa, ffi, Error, Keypair, Message, Parity, PublicKey, Scalar, XOnlyPublicKey,
+    constants, ecdsa, ffi, Error, FromHexError, InvalidSecretKeyError, Keypair, Message, Parity,
+    PublicKey, Scalar, XOnlyPublicKey,
 };
 
 mod encapsulate {
@@ -130,12 +131,10 @@ impl PartialEq for SecretKey {
 impl Eq for SecretKey {}
 
 impl str::FromStr for SecretKey {
-    type Err = Error;
+    type Err = FromHexError<InvalidSecretKeyError>;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        hex::decode_to_array(s)
-            .map_err(|_| super::InvalidSecretKeyError)
-            .and_then(SecretKey::from_secret_bytes)
-            .map_err(|_| Error::InvalidSecretKey)
+        let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+        SecretKey::from_secret_bytes(bytes).map_err(FromHexError::invalid)
     }
 }
 

@@ -20,7 +20,7 @@ use crate::ellswift::ElligatorSwift;
 use crate::ffi::types::{c_int, c_uint};
 use crate::ffi::{self, CPtr};
 use crate::Error::{self, InvalidPublicKey, InvalidPublicKeySum};
-use crate::{constants, ecdsa, schnorr, Message, Scalar, Secp256k1};
+use crate::{constants, ecdsa, schnorr, FromHexError, Message, Scalar, Secp256k1};
 
 /// Public key - used to verify ECDSA signatures and to do Taproot tweaks.
 ///
@@ -63,18 +63,18 @@ impl fmt::Debug for PublicKey {
 }
 
 impl str::FromStr for PublicKey {
-    type Err = Error;
-    fn from_str(s: &str) -> Result<PublicKey, Error> {
+    type Err = FromHexError<InvalidPublicKeyError>;
+    fn from_str(s: &str) -> Result<PublicKey, Self::Err> {
         match s.len() / 2 {
             constants::PUBLIC_KEY_SIZE => {
-                let bytes = hex::decode_to_array(s).map_err(|_| Error::InvalidPublicKey)?;
-                PublicKey::from_byte_array_compressed(bytes).map_err(|_| Error::InvalidPublicKey)
+                let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+                PublicKey::from_byte_array_compressed(bytes).map_err(FromHexError::invalid)
             }
             constants::UNCOMPRESSED_PUBLIC_KEY_SIZE => {
-                let bytes = hex::decode_to_array(s).map_err(|_| Error::InvalidPublicKey)?;
-                PublicKey::from_byte_array_uncompressed(bytes).map_err(|_| Error::InvalidPublicKey)
+                let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+                PublicKey::from_byte_array_uncompressed(bytes).map_err(FromHexError::invalid)
             }
-            _ => Err(Error::InvalidPublicKey),
+            _ => Err(FromHexError::invalid_length()),
         }
     }
 }
@@ -635,7 +635,9 @@ impl Keypair {
     /// or if the encoded number is an invalid scalar.
     #[inline]
     #[deprecated(note = "use FromStr or parse instead")]
-    pub fn from_seckey_str(s: &str) -> Result<Self, Error> { s.parse() }
+    pub fn from_seckey_str(s: &str) -> Result<Self, Error> {
+        s.parse().map_err(|_| Error::InvalidSecretKey)
+    }
 
     /// Creates a [`Keypair`] directly from a secret key string.
     ///
@@ -645,7 +647,9 @@ impl Keypair {
     /// or if the encoded number is an invalid scalar.
     #[inline]
     #[deprecated(note = "use FromStr or parse instead")]
-    pub fn from_seckey_str_global(s: &str) -> Result<Keypair, Error> { s.parse() }
+    pub fn from_seckey_str_global(s: &str) -> Result<Keypair, Error> {
+        s.parse().map_err(|_| Error::InvalidSecretKey)
+    }
 
     /// Generates a random keypair using the system random number generator.
     ///
@@ -843,13 +847,11 @@ impl<'a> From<&'a Keypair> for PublicKey {
 }
 
 impl str::FromStr for Keypair {
-    type Err = Error;
+    type Err = FromHexError<InvalidSecretKeyError>;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        hex::decode_to_array(s)
-            .map_err(|_| InvalidSecretKeyError)
-            .and_then(Keypair::from_secret_bytes)
-            .map_err(|_| Error::InvalidSecretKey)
+        let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+        Keypair::from_secret_bytes(bytes).map_err(FromHexError::invalid)
     }
 }
 
@@ -934,12 +936,10 @@ impl fmt::Debug for XOnlyPublicKey {
 }
 
 impl str::FromStr for XOnlyPublicKey {
-    type Err = Error;
-    fn from_str(s: &str) -> Result<XOnlyPublicKey, Error> {
-        hex::decode_to_array(s)
-            .map_err(|_| InvalidXOnlyPublicKeyError)
-            .and_then(XOnlyPublicKey::from_byte_array)
-            .map_err(|_| Error::InvalidPublicKey)
+    type Err = FromHexError<InvalidXOnlyPublicKeyError>;
+    fn from_str(s: &str) -> Result<XOnlyPublicKey, Self::Err> {
+        let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+        XOnlyPublicKey::from_byte_array(bytes).map_err(FromHexError::invalid)
     }
 }
 
@@ -1601,7 +1601,7 @@ mod test {
         assert_eq!(SecretKey::from_secret_bytes([0; 32]), Err(InvalidSecretKeyError));
         assert_eq!(
             SecretKey::from_str("0000000000000000000000000000000000000000000000000000000000000000"),
-            Err(InvalidSecretKey)
+            Err(FromHexError::invalid(InvalidSecretKeyError))
         );
         // -1
         assert_eq!(SecretKey::from_secret_bytes([0xff; 32]), Err(InvalidSecretKeyError));

@@ -17,7 +17,10 @@ pub use self::error::{InvalidCompactSignatureError, InvalidDerSignatureError};
 pub use self::recovery::{RecoverableSignature, RecoveryId};
 pub use self::serialized_signature::SerializedSignature;
 use crate::ffi::CPtr;
-use crate::{ecdsa, ffi, Error, Message, PublicKey, Secp256k1, SecretKey, Signing, Verification};
+use crate::{
+    ecdsa, ffi, Error, FromHexError, Message, PublicKey, Secp256k1, SecretKey, Signing,
+    Verification,
+};
 
 /// An ECDSA signature
 #[derive(Copy, Clone, PartialOrd, Ord, PartialEq, Eq, Hash)]
@@ -36,19 +39,19 @@ impl fmt::Display for Signature {
 }
 
 impl str::FromStr for Signature {
-    type Err = Error;
-    fn from_str(s: &str) -> Result<Signature, Error> {
-        let bytes = hex::HexSliceToBytesIter::new(s).map_err(|_| Error::InvalidSignature)?;
+    type Err = FromHexError<InvalidDerSignatureError>;
+    fn from_str(s: &str) -> Result<Signature, Self::Err> {
+        let bytes = hex::HexSliceToBytesIter::new(s).map_err(|_| FromHexError::invalid_length())?;
         let len = bytes.len();
         if len > serialized_signature::MAX_LEN {
-            return Err(Error::InvalidSignature);
+            return Err(FromHexError::invalid_length());
         }
 
         let mut buf = [0u8; serialized_signature::MAX_LEN];
         for (dst, byte) in buf.iter_mut().zip(bytes) {
-            *dst = byte.map_err(|_| Error::InvalidSignature)?;
+            *dst = byte.map_err(|_| FromHexError::invalid_hex())?;
         }
-        Signature::from_der(&buf[..len]).map_err(|_| Error::InvalidSignature)
+        Signature::from_der(&buf[..len]).map_err(FromHexError::invalid)
     }
 }
 
