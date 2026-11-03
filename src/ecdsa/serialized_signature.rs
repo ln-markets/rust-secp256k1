@@ -14,7 +14,6 @@ use hex::DisplayHex as _;
 pub use into_iter::IntoIter;
 
 use super::Signature;
-use crate::Error;
 
 pub(crate) const MAX_LEN: usize = 72;
 
@@ -117,18 +116,12 @@ impl<'a> From<&'a Signature> for SerializedSignature {
     fn from(value: &'a Signature) -> Self { Self::from_signature(value) }
 }
 
-impl TryFrom<SerializedSignature> for Signature {
-    type Error = Error;
-
-    fn try_from(value: SerializedSignature) -> Result<Self, Self::Error> { value.to_signature() }
+impl From<SerializedSignature> for Signature {
+    fn from(value: SerializedSignature) -> Self { value.to_signature() }
 }
 
-impl<'a> TryFrom<&'a SerializedSignature> for Signature {
-    type Error = Error;
-
-    fn try_from(value: &'a SerializedSignature) -> Result<Self, Self::Error> {
-        value.to_signature()
-    }
+impl<'a> From<&'a SerializedSignature> for Signature {
+    fn from(value: &'a SerializedSignature) -> Self { value.to_signature() }
 }
 
 impl SerializedSignature {
@@ -158,13 +151,10 @@ impl SerializedSignature {
 
     /// Convert the serialized signature into the [`Signature`] struct.
     /// (This DER deserializes it)
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::InvalidSignature`] if the serialized bytes are not a valid DER encoding of
-    /// a signature.
     #[inline]
-    pub fn to_signature(&self) -> Result<Signature, Error> { Signature::from_der(self) }
+    pub fn to_signature(&self) -> Signature {
+        Signature::from_der(self).expect("a SerializedSignature is always a valid DER signature")
+    }
 
     /// Create a [`SerializedSignature`] from a [`Signature`].
     /// (this DER serializes it)
