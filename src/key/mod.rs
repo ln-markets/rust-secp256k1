@@ -2,6 +2,7 @@
 
 //! Public and secret keys.
 
+mod error;
 mod secret;
 
 use core::ops::BitXor;
@@ -12,6 +13,7 @@ use arbitrary::{Arbitrary, Unstructured};
 #[cfg(feature = "serde")]
 use serde::ser::SerializeTuple;
 
+pub use self::error::InvalidSecretKeyError;
 pub use self::secret::SecretKey;
 use crate::ellswift::ElligatorSwift;
 use crate::ffi::types::{c_int, c_uint};
@@ -578,7 +580,7 @@ impl Keypair {
     #[inline]
     pub fn from_seckey_slice(data: &[u8]) -> Result<Keypair, Error> {
         match <[u8; constants::SECRET_KEY_SIZE]>::try_from(data) {
-            Ok(data) => Self::from_secret_bytes(data),
+            Ok(data) => Self::from_secret_bytes(data).map_err(|_| Error::InvalidSecretKey),
             Err(_) => Err(Error::InvalidSecretKey),
         }
     }
@@ -593,7 +595,7 @@ impl Keypair {
     pub fn from_seckey_byte_array(
         data: [u8; constants::SECRET_KEY_SIZE],
     ) -> Result<Keypair, Error> {
-        Self::from_secret_bytes(data)
+        Self::from_secret_bytes(data).map_err(|_| Error::InvalidSecretKey)
     }
 
     /// Creates a [`Keypair`] directly from a secret key byte array.
@@ -605,9 +607,11 @@ impl Keypair {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidSecretKey`] if the encoded number is an invalid scalar.
+    /// [`InvalidSecretKeyError`] if the encoded number is an invalid scalar.
     #[inline]
-    pub fn from_secret_bytes(data: [u8; constants::SECRET_KEY_SIZE]) -> Result<Keypair, Error> {
+    pub fn from_secret_bytes(
+        data: [u8; constants::SECRET_KEY_SIZE],
+    ) -> Result<Keypair, InvalidSecretKeyError> {
         unsafe {
             let mut kp = ffi::Keypair::new();
             if crate::with_raw_global_context(
@@ -617,7 +621,7 @@ impl Keypair {
             {
                 Ok(Keypair(kp))
             } else {
-                Err(Error::InvalidSecretKey)
+                Err(InvalidSecretKeyError)
             }
         }
     }
@@ -842,8 +846,9 @@ impl str::FromStr for Keypair {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         hex::decode_to_array(s)
-            .map_err(|_| Error::InvalidSecretKey)
+            .map_err(|_| InvalidSecretKeyError)
             .and_then(Keypair::from_secret_bytes)
+            .map_err(|_| Error::InvalidSecretKey)
     }
 }
 
@@ -1579,13 +1584,13 @@ mod test {
     #[rustfmt::skip]
     fn invalid_secret_key() {
         // Zero
-        assert_eq!(SecretKey::from_secret_bytes([0; 32]), Err(InvalidSecretKey));
+        assert_eq!(SecretKey::from_secret_bytes([0; 32]), Err(InvalidSecretKeyError));
         assert_eq!(
             SecretKey::from_str("0000000000000000000000000000000000000000000000000000000000000000"),
             Err(InvalidSecretKey)
         );
         // -1
-        assert_eq!(SecretKey::from_secret_bytes([0xff; 32]), Err(InvalidSecretKey));
+        assert_eq!(SecretKey::from_secret_bytes([0xff; 32]), Err(InvalidSecretKeyError));
         // Top of range
         assert!(SecretKey::from_secret_bytes([
             0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,

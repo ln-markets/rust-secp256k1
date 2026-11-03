@@ -396,7 +396,7 @@ mod tests {
 
     #[test]
     fn global_context_is_reentrant() {
-        use crate::{ecdsa, Keypair, Message, SecretKey};
+        use crate::{ecdsa, InvalidSecretKeyError, Keypair, Message, SecretKey};
 
         let sk = SecretKey::from_secret_bytes([1; 32]).unwrap();
         let msg = Message::from_digest([2; 32]);
@@ -411,7 +411,7 @@ mod tests {
         assert_eq!(sig, expected);
 
         let res = with_raw_global_context(|_| Keypair::from_secret_bytes([0; 32]), seed);
-        assert_eq!(res, Err(Error::InvalidSecretKey));
+        assert_eq!(res, Err(InvalidSecretKeyError));
 
         with_raw_global_context(|_| rerandomize_global_context(&[4; 32]), seed);
     }

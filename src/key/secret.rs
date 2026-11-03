@@ -15,7 +15,7 @@ use crate::{
 mod encapsulate {
     use crate::constants::SECRET_KEY_SIZE;
     use crate::ffi::{self, CPtr};
-    use crate::Error;
+    use crate::InvalidSecretKeyError;
 
     /// Secret key - a 256-bit key used to create ECDSA and Taproot signatures.
     ///
@@ -83,8 +83,8 @@ mod encapsulate {
         ///
         /// # Errors
         ///
-        /// Returns an error when the secret key is invalid: when it is all-zeros or would exceed
-        /// the curve order when interpreted as a big-endian unsigned integer.
+        /// Returns [`InvalidSecretKeyError`] when the secret key is invalid: when it is all-zeros
+        /// or would exceed the curve order when interpreted as a big-endian unsigned integer.
         ///
         /// # Examples
         ///
@@ -93,12 +93,14 @@ mod encapsulate {
         /// let sk = SecretKey::from_secret_bytes([0xcd; 32]).expect("32 bytes, within curve order");
         /// ```
         #[inline]
-        pub fn from_secret_bytes(data: [u8; SECRET_KEY_SIZE]) -> Result<SecretKey, Error> {
+        pub fn from_secret_bytes(
+            data: [u8; SECRET_KEY_SIZE],
+        ) -> Result<SecretKey, InvalidSecretKeyError> {
             unsafe {
                 if ffi::secp256k1_ec_seckey_verify(ffi::secp256k1_context_static, data.as_c_ptr())
                     == 0
                 {
-                    return Err(Error::InvalidSecretKey);
+                    return Err(InvalidSecretKeyError);
                 }
             }
             Ok(SecretKey(data))
@@ -131,8 +133,9 @@ impl str::FromStr for SecretKey {
     type Err = Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         hex::decode_to_array(s)
-            .map_err(|_| Error::InvalidSecretKey)
+            .map_err(|_| super::InvalidSecretKeyError)
             .and_then(SecretKey::from_secret_bytes)
+            .map_err(|_| Error::InvalidSecretKey)
     }
 }
 
@@ -179,7 +182,7 @@ impl SecretKey {
     /// Converts a 32-byte array to a secret key.
     #[deprecated(since = "0.33.0", note = "use from_secret_bytes instead")]
     pub fn from_byte_array(data: [u8; constants::SECRET_KEY_SIZE]) -> Result<SecretKey, Error> {
-        Self::from_secret_bytes(data)
+        Self::from_secret_bytes(data).map_err(|_| Error::InvalidSecretKey)
     }
 
     /// Creates a new secret key using data from BIP-0340 [`Keypair`].
