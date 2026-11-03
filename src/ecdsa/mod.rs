@@ -9,7 +9,8 @@ pub mod serialized_signature;
 
 use core::{fmt, ptr, str};
 
-pub use self::error::InvalidCompactSignatureError;
+pub(crate) use self::error::InvalidDerSignatureErrorInner;
+pub use self::error::{InvalidCompactSignatureError, InvalidDerSignatureError};
 #[cfg(feature = "recovery")]
 pub use self::recovery::{RecoverableSignature, RecoveryId};
 pub use self::serialized_signature::SerializedSignature;
@@ -45,7 +46,7 @@ impl str::FromStr for Signature {
         for (dst, byte) in buf.iter_mut().zip(bytes) {
             *dst = byte.map_err(|_| Error::InvalidSignature)?;
         }
-        Signature::from_der(&buf[..len])
+        Signature::from_der(&buf[..len]).map_err(|_| Error::InvalidSignature)
     }
 }
 
@@ -63,14 +64,14 @@ impl Signature {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` is empty or is not a valid DER encoding of a
+    /// Returns [`InvalidDerSignatureError`] if `data` is empty or is not a valid DER encoding of a
     /// signature.
     ///
     /// [`from_der`]: Self::from_der
     /// [`from_der_lax`]: Self::from_der_lax
-    pub fn from_der(data: &[u8]) -> Result<Signature, Error> {
+    pub fn from_der(data: &[u8]) -> Result<Signature, InvalidDerSignatureError> {
         if data.is_empty() {
-            return Err(Error::InvalidSignature);
+            return Err(InvalidDerSignatureError(InvalidDerSignatureErrorInner::Empty));
         }
 
         unsafe {
@@ -84,7 +85,7 @@ impl Signature {
             {
                 Ok(Signature(ret))
             } else {
-                Err(Error::InvalidSignature)
+                Err(InvalidDerSignatureError(InvalidDerSignatureErrorInner::InvalidEncoding))
             }
         }
     }
@@ -141,11 +142,11 @@ impl Signature {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` is empty or is not a valid "lax DER" encoding
+    /// Returns [`InvalidDerSignatureError`] if `data` is empty or is not a valid "lax DER" encoding
     /// of a signature.
-    pub fn from_der_lax(data: &[u8]) -> Result<Signature, Error> {
+    pub fn from_der_lax(data: &[u8]) -> Result<Signature, InvalidDerSignatureError> {
         if data.is_empty() {
-            return Err(Error::InvalidSignature);
+            return Err(InvalidDerSignatureError(InvalidDerSignatureErrorInner::Empty));
         }
 
         unsafe {
@@ -159,7 +160,7 @@ impl Signature {
             {
                 Ok(Signature(ret))
             } else {
-                Err(Error::InvalidSignature)
+                Err(InvalidDerSignatureError(InvalidDerSignatureErrorInner::InvalidEncoding))
             }
         }
     }

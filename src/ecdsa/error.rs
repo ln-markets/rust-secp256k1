@@ -30,3 +30,41 @@ impl std::error::Error for InvalidCompactSignatureError {
         None
     }
 }
+
+/// Error returned when bytes are not a valid DER-encoded ECDSA signature.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InvalidDerSignatureError(pub(crate) InvalidDerSignatureErrorInner);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum InvalidDerSignatureErrorInner {
+    /// The input is empty.
+    Empty,
+    /// The input is not a valid DER encoding of a signature.
+    InvalidEncoding,
+}
+
+impl From<Infallible> for InvalidDerSignatureError {
+    fn from(never: Infallible) -> Self { match never {} }
+}
+
+impl fmt::Display for InvalidDerSignatureError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        use InvalidDerSignatureErrorInner as E;
+
+        match self.0 {
+            E::Empty => f.write_str("DER signature is empty"),
+            E::InvalidEncoding => f.write_str("signature is not a valid DER encoding"),
+        }
+    }
+}
+
+#[cfg(feature = "std")]
+impl std::error::Error for InvalidDerSignatureError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        use InvalidDerSignatureErrorInner as E;
+
+        match self.0 {
+            E::Empty | E::InvalidEncoding => None,
+        }
+    }
+}

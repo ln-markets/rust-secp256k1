@@ -846,14 +846,17 @@ mod tests {
     #[test]
     #[allow(deprecated)]
     fn test_bad_slice() {
+        use crate::ecdsa::InvalidDerSignatureErrorInner as E;
+
         assert_eq!(
             ecdsa::Signature::from_der(&[0; constants::MAX_SIGNATURE_SIZE + 1]),
-            Err(Error::InvalidSignature)
+            Err(ecdsa::InvalidDerSignatureError(E::InvalidEncoding))
         );
         assert_eq!(
             ecdsa::Signature::from_der(&[0; constants::MAX_SIGNATURE_SIZE]),
-            Err(Error::InvalidSignature)
+            Err(ecdsa::InvalidDerSignatureError(E::InvalidEncoding))
         );
+        assert_eq!(ecdsa::Signature::from_der(&[]), Err(ecdsa::InvalidDerSignatureError(E::Empty)));
 
         assert_eq!(
             Message::from_digest_slice(&[0; constants::MESSAGE_SIZE - 1]),
