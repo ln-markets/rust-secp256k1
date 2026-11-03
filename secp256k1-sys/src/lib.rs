@@ -2088,6 +2088,9 @@ mod fuzz_dummy {
             *pk_parity = (!test_pk_is_odd(pubkey)).into();
         }
         (*xonly_pubkey).0.copy_from_slice(&(&*pubkey).0);
+        // Drop any real y-coordinate, keeping its parity
+        (&mut *xonly_pubkey).0[32] = if test_pk_is_odd(pubkey) { 0xff } else { 0 };
+        (&mut *xonly_pubkey).0[33..].copy_from_slice(&(&*pubkey).0[1..32]);
         assert_eq!(test_pk_validate(cx, pubkey), 1);
         1
     }
