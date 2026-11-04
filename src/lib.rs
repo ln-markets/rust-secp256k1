@@ -5,12 +5,12 @@
 //! curve. Such signatures are used extensively by the Bitcoin network
 //! and its derivatives.
 //!
-//! To minimize dependencies, some functions are feature-gated. To generate
-//! random keys or to re-randomize the internal context, compile with the
-//! `rand` and `std` features. If you are willing to use these features, we
-//! have enabled an additional defense-in-depth sidechannel protection for
-//! our context objects, which re-blinds certain operations on secret key
-//! data. To de/serialize objects with serde, compile with "serde".
+//! To minimize dependencies, some functions are feature-gated. The `rand` feature
+//! enables random key generation using a caller-supplied random number generator.
+//! Contexts are automatically re-randomized using available entropy for additional
+//! defense-in-depth sidechannel protection. The `getrandom` feature, enabled by `std`, provides
+//! system randomness; with `std` outside Wasm and zkVM, CPU timing jitter is mixed in afterwards.
+//! To de/serialize objects with serde, compile with "serde".
 //! **Important**: `serde` encoding is **not** the same as consensus
 //! encoding!
 //!
@@ -23,9 +23,8 @@
 //! for typical crypto operations, on a 2.70 Ghz i7-6820HQ).
 //!
 //! ```rust
-//! # #[cfg(all(feature = "rand", feature = "std"))] {
-//! use secp256k1::rand;
-//! use secp256k1::{ecdsa, Message};
+//! # #[cfg(feature = "getrandom")] {
+//! use secp256k1::{ecdsa, Keypair, Message};
 //!
 //! // Our message to sign. We explicitly obtain a hash and convert it to a
 //! // `Message`. In a real application, we would produce a signature hash
@@ -36,7 +35,8 @@
 //!     0x61, 0x2b, 0x1f, 0xce, 0x77, 0xc8, 0x69, 0x34, 0x5b, 0xfc, 0x94, 0xc7, 0x58, 0x94, 0xed, 0xd3,
 //! ];
 //!
-//! let (secret_key, public_key) = secp256k1::generate_keypair(&mut rand::rng());
+//! let keypair = Keypair::random().unwrap();
+//! let (secret_key, public_key) = (keypair.secret_key(), keypair.public_key());
 //! let message = Message::from_digest(HELLO_WORLD_SHA2);
 //!
 //! let sig = ecdsa::sign(message, &secret_key);
@@ -48,8 +48,8 @@
 //! types.
 //!
 //! ```rust
-//! # #[cfg(all(feature = "rand", feature = "std"))] {
-//! use secp256k1::{rand, Message};
+//! # #[cfg(feature = "getrandom")] {
+//! use secp256k1::{Keypair, Message};
 //!
 //! // See previous example regarding this constant.
 //! const HELLO_WORLD_SHA2: [u8; 32] = [
@@ -57,7 +57,8 @@
 //!     0x61, 0x2b, 0x1f, 0xce, 0x77, 0xc8, 0x69, 0x34, 0x5b, 0xfc, 0x94, 0xc7, 0x58, 0x94, 0xed, 0xd3,
 //! ];
 //!
-//! let (secret_key, public_key) = secp256k1::generate_keypair(&mut rand::rng());
+//! let keypair = Keypair::random().unwrap();
+//! let (secret_key, public_key) = (keypair.secret_key(), keypair.public_key());
 //! let message = Message::from_digest(HELLO_WORLD_SHA2);
 //!
 //! let sig = secret_key.sign_ecdsa(message);
@@ -65,8 +66,7 @@
 //! # }
 //! ```
 //!
-//! The above code requires `rust-secp256k1` to be compiled with the `rand` and `std` features
-//! enabled, to get access to [`generate_keypair`].
+//! The above code requires the `getrandom` feature, enabled by default through `std`.
 //! Alternately, keys and messages can be parsed from slices, like
 //!
 //! ```rust
@@ -122,13 +122,45 @@
 //!
 //! This crate provides the following opt-in Cargo features:
 //!
-//! * `std` - use standard Rust library, enabled by default.
+//! * `std` - use standard Rust library and enable `getrandom`, enabled by default.
 //! * `alloc` - use the `alloc` standard Rust library to provide heap allocations.
+//! * `getrandom` - generate random secret values using the system random number generator.
 //! * `rand` - use `rand` library to provide random generator (e.g. to generate keys).
 //! * `recovery` - enable functions that can compute the public key from signature.
 //! * `lowmemory` - optimize the library for low-memory environments.
 //! * `serde` - implements serialization and deserialization for types in this crate using `serde`.
 //!   **Important**: `serde` encoding is **not** the same as consensus encoding!
+//!
+//! ## Randomness
+//!
+//! The `std` feature enables `getrandom` automatically. For `no_std` builds, enable `getrandom`
+//! explicitly to use a platform's randomness source. Its built-in backends work on
+//! [supported targets] without Rust's standard library; `no_std` does not prevent access to
+//! an operating system's RNG.
+//! Targets without a default backend (such as `wasm32-unknown-unknown`) require the application
+//! to configure a [backend].
+//!
+//! Random secret constructors, such as `SecretKey::random` and `Keypair::random`, require
+//! `getrandom` and return an error if obtaining randomness fails. They never fall back to CPU
+//! timing jitter or zeroes. These constructors are unavailable when `getrandom` is disabled.
+//! With `std` outside Wasm and zkVM, CPU timing jitter is mixed into the system randomness.
+//!
+//! Default signing through [`ecdsa::sign`], `ecdsa::RecoverableSignature::sign`, and
+//! [`schnorr::sign`], and context randomization use best-effort randomness for additional
+//! protection. They start with `getrandom` bytes, or zeroes if it is disabled or fails.
+//! With `std` outside Wasm and zkVM, CPU timing jitter is then mixed in. The jitter mixer
+//! requires a working `std::time::Instant` implementation and can panic on targets without clock
+//! support.
+//! Without `std`, disabling `getrandom` also results in zero auxiliary bytes. These fallbacks
+//! are never used to generate secret keys or other random secret values.
+//! For reproducible signatures, use [`ecdsa::sign_deterministic`],
+//! `ecdsa::RecoverableSignature::sign_deterministic`, or [`schnorr::sign_deterministic`].
+//! To supply auxiliary data for ECDSA nonce generation, use [`ecdsa::sign_with_noncedata`].
+//! For recoverable ECDSA signatures, enable the `recovery` feature and use
+//! `ecdsa::RecoverableSignature::sign_ecdsa_recoverable_with_noncedata`.
+//!
+//! [supported targets]: https://docs.rs/getrandom/0.3/#supported-targets
+//! [backend]: https://docs.rs/getrandom/0.3/#opt-in-backends
 //!
 
 // Coding conventions
@@ -145,6 +177,8 @@ extern crate core;
 #[cfg(bench)]
 extern crate test;
 
+#[cfg(feature = "getrandom")]
+pub extern crate getrandom;
 #[cfg(feature = "rand")]
 pub extern crate rand;
 #[cfg(feature = "serde")]
@@ -156,6 +190,7 @@ mod macros;
 mod secret;
 mod context;
 mod key;
+mod random;
 #[cfg(feature = "serde")]
 mod serde_util;
 
@@ -403,7 +438,11 @@ impl<C: Signing> Secp256k1<C> {
     /// [`PublicKey::from_secret_key`].
     #[inline]
     #[cfg(feature = "rand")]
-    #[deprecated(since = "0.33.0", note = "use secp256k1::generate_keypair instead")]
+    #[deprecated(
+        since = "0.33.0",
+        note = "use Keypair::random and its secret_key()/public_key() methods instead (requires the getrandom feature)"
+    )]
+    #[allow(deprecated)] // Preserve the caller-supplied RNG compatibility API.
     pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
         &self,
         rng: &mut R,
@@ -416,6 +455,11 @@ impl<C: Signing> Secp256k1<C> {
 /// [`PublicKey::from_secret_key`].
 #[inline]
 #[cfg(feature = "rand")]
+#[deprecated(
+    since = "0.34.0",
+    note = "use Keypair::random and its secret_key()/public_key() methods instead (requires the getrandom feature)"
+)]
+#[allow(deprecated)] // Preserve the caller-supplied RNG compatibility API.
 pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
     rng: &mut R,
 ) -> (key::SecretKey, key::PublicKey) {
@@ -428,6 +472,7 @@ pub fn generate_keypair<R: rand::Rng + rand::CryptoRng + ?Sized>(
 /// the relevant features are on to get coverage of that functoin.)
 #[cfg(test)]
 #[cfg(all(feature = "rand", feature = "std"))]
+#[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
 fn test_random_keypair() -> (key::SecretKey, key::PublicKey) { generate_keypair(&mut rand::rng()) }
 
 /// Constructor for unit testing.
@@ -558,6 +603,7 @@ impl rand::RngCore for TestRng {
 impl rand::CryptoRng for TestRng {}
 
 #[cfg(test)]
+#[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
 mod tests {
     use std::str::FromStr;
 
@@ -566,6 +612,22 @@ mod tests {
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
     use super::*;
+
+    #[test]
+    #[allow(deprecated)] // Check the no_aux_rand compatibility aliases.
+    fn deterministic_signing_aliases() {
+        let sk = SecretKey::from_secret_bytes([2; 32]).unwrap();
+        let msg = Message::from_digest([1; 32]);
+        let keypair = sk.keypair();
+        let sig = schnorr::sign_deterministic(&msg[..], &keypair);
+        assert_eq!(sig, schnorr::sign_no_aux_rand(&msg[..], &keypair));
+        assert_eq!(sig, keypair.sign_schnorr_no_aux_rand(&msg[..]));
+        #[cfg(feature = "alloc")]
+        {
+            let secp = Secp256k1::signing_only();
+            assert_eq!(sig, secp.sign_schnorr_no_aux_rand(&msg[..], &keypair));
+        }
+    }
 
     #[test]
     #[cfg(feature = "alloc")]
@@ -591,7 +653,7 @@ mod tests {
         let (sk, pk) = crate::test_random_keypair();
         let msg = Message::from_digest([2u8; 32]);
         // Try signing
-        assert_eq!(ecdsa::sign(msg, &sk), ecdsa::sign(msg, &sk));
+        assert_eq!(ecdsa::sign_deterministic(msg, &sk), sk.sign_ecdsa_deterministic(msg));
         let sig = ecdsa::sign(msg, &sk);
 
         // Try verifying
@@ -644,7 +706,7 @@ mod tests {
         let (sk, pk) = crate::generate_keypair(&mut rand::rng());
         let msg = Message::from_digest([2u8; 32]);
         // Try signing
-        assert_eq!(ecdsa::sign(msg, &sk), ecdsa::sign(msg, &sk));
+        assert_eq!(ecdsa::sign_deterministic(msg, &sk), ecdsa::sign_deterministic(msg, &sk));
         let sig = ecdsa::sign(msg, &sk);
 
         // Try verifying
@@ -662,7 +724,7 @@ mod tests {
         let (sk, pk) = crate::generate_keypair(&mut rand::rng());
 
         // Try signing
-        assert_eq!(ecdsa::sign(msg, &sk), ecdsa::sign(msg, &sk));
+        assert_eq!(ecdsa::sign_deterministic(msg, &sk), ecdsa::sign_deterministic(msg, &sk));
         let sig = ecdsa::sign(msg, &sk);
 
         // Try verifying
@@ -779,12 +841,13 @@ mod tests {
             assert_eq!(ecdsa::verify(&low_r_sig, msg, &pk), Ok(()));
             let grind_r_sig = ecdsa::sign_grind_r(msg, &sk, 1);
             assert_eq!(ecdsa::verify(&grind_r_sig, msg, &pk), Ok(()));
-            let compact = sig.serialize_compact();
+            let deterministic_sig = ecdsa::sign_deterministic(msg, &sk);
+            let compact = deterministic_sig.serialize_compact();
             if compact[0] < 0x80 {
-                assert_eq!(sig, low_r_sig);
+                assert_eq!(deterministic_sig, low_r_sig);
             } else {
                 #[cfg(not(secp256k1_fuzz))] // mocked sig generation doesn't produce low-R sigs
-                assert_ne!(sig, low_r_sig);
+                assert_ne!(deterministic_sig, low_r_sig);
             }
             #[cfg(not(secp256k1_fuzz))] // mocked sig generation doesn't produce low-R sigs
             assert!(ecdsa::compact_sig_has_zero_first_bit(&low_r_sig.0));
@@ -970,7 +1033,7 @@ mod tests {
 
         let msg = Message::from_digest([1; 32]);
         let sk = SecretKey::from_secret_bytes([2; 32]).unwrap();
-        let sig = ecdsa::sign(msg, &sk);
+        let sig = ecdsa::sign_deterministic(msg, &sk);
         static SIG_BYTES: [u8; 71] = [
             48, 69, 2, 33, 0, 157, 11, 173, 87, 103, 25, 211, 42, 231, 107, 237, 179, 76, 119, 72,
             102, 103, 60, 189, 227, 244, 225, 41, 81, 85, 92, 148, 8, 230, 206, 119, 75, 2, 32, 40,
@@ -1021,6 +1084,7 @@ mod tests {
 
 #[cfg(bench)]
 #[cfg(all(feature = "rand", feature = "std"))]
+#[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
 mod benches {
     use rand::SeedableRng as _;
     use test::{black_box, Bencher};

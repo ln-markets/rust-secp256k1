@@ -19,10 +19,12 @@ const SHARED_SECRET_SIZE: usize = constants::SECRET_KEY_SIZE;
 /// # Examples
 ///
 /// ```
-/// # #[cfg(all(feature = "rand", feature = "std"))] {
-/// # use secp256k1::{rand, ecdh::SharedSecret};
-/// let (sk1, pk1) = secp256k1::generate_keypair(&mut rand::rng());
-/// let (sk2, pk2) = secp256k1::generate_keypair(&mut rand::rng());
+/// # #[cfg(feature = "getrandom")] {
+/// # use secp256k1::{ecdh::SharedSecret, Keypair};
+/// let keypair1 = Keypair::random().unwrap();
+/// let (sk1, pk1) = (keypair1.secret_key(), keypair1.public_key());
+/// let keypair2 = Keypair::random().unwrap();
+/// let (sk2, pk2) = (keypair2.secret_key(), keypair2.public_key());
 /// let sec1 = SharedSecret::new(&pk2, &sk1);
 /// let sec2 = SharedSecret::new(&pk1, &sk2);
 /// assert_eq!(sec1, sec2);
@@ -127,10 +129,12 @@ impl str::FromStr for SharedSecret {
 /// # Examples
 /// ```ignore
 /// use bitcoin_hashes::{Hash, sha512};
-/// use secp256k1::{ecdh, rand, PublicKey, SecretKey};
+/// use secp256k1::{ecdh, Keypair};
 ///
-/// let (sk1, pk1) = crate::generate_keypair(&mut rand::rng());
-/// let (sk2, pk2) = crate::generate_keypair(&mut rand::rng());
+/// let keypair1 = Keypair::random().unwrap();
+/// let (sk1, pk1) = (keypair1.secret_key(), keypair1.public_key());
+/// let keypair2 = Keypair::random().unwrap();
+/// let (sk2, pk2) = (keypair2.secret_key(), keypair2.public_key());
 ///
 /// let point1 = ecdh::shared_secret_point(&pk2, &sk1);
 /// let secret1 = sha512::Hash::hash(&point1);
@@ -266,6 +270,7 @@ mod benches {
     use super::SharedSecret;
 
     #[bench]
+    #[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
     pub fn bench_ecdh(bh: &mut Bencher) {
         let (sk, pk) = crate::generate_keypair(&mut rand::rng());
 

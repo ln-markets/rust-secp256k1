@@ -6,12 +6,11 @@ use secp256k1::musig::{
 };
 use secp256k1::{Keypair, PublicKey, Scalar, SecretKey};
 
-fn main() {
-    let mut rng = rand::rng();
+fn main() -> Result<(), getrandom::Error> {
+    let seckey1 = SecretKey::random()?;
+    let pubkey1 = PublicKey::from_secret_key(&seckey1);
 
-    let (seckey1, pubkey1) = secp256k1::generate_keypair(&mut rng);
-
-    let seckey2 = SecretKey::new(&mut rng);
+    let seckey2 = SecretKey::random()?;
     let pubkey2 = PublicKey::from_secret_key(&seckey2);
 
     let pubkeys = [pubkey1, pubkey2];
@@ -37,7 +36,7 @@ fn main() {
 
     let msg: &[u8; 32] = b"This message is exactly 32 bytes";
 
-    let musig_session_sec_rand1 = SessionSecretRand::from_rng(&mut rng);
+    let musig_session_sec_rand1 = SessionSecretRand::random()?;
 
     let nonce_pair1 = new_nonce_pair(
         musig_session_sec_rand1,
@@ -48,7 +47,7 @@ fn main() {
         None,
     );
 
-    let musig_session_sec_rand2 = SessionSecretRand::from_rng(&mut rng);
+    let musig_session_sec_rand2 = SessionSecretRand::random()?;
 
     let nonce_pair2 = new_nonce_pair(
         musig_session_sec_rand2,
@@ -94,4 +93,5 @@ fn main() {
     let aggregated_signature = session.partial_sig_agg(partial_sigs_ref);
 
     assert!(aggregated_signature.verify(&agg_pk, msg).is_ok());
+    Ok(())
 }

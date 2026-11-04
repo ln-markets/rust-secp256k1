@@ -4,6 +4,23 @@
   enforcing compact-signature length at compile time.
 * Change `ecdsa::RecoverableSignature::from_compact` to accept `[u8; 64]` instead of
   `&[u8]`, enforcing compact-signature length at compile time.
+* Enable `getrandom` with `std` so default signing and context randomization use
+  the system RNG with CPU timing jitter mixed in outside Wasm and zkVM.
+  Targets without a default `getrandom` backend now require backend configuration
+  when using `std`.
+* Mix best-effort auxiliary randomness into default ECDSA and Schnorr signatures;
+  add `ecdsa::sign_deterministic`, `schnorr::sign_deterministic`, and
+  `SecretKey::sign_ecdsa_deterministic` for reproducible signatures. Deprecate the
+  Schnorr `*_no_aux_rand` aliases and `schnorr::sign_with_rng`. Schnorr signing no
+  longer requires `rand` or `std`.
+* Add `ecdsa::RecoverableSignature::sign` with best-effort auxiliary randomness
+  and `sign_deterministic` for reproducible signatures. Deprecate
+  `sign_ecdsa_recoverable`, preserving its deterministic behavior.
+* Add fallible `random` constructors for `SecretKey`, `Keypair`, `Scalar`, and
+  `musig::SessionSecretRand`, enabled by `getrandom`. Deprecate the constructors
+  that accept a caller-supplied RNG.
+* Change `Scalar::random` to return `Result<Scalar, getrandom::Error>` and require
+  the `getrandom` feature instead of `rand` and `std`.
 
 # 0.33.1 - 2026-08-28
 

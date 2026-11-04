@@ -86,10 +86,10 @@ impl PublicKey {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
-    /// use secp256k1::{rand, SecretKey, PublicKey};
+    /// # #[cfg(feature = "getrandom")] {
+    /// use secp256k1::{SecretKey, PublicKey};
     ///
-    /// let secret_key = SecretKey::new(&mut rand::rng());
+    /// let secret_key = SecretKey::random().unwrap();
     /// let public_key = PublicKey::from_secret_key(&secret_key);
     /// # }
     /// ```
@@ -192,10 +192,10 @@ impl PublicKey {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
-    /// use secp256k1::{rand, PublicKey, Keypair};
+    /// # #[cfg(feature = "getrandom")] {
+    /// use secp256k1::{PublicKey, Keypair};
     ///
-    /// let keypair = Keypair::new(&mut rand::rng());
+    /// let keypair = Keypair::random().unwrap();
     /// let public_key = PublicKey::from_keypair(&keypair);
     /// # }
     /// ```
@@ -327,12 +327,11 @@ impl PublicKey {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
-    /// use secp256k1::rand;
+    /// # #[cfg(feature = "getrandom")] {
+    /// use secp256k1::Keypair;
     ///
-    /// let mut rng = rand::rng();
-    /// let (_, pk1) = secp256k1::generate_keypair(&mut rng);
-    /// let (_, pk2) = secp256k1::generate_keypair(&mut rng);
+    /// let pk1 = Keypair::random().unwrap().public_key();
+    /// let pk2 = Keypair::random().unwrap().public_key();
     /// let sum = pk1.combine(&pk2).expect("It's improbable to fail for 2 random public keys");
     /// # }
     /// ```
@@ -352,13 +351,12 @@ impl PublicKey {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
-    /// use secp256k1::{rand, PublicKey};
+    /// # #[cfg(feature = "getrandom")] {
+    /// use secp256k1::{Keypair, PublicKey};
     ///
-    /// let mut rng = rand::rng();
-    /// let (_, pk1) = secp256k1::generate_keypair(&mut rng);
-    /// let (_, pk2) = secp256k1::generate_keypair(&mut rng);
-    /// let (_, pk3) = secp256k1::generate_keypair(&mut rng);
+    /// let pk1 = Keypair::random().unwrap().public_key();
+    /// let pk2 = Keypair::random().unwrap().public_key();
+    /// let pk3 = Keypair::random().unwrap().public_key();
     /// let sum = PublicKey::combine_keys(&[&pk1, &pk2, &pk3]).expect("It's improbable to fail for 3 random public keys");
     /// # }
     /// ```
@@ -485,11 +483,10 @@ impl<'de> serde::Deserialize<'de> for PublicKey {
 /// Basic usage:
 ///
 /// ```
-/// # #[cfg(all(feature = "rand", feature = "std"))] {
-/// use secp256k1::{rand, Keypair};
+/// # #[cfg(feature = "getrandom")] {
+/// use secp256k1::Keypair;
 ///
-/// let (secret_key, public_key) = secp256k1::generate_keypair(&mut rand::rng());
-/// let keypair = Keypair::from_secret_key(&secret_key);
+/// let keypair = Keypair::random().unwrap();
 /// # }
 /// ```
 /// [`bincode`]: https://docs.rs/bincode
@@ -544,10 +541,10 @@ impl Keypair {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
-    /// use secp256k1::{rand, Keypair, Parity, SecretKey};
+    /// # #[cfg(feature = "getrandom")] {
+    /// use secp256k1::{Keypair, Parity, SecretKey};
     ///
-    /// let sk = SecretKey::new(&mut rand::rng());
+    /// let sk = SecretKey::random().unwrap();
     /// let (xonly, parity) = sk.x_only_public_key();
     /// let sk = if parity == Parity::Odd { sk.negate() } else { sk };
     ///
@@ -653,6 +650,16 @@ impl Keypair {
     #[deprecated(note = "use FromStr or parse instead")]
     pub fn from_seckey_str_global(s: &str) -> Result<Keypair, Error> { s.parse() }
 
+    /// Generates a random keypair using the system random number generator.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the system random number generator fails.
+    #[cfg(feature = "getrandom")]
+    pub fn random() -> Result<Self, getrandom::Error> {
+        Ok(Self::from_secret_key(&SecretKey::random()?))
+    }
+
     /// Generates a new random key pair.
     /// # Examples
     ///
@@ -665,6 +672,10 @@ impl Keypair {
     /// ```
     #[inline]
     #[cfg(feature = "rand")]
+    #[deprecated(
+        since = "0.34.0",
+        note = "use Keypair::random instead (requires the getrandom feature)"
+    )]
     pub fn new<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Keypair {
         let mut data = crate::random_32_bytes(rng);
         let mut ret = 0;
@@ -698,7 +709,11 @@ impl Keypair {
     /// Generates a new random secret key.
     #[inline]
     #[cfg(feature = "rand")]
-    #[deprecated(since = "0.33.0", note = "use Keypair::new instead")]
+    #[deprecated(
+        since = "0.33.0",
+        note = "use Keypair::random instead (requires the getrandom feature)"
+    )]
+    #[allow(deprecated)] // Preserve the caller-supplied RNG compatibility API.
     pub fn new_global<R: ::rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Keypair {
         Keypair::new(rng)
     }
@@ -726,12 +741,12 @@ impl Keypair {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// # #[cfg(feature = "getrandom")] {
     /// use secp256k1::{Keypair, Scalar};
     ///
-    /// let tweak = Scalar::random();
+    /// let tweak = Scalar::random().unwrap();
     ///
-    /// let mut keypair = Keypair::new(&mut rand::rng());
+    /// let mut keypair = Keypair::random().unwrap();
     /// let tweaked = keypair.add_xonly_tweak(&tweak).expect("Improbable to fail with a randomly generated tweak");
     /// # }
     /// ```
@@ -777,15 +792,15 @@ impl Keypair {
         XOnlyPublicKey::from_keypair(self)
     }
 
-    /// Constructs a schnorr signature for `msg`.
+    /// Constructs a schnorr signature for `msg` with best-effort auxiliary randomness.
     #[inline]
-    #[cfg(all(feature = "rand", feature = "std"))]
     pub fn sign_schnorr(&self, msg: &[u8]) -> schnorr::Signature { schnorr::sign(msg, self) }
 
     /// Constructs a schnorr signature without aux rand for `msg`.
+    #[deprecated(since = "0.34.0", note = "use schnorr::sign_deterministic instead")]
     #[inline]
     pub fn sign_schnorr_no_aux_rand(&self, msg: &[u8]) -> schnorr::Signature {
-        schnorr::sign_no_aux_rand(msg, self)
+        schnorr::sign_deterministic(msg, self)
     }
 
     /// Attempts to erase the secret within the underlying array.
@@ -902,10 +917,10 @@ impl CPtr for Keypair {
 /// Basic usage:
 ///
 /// ```
-/// # #[cfg(all(feature = "rand", feature = "std"))] {
-/// use secp256k1::{rand, Keypair, XOnlyPublicKey};
+/// # #[cfg(feature = "getrandom")] {
+/// use secp256k1::{Keypair, XOnlyPublicKey};
 ///
-/// let keypair = Keypair::new(&mut rand::rng());
+/// let keypair = Keypair::random().unwrap();
 /// let xonly = XOnlyPublicKey::from_keypair(&keypair);
 /// # }
 /// ```
@@ -1041,12 +1056,12 @@ impl XOnlyPublicKey {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// # #[cfg(feature = "getrandom")] {
     /// use secp256k1::{Keypair, Scalar, XOnlyPublicKey};
     ///
-    /// let tweak = Scalar::random();
+    /// let tweak = Scalar::random().unwrap();
     ///
-    /// let mut keypair = Keypair::new(&mut rand::rng());
+    /// let mut keypair = Keypair::random().unwrap();
     /// let (xonly, _parity) = keypair.x_only_public_key();
     /// let tweaked = xonly.add_tweak(&tweak).expect("Improbable to fail with a randomly generated tweak");
     /// # }
@@ -1106,12 +1121,12 @@ impl XOnlyPublicKey {
     /// # Examples
     ///
     /// ```
-    /// # #[cfg(all(feature = "rand", feature = "std"))] {
+    /// # #[cfg(feature = "getrandom")] {
     /// use secp256k1::{Keypair, Scalar};
     ///
-    /// let tweak = Scalar::random();
+    /// let tweak = Scalar::random().unwrap();
     ///
-    /// let mut keypair = Keypair::new(&mut rand::rng());
+    /// let mut keypair = Keypair::random().unwrap();
     /// let (mut public_key, _) = keypair.x_only_public_key();
     /// let original = public_key;
     /// let (tweaked, parity) = public_key.add_tweak(&tweak).expect("Improbable to fail with a randomly generated tweak");
@@ -1385,12 +1400,11 @@ impl<'de> serde::Deserialize<'de> for XOnlyPublicKey {
 /// Example:
 ///
 /// ```rust
-/// # # [cfg(any(test, feature = "rand-std"))] {
-/// # use secp256k1::rand::{rng, RngCore};
-/// # use secp256k1::{SecretKey, Keypair, PublicKey, pubkey_sort};
-/// # let sk1 = SecretKey::new(&mut rng());
+/// # #[cfg(feature = "getrandom")] {
+/// # use secp256k1::{SecretKey, PublicKey};
+/// # let sk1 = SecretKey::random().unwrap();
 /// # let pub_key1 = PublicKey::from_secret_key(&sk1);
-/// # let sk2 = SecretKey::new(&mut rng());
+/// # let sk2 = SecretKey::random().unwrap();
 /// # let pub_key2 = PublicKey::from_secret_key(&sk2);
 /// #
 /// # let pubkeys = [pub_key1, pub_key2];
@@ -1557,6 +1571,7 @@ mod test {
 
     #[test]
     #[cfg(feature = "rand")]
+    #[allow(deprecated)] // Exercise the caller-supplied RNG compatibility API.
     fn test_out_of_range() {
         struct BadRng(u8);
         impl RngCore for BadRng {
@@ -1617,6 +1632,7 @@ mod test {
 
     #[test]
     #[cfg(feature = "rand")]
+    #[allow(deprecated)] // Keep the caller-supplied deterministic RNG.
     fn test_debug_output() {
         let (sk, _) = crate::generate_keypair(&mut SmallRng::from_seed([0; 16]));
 
@@ -1732,6 +1748,7 @@ mod test {
     #[test]
     #[cfg(not(secp256k1_fuzz))]
     #[cfg(feature = "rand")]
+    #[allow(deprecated)] // Keep the caller-supplied deterministic RNG.
     fn test_pubkey_serialize() {
         let (_, pk1) = crate::generate_keypair(&mut SmallRng::from_seed([1; 16]));
         assert_eq!(
@@ -2246,8 +2263,8 @@ mod test {
             assert_eq!(got.0.underlying_bytes(), want.0.underlying_bytes());
             assert_eq!(got.x_only_public_key(), (xonly, Parity::Even));
 
-            let sig = got.sign_schnorr_no_aux_rand(msg);
-            assert_eq!(sig, want.sign_schnorr_no_aux_rand(msg));
+            let sig = schnorr::sign_deterministic(msg, &got);
+            assert_eq!(sig, schnorr::sign_deterministic(msg, &want));
             xonly.verify(msg, &sig).expect("signature must verify under the x-only public key");
         }
     }

@@ -186,12 +186,30 @@ impl RecoverableSignature {
         RecoverableSignature::from(ret)
     }
 
-    /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
-    pub fn sign_ecdsa_recoverable(
+    /// Constructs a signature for `msg` using the secret key `sk` and an RFC6979 nonce
+    /// mixed with best-effort auxiliary randomness.
+    /// Use [`Self::sign_deterministic`] when reproducible signatures are required.
+    pub fn sign(msg: impl Into<Message>, sk: &key::SecretKey) -> RecoverableSignature {
+        Self::sign_ecdsa_recoverable_with_noncedata(msg, sk, &crate::random::weak_random32())
+    }
+
+    /// Constructs a deterministic signature for `msg` using the secret key `sk` and RFC6979 nonce.
+    /// No auxiliary randomness is used. Prefer [`Self::sign`] unless reproducible signatures are
+    /// required.
+    pub fn sign_deterministic(
         msg: impl Into<Message>,
         sk: &key::SecretKey,
     ) -> RecoverableSignature {
         Self::sign_ecdsa_recoverable_with_noncedata_pointer(msg, sk, ptr::null())
+    }
+
+    /// Constructs a deterministic signature for `msg` using the secret key `sk` and RFC6979 nonce.
+    #[deprecated(since = "0.34.0", note = "use RecoverableSignature::sign_deterministic instead")]
+    pub fn sign_ecdsa_recoverable(
+        msg: impl Into<Message>,
+        sk: &key::SecretKey,
+    ) -> RecoverableSignature {
+        Self::sign_deterministic(msg, sk)
     }
 
     /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
@@ -240,16 +258,13 @@ impl RecoverableSignature {
 impl<C: Signing> Secp256k1<C> {
     /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
     /// Requires a signing-capable context.
-    #[deprecated(
-        since = "0.33.0",
-        note = "use RecoverableSignature::sign_ecdsa_recoverable instead"
-    )]
+    #[deprecated(since = "0.33.0", note = "use RecoverableSignature::sign_deterministic instead")]
     pub fn sign_ecdsa_recoverable(
         &self,
         msg: impl Into<Message>,
         sk: &key::SecretKey,
     ) -> RecoverableSignature {
-        RecoverableSignature::sign_ecdsa_recoverable(msg, sk)
+        RecoverableSignature::sign_deterministic(msg, sk)
     }
 
     /// Constructs a signature for `msg` using the secret key `sk` and RFC6979 nonce
@@ -303,7 +318,7 @@ mod tests {
         let msg = Message::from_digest(msg);
 
         let (sk, pk) = crate::test_random_keypair();
-        let sigr = RecoverableSignature::sign_ecdsa_recoverable(msg, &sk);
+        let sigr = RecoverableSignature::sign(msg, &sk);
         assert_eq!(sigr.recover_ecdsa(msg), Ok(pk));
     }
 
@@ -316,10 +331,12 @@ mod tests {
     #[test]
     #[cfg(not(secp256k1_fuzz))]  // fixed sig vectors can't work with fuzz-sigs
     #[rustfmt::skip]
-    fn sign() {
+    fn sign_deterministic() {
         let sk = SecretKey::from_secret_bytes(ONE).unwrap();
         let msg = Message::from_digest(ONE);
-        let sig = RecoverableSignature::sign_ecdsa_recoverable(msg, &sk);
+        let sig = RecoverableSignature::sign_deterministic(msg, &sk);
+        assert_eq!(sig, RecoverableSignature::sign_deterministic(msg, &sk));
+        assert_eq!(sig.to_standard(), ecdsa::sign_deterministic(msg, &sk));
 
         assert_eq!(Ok(sig), RecoverableSignature::from_compact([
             0x66, 0x73, 0xff, 0xad, 0x21, 0x47, 0x74, 0x1f,
@@ -356,11 +373,61 @@ mod tests {
     }
 
     #[test]
+    #[cfg(all(feature = "std", not(secp256k1_fuzz)))]
+    fn sign_uses_auxiliary_randomness() {
+        let sk = SecretKey::from_secret_bytes(ONE).unwrap();
+        let msg = Message::from_digest(ONE);
+        let pk = sk.public_key();
+        let first = RecoverableSignature::sign(msg, &sk);
+        let second = RecoverableSignature::sign(msg, &sk);
+        assert_ne!(first, second);
+        assert_ne!(first, RecoverableSignature::sign_deterministic(msg, &sk));
+        for sig in [first, second] {
+            assert_eq!(sig.recover_ecdsa(msg), Ok(pk));
+            assert_eq!(ecdsa::verify(&sig.to_standard(), msg, &pk), Ok(()));
+        }
+    }
+
+    #[test]
+    #[cfg(all(not(feature = "std"), not(feature = "getrandom"), not(secp256k1_fuzz)))]
+    fn sign_with_zero_auxiliary_fallback() {
+        let sk = SecretKey::from_secret_bytes(ONE).unwrap();
+        let msg = Message::from_digest(ONE);
+        let sig = RecoverableSignature::sign(msg, &sk);
+        assert_eq!(sig.to_standard(), ecdsa::sign_with_noncedata(msg, &sk, &[0; 32]));
+        assert_ne!(sig, RecoverableSignature::sign_deterministic(msg, &sk));
+        assert_eq!(sig.recover_ecdsa(msg), Ok(sk.public_key()));
+    }
+
+    #[test]
+    #[allow(deprecated)] // Check that compatibility APIs preserve deterministic and supplied data.
+    fn signing_compatibility_aliases() {
+        let sk = SecretKey::from_secret_bytes(ONE).unwrap();
+        let msg = Message::from_digest(ONE);
+        let noncedata = [42; 32];
+        let deterministic = RecoverableSignature::sign_deterministic(msg, &sk);
+        let with_noncedata =
+            RecoverableSignature::sign_ecdsa_recoverable_with_noncedata(msg, &sk, &noncedata);
+        assert_eq!(deterministic, RecoverableSignature::sign_ecdsa_recoverable(msg, &sk));
+        #[cfg(not(secp256k1_fuzz))] // The mocked recoverable and ordinary signatures encode differently.
+        assert_eq!(with_noncedata.to_standard(), ecdsa::sign_with_noncedata(msg, &sk, &noncedata));
+        #[cfg(feature = "alloc")]
+        {
+            let secp = Secp256k1::signing_only();
+            assert_eq!(deterministic, secp.sign_ecdsa_recoverable(msg, &sk));
+            assert_eq!(
+                with_noncedata,
+                secp.sign_ecdsa_recoverable_with_noncedata(msg, &sk, &noncedata)
+            );
+        }
+    }
+
+    #[test]
     fn sign_and_verify_fail() {
         let msg = Message::from_digest(crate::test_random_32_bytes());
         let (sk, pk) = crate::test_random_keypair();
 
-        let sigr = RecoverableSignature::sign_ecdsa_recoverable(msg, &sk);
+        let sigr = RecoverableSignature::sign(msg, &sk);
         let sig = sigr.to_standard();
 
         let msg = Message::from_digest(crate::test_random_32_bytes());
@@ -375,7 +442,7 @@ mod tests {
         let msg = Message::from_digest(crate::test_random_32_bytes());
         let (sk, pk) = crate::test_random_keypair();
 
-        let sig = RecoverableSignature::sign_ecdsa_recoverable(msg, &sk);
+        let sig = RecoverableSignature::sign(msg, &sk);
 
         assert_eq!(sig.recover_ecdsa(msg), Ok(pk));
     }
@@ -465,7 +532,7 @@ mod benches {
     pub fn bench_recover(bh: &mut Bencher) {
         let msg = Message::from_digest(crate::test_random_32_bytes());
         let sk = SecretKey::test_random();
-        let sig = RecoverableSignature::sign_ecdsa_recoverable(msg, &sk);
+        let sig = RecoverableSignature::sign(msg, &sk);
 
         bh.iter(|| {
             let res = sig.recover_ecdsa(msg).unwrap();
