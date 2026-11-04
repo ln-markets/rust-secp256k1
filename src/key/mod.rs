@@ -1273,10 +1273,6 @@ impl fmt::Display for InvalidParityValue {
 #[cfg(feature = "std")]
 impl std::error::Error for InvalidParityValue {}
 
-impl From<InvalidParityValue> for Error {
-    fn from(error: InvalidParityValue) -> Self { Error::InvalidParityValue(error) }
-}
-
 /// The parity is serialized as `u8` - `0` for even, `1` for odd.
 #[cfg(feature = "serde")]
 impl serde::Serialize for Parity {
