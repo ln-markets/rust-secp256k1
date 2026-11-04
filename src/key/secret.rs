@@ -94,15 +94,14 @@ mod encapsulate {
         /// ```
         #[inline]
         pub fn from_secret_bytes(data: [u8; SECRET_KEY_SIZE]) -> Result<SecretKey, Error> {
-            crate::with_raw_global_context(
-                |ctx| unsafe {
-                    if ffi::secp256k1_ec_seckey_verify(ctx.as_ptr(), data.as_c_ptr()) == 0 {
-                        return Err(Error::InvalidSecretKey);
-                    }
-                    Ok(SecretKey(data))
-                },
-                None,
-            )
+            unsafe {
+                if ffi::secp256k1_ec_seckey_verify(ffi::secp256k1_context_static, data.as_c_ptr())
+                    == 0
+                {
+                    return Err(Error::InvalidSecretKey);
+                }
+            }
+            Ok(SecretKey(data))
         }
     }
 

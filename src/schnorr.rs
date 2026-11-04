@@ -177,17 +177,12 @@ pub fn sign_with_rng<R: Rng + CryptoRng>(msg: &[u8], keypair: &Keypair, rng: &mu
 /// Returns [`Error::IncorrectSignature`] if `sig` is not a valid signature for `msg` and `pubkey`.
 pub fn verify(sig: &Signature, msg: &[u8], pubkey: &XOnlyPublicKey) -> Result<(), Error> {
     unsafe {
-        let ret = crate::with_global_context(
-            |secp: &Secp256k1<crate::AllPreallocated>| {
-                ffi::secp256k1_schnorrsig_verify(
-                    secp.ctx.as_ptr(),
-                    sig.as_c_ptr(),
-                    msg.as_c_ptr(),
-                    msg.len(),
-                    pubkey.as_c_ptr(),
-                )
-            },
-            None,
+        let ret = ffi::secp256k1_schnorrsig_verify(
+            ffi::secp256k1_context_static,
+            sig.as_c_ptr(),
+            msg.as_c_ptr(),
+            msg.len(),
+            pubkey.as_c_ptr(),
         );
 
         if ret == 1 {

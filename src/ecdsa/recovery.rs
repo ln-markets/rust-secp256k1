@@ -236,22 +236,19 @@ impl RecoverableSignature {
     /// and `msg`.
     pub fn recover_ecdsa(&self, msg: impl Into<Message>) -> Result<key::PublicKey, Error> {
         let msg = msg.into();
-        crate::with_raw_global_context(
-            |ctx| unsafe {
-                let mut pk = super_ffi::PublicKey::new();
-                if ffi::secp256k1_ecdsa_recover(
-                    ctx.as_ptr(),
-                    &mut pk,
-                    self.as_c_ptr(),
-                    msg.as_c_ptr(),
-                ) != 1
-                {
-                    return Err(Error::InvalidSignature);
-                }
-                Ok(key::PublicKey::from(pk))
-            },
-            None,
-        )
+        unsafe {
+            let mut pk = super_ffi::PublicKey::new();
+            if ffi::secp256k1_ecdsa_recover(
+                super_ffi::secp256k1_context_static,
+                &mut pk,
+                self.as_c_ptr(),
+                msg.as_c_ptr(),
+            ) != 1
+            {
+                return Err(Error::InvalidSignature);
+            }
+            Ok(key::PublicKey::from(pk))
+        }
     }
 }
 

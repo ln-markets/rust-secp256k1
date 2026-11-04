@@ -264,10 +264,8 @@ impl PublicKey {
     #[inline]
     #[must_use = "you forgot to use the negated public key"]
     pub fn negate(mut self) -> PublicKey {
-        let res = crate::with_raw_global_context(
-            |ctx| unsafe { ffi::secp256k1_ec_pubkey_negate(ctx.as_ptr(), &mut self.0) },
-            None,
-        );
+        let res =
+            unsafe { ffi::secp256k1_ec_pubkey_negate(ffi::secp256k1_context_static, &mut self.0) };
         debug_assert_eq!(res, 1);
         self
     }
@@ -280,12 +278,13 @@ impl PublicKey {
     #[inline]
     #[must_use = "you forgot to use the tweaked public key"]
     pub fn add_exp_tweak(mut self, tweak: &Scalar) -> Result<PublicKey, Error> {
-        if crate::with_raw_global_context(
-            |ctx| unsafe {
-                ffi::secp256k1_ec_pubkey_tweak_add(ctx.as_ptr(), &mut self.0, tweak.as_c_ptr())
-            },
-            None,
-        ) == 1
+        if unsafe {
+            ffi::secp256k1_ec_pubkey_tweak_add(
+                ffi::secp256k1_context_static,
+                &mut self.0,
+                tweak.as_c_ptr(),
+            )
+        } == 1
         {
             Ok(self)
         } else {
@@ -302,15 +301,10 @@ impl PublicKey {
     #[must_use = "you forgot to use the tweaked public key"]
     pub fn mul_tweak(mut self, tweak: &Scalar) -> Result<PublicKey, Error> {
         unsafe {
-            let res = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_ec_pubkey_tweak_mul(
-                        secp.ctx.as_ptr(),
-                        &mut self.0,
-                        tweak.as_c_ptr(),
-                    )
-                },
-                None,
+            let res = ffi::secp256k1_ec_pubkey_tweak_mul(
+                ffi::secp256k1_context_static,
+                &mut self.0,
+                tweak.as_c_ptr(),
             );
             if res == 1 {
                 Ok(self)
@@ -757,15 +751,10 @@ impl Keypair {
     #[must_use = "you forgot to use the tweaked keypair"]
     pub fn add_xonly_tweak(mut self, tweak: &Scalar) -> Result<Keypair, Error> {
         unsafe {
-            let err = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_keypair_xonly_tweak_add(
-                        secp.ctx.as_ptr(),
-                        &mut self.0,
-                        tweak.as_c_ptr(),
-                    )
-                },
-                None,
+            let err = ffi::secp256k1_keypair_xonly_tweak_add(
+                ffi::secp256k1_context_static,
+                &mut self.0,
+                tweak.as_c_ptr(),
             );
             if err != 1 {
                 return Err(Error::InvalidTweak);
@@ -1073,16 +1062,11 @@ impl XOnlyPublicKey {
     pub fn add_tweak(self, tweak: &Scalar) -> Result<(XOnlyPublicKey, Parity), Error> {
         unsafe {
             let mut pubkey = ffi::PublicKey::new();
-            let err = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_xonly_pubkey_tweak_add(
-                        secp.ctx.as_ptr(),
-                        &mut pubkey,
-                        self.as_c_ptr(),
-                        tweak.as_c_ptr(),
-                    )
-                },
-                None,
+            let err = ffi::secp256k1_xonly_pubkey_tweak_add(
+                ffi::secp256k1_context_static,
+                &mut pubkey,
+                self.as_c_ptr(),
+                tweak.as_c_ptr(),
             );
             if err != 1 {
                 Err(Error::InvalidTweak)
@@ -1128,17 +1112,12 @@ impl XOnlyPublicKey {
     ) -> bool {
         let tweaked_ser = tweaked_key.to_byte_array();
         unsafe {
-            let err = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_xonly_pubkey_tweak_add_check(
-                        secp.ctx.as_ptr(),
-                        tweaked_ser.as_c_ptr(),
-                        tweaked_parity.to_ffi_int(),
-                        &self.0,
-                        tweak.as_c_ptr(),
-                    )
-                },
-                None,
+            let err = ffi::secp256k1_xonly_pubkey_tweak_add_check(
+                ffi::secp256k1_context_static,
+                tweaked_ser.as_c_ptr(),
+                tweaked_parity.to_ffi_int(),
+                &self.0,
+                tweak.as_c_ptr(),
             );
 
             err == 1
@@ -1405,11 +1384,10 @@ pub fn sort_pubkeys(pubkeys: &mut [&PublicKey]) {
         // SAFETY: `PublicKey` has repr(transparent) so we can convert to `ffi::PublicKey`
         let pubkeys_ptr = pubkeys.as_mut_c_ptr() as *mut *const ffi::PublicKey;
 
-        let ret = crate::with_global_context(
-            |secp: &Secp256k1<crate::AllPreallocated>| {
-                ffi::secp256k1_ec_pubkey_sort(secp.ctx.as_ptr(), pubkeys_ptr, pubkeys.len())
-            },
-            None,
+        let ret = ffi::secp256k1_ec_pubkey_sort(
+            ffi::secp256k1_context_static,
+            pubkeys_ptr,
+            pubkeys.len(),
         );
 
         if ret == 0 {
