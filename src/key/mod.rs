@@ -1066,11 +1066,10 @@ impl XOnlyPublicKey {
     /// let tweaked = xonly.add_tweak(&tweak).expect("Improbable to fail with a randomly generated tweak");
     /// # }
     /// ```
-    pub fn add_tweak(mut self, tweak: &Scalar) -> Result<(XOnlyPublicKey, Parity), Error> {
-        let mut pk_parity = 0;
+    pub fn add_tweak(self, tweak: &Scalar) -> Result<(XOnlyPublicKey, Parity), Error> {
         unsafe {
             let mut pubkey = ffi::PublicKey::new();
-            let mut err = crate::with_global_context(
+            let err = crate::with_global_context(
                 |secp: &Secp256k1<crate::AllPreallocated>| {
                     ffi::secp256k1_xonly_pubkey_tweak_add(
                         secp.ctx.as_ptr(),
@@ -1082,26 +1081,10 @@ impl XOnlyPublicKey {
                 None,
             );
             if err != 1 {
-                return Err(Error::InvalidTweak);
+                Err(Error::InvalidTweak)
+            } else {
+                Ok(PublicKey(pubkey).x_only_public_key())
             }
-
-            err = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_xonly_pubkey_from_pubkey(
-                        secp.ctx.as_ptr(),
-                        &mut self.0,
-                        &mut pk_parity,
-                        &pubkey,
-                    )
-                },
-                None,
-            );
-            if err == 0 {
-                return Err(Error::InvalidPublicKey);
-            }
-
-            let parity = Parity::from_ffi_int(pk_parity)?;
-            Ok((self, parity))
         }
     }
 
