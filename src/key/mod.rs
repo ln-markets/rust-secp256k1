@@ -2392,6 +2392,13 @@ mod test {
             .collect::<Vec<_>>();
         serde_test::assert_tokens(&keypair.compact(), &tokens);
     }
+
+    #[test]
+    fn sort_pubkeys_empty_slice() {
+        let mut pubkeys: [&PublicKey; 0] = [];
+        sort_pubkeys(&mut pubkeys);
+        assert!(pubkeys.is_empty());
+    }
 }
 
 #[cfg(bench)]
