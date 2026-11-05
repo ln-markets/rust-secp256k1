@@ -1732,6 +1732,9 @@ mod fuzz_dummy {
                     0
                 } else {
                     ptr::copy(input.offset(1), (&mut *pk).0.as_mut_ptr(), 64);
+                    if *input != 4 && test_pk_is_odd(pk) != (*input == 7) {
+                        return 0;
+                    }
                     test_pk_validate(cx, pk)
                 },
             _ => 0,
