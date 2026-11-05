@@ -66,4 +66,30 @@ fn main() {
         base_config.include("wasm/wasm-sysroot");
         base_config.compile("libsecp256k1.a");
     }
+
+    if env::var("CARGO_CFG_TARGET_ARCH").unwrap() == "avr" {
+        link_avr_libgcc(&base_config);
+    }
+}
+
+/// Bundles avr-gcc's libgcc alongside libsecp256k1.
+fn link_avr_libgcc(config: &cc::Build) {
+    let compiler = config.get_compiler();
+    // Clang calls these helpers with the standard convention, so it has no conflict.
+    if !compiler.is_like_gnu() {
+        return;
+    }
+
+    let output = compiler
+        .to_command()
+        .arg("-print-libgcc-file-name")
+        .output()
+        .expect("failed to run the C compiler to locate libgcc");
+    let libgcc = std::path::PathBuf::from(String::from_utf8(output.stdout).unwrap().trim());
+    if !output.status.success() || !libgcc.is_file() {
+        panic!("could not locate avr-gcc's libgcc (got {:?})", libgcc);
+    }
+
+    println!("cargo:rustc-link-search=native={}", libgcc.parent().unwrap().display());
+    println!("cargo:rustc-link-lib=static=gcc");
 }
