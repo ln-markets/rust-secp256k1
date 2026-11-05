@@ -1670,7 +1670,7 @@ mod fuzz_dummy {
     unsafe fn check_context_flags(cx: *const Context, required_flags: c_uint) {
         assert!(!cx.is_null());
         let cx_flags = if cx == secp256k1_context_static {
-            1
+            SECP256K1_START_VERIFY
         } else {
             (cx.cast::<u8>())
                 .add(CTX_SIZE)
