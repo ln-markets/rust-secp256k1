@@ -147,7 +147,6 @@ pub struct Context(c_int);
 /// Library-internal representation of a Secp256k1 public key
 #[repr(C)]
 #[derive(Copy, Clone)]
-#[cfg_attr(secp256k1_fuzz, derive(PartialEq, Eq, PartialOrd, Ord, Hash))]
 pub struct PublicKey([c_uchar; 64]);
 impl_array_newtype!(PublicKey, c_uchar, 64);
 impl_raw_debug!(PublicKey);
@@ -198,14 +197,12 @@ impl PublicKey {
     }
 }
 
-#[cfg(not(secp256k1_fuzz))]
 impl PartialOrd for PublicKey {
     fn partial_cmp(&self, other: &PublicKey) -> Option<core::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
 
-#[cfg(not(secp256k1_fuzz))]
 impl Ord for PublicKey {
     fn cmp(&self, other: &PublicKey) -> core::cmp::Ordering {
         let ret = unsafe { secp256k1_ec_pubkey_cmp(secp256k1_context_static, self, other) };
@@ -213,15 +210,12 @@ impl Ord for PublicKey {
     }
 }
 
-#[cfg(not(secp256k1_fuzz))]
 impl PartialEq for PublicKey {
     fn eq(&self, other: &Self) -> bool { self.cmp(other) == core::cmp::Ordering::Equal }
 }
 
-#[cfg(not(secp256k1_fuzz))]
 impl Eq for PublicKey {}
 
-#[cfg(not(secp256k1_fuzz))]
 impl core::hash::Hash for PublicKey {
     fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
         let ser = self.serialize();
@@ -1688,16 +1682,18 @@ mod fuzz_dummy {
         assert_eq!(cx_flags & required_flags, required_flags);
     }
 
-    /// Checks that pk != 0xffff...ffff and pk[1..32] == pk[33..64]
+    /// Checks that pk[..32] is a valid secret key
     unsafe fn test_pk_validate(cx: *const Context, pk: *const PublicKey) -> c_int {
         check_context_flags(cx, 0);
-        if (&*pk).0[1..32] != (&*pk).0[33..64]
-            || ((*pk).0[32] != 0 && (&*pk).0[32] != 0xff)
-            || secp256k1_ec_seckey_verify(cx, (&*pk).0[0..32].as_ptr()) == 0
-        {
-            0
+        secp256k1_ec_seckey_verify(cx, (&*pk).0[0..32].as_ptr())
+    }
+    /// Returns whether pk's compressed encoding has a 0x03 prefix
+    unsafe fn test_pk_is_odd(pk: *const PublicKey) -> bool {
+        let pk = &(&*pk).0;
+        if (pk[32] == 0 || pk[32] == 0xff) && pk[1..32] == pk[33..64] {
+            pk[32] == 0xff
         } else {
-            1
+            pk[63] & 1 == 1
         }
     }
     unsafe fn test_cleanup_pk(pk: *mut PublicKey) {
@@ -1736,7 +1732,9 @@ mod fuzz_dummy {
                     0
                 } else {
                     ptr::copy(input.offset(1), (&mut *pk).0.as_mut_ptr(), 64);
-                    test_cleanup_pk(pk);
+                    if *input != 4 && test_pk_is_odd(pk) != (*input == 7) {
+                        return 0;
+                    }
                     test_pk_validate(cx, pk)
                 },
             _ => 0,
@@ -1755,10 +1753,10 @@ mod fuzz_dummy {
         assert_eq!(test_pk_validate(cx, pk), 1);
         if compressed == SECP256K1_SER_COMPRESSED {
             assert_eq!(*out_len, 33);
-            if (*pk).0[32] <= 0x7f {
-                *output = 2;
-            } else {
+            if test_pk_is_odd(pk) {
                 *output = 3;
+            } else {
+                *output = 2;
             }
             ptr::copy((*pk).0.as_ptr(), output.offset(1), 32);
         } else if compressed == SECP256K1_SER_UNCOMPRESSED {
@@ -1769,6 +1767,20 @@ mod fuzz_dummy {
             panic!("Bad flags");
         }
         1
+    }
+
+    /// Compares the compressed encodings of pubkey1 and pubkey2
+    pub unsafe fn secp256k1_ec_pubkey_cmp(
+        cx: *const Context,
+        pubkey1: *const PublicKey,
+        pubkey2: *const PublicKey,
+    ) -> c_int {
+        check_context_flags(cx, 0);
+        match (&*pubkey1).serialize().cmp(&(&*pubkey2).serialize()) {
+            core::cmp::Ordering::Less => -1,
+            core::cmp::Ordering::Equal => 0,
+            core::cmp::Ordering::Greater => 1,
+        }
     }
 
     // EC
@@ -2068,9 +2080,12 @@ mod fuzz_dummy {
     ) -> c_int {
         check_context_flags(cx, 0);
         if !pk_parity.is_null() {
-            *pk_parity = ((*pubkey).0[32] == 0).into();
+            *pk_parity = (!test_pk_is_odd(pubkey)).into();
         }
         (*xonly_pubkey).0.copy_from_slice(&(&*pubkey).0);
+        // Drop any real y-coordinate, keeping its parity
+        (&mut *xonly_pubkey).0[32] = if test_pk_is_odd(pubkey) { 0xff } else { 0 };
+        (&mut *xonly_pubkey).0[33..].copy_from_slice(&(&*pubkey).0[1..32]);
         assert_eq!(test_pk_validate(cx, pubkey), 1);
         1
     }

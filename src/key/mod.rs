@@ -1533,6 +1533,65 @@ mod test {
     }
 
     #[test]
+    #[cfg(secp256k1_fuzz)]
+    fn fuzz_uncompressed_pubkey_round_trip() {
+        let (_, pk) = crate::test_random_keypair();
+        let mut ser = pk.serialize_uncompressed();
+        assert_eq!(PublicKey::from_slice(&ser), Ok(pk));
+
+        // Keys with a real y-coordinate must round-trip too, whatever their parity
+        ser[63] ^= 1;
+        for _ in 0..2 {
+            ser[64] ^= 1;
+            let pk = PublicKey::from_slice(&ser).expect("pk");
+            assert_eq!(pk.serialize_uncompressed(), ser);
+            assert_eq!(pk.serialize()[0], 2 + (ser[64] & 1));
+            assert_eq!(PublicKey::from_slice(&pk.serialize()), Ok(pk));
+        }
+    }
+
+    #[test]
+    #[cfg(secp256k1_fuzz)]
+    fn fuzz_hybrid_pubkey_tag_matches_compressed_prefix() {
+        // This key's prefix is odd, but the last byte of its uncompressed form is even
+        let pk = PublicKey::from_str(
+            "0318845781f631c48f1c9709e23092067d06837f30aa0cd0544ac887fe91ddd166",
+        )
+        .unwrap();
+        let mut ser = pk.serialize_uncompressed();
+        ser[0] = 7;
+        assert_eq!(PublicKey::from_slice(&ser), Ok(pk));
+        ser[0] = 6;
+        assert_eq!(PublicKey::from_slice(&ser), Err(InvalidPublicKey));
+    }
+
+    #[test]
+    fn hybrid_pubkey_tag_must_match_parity() {
+        // (x, y) and (x, -y), with even and odd y-coordinates respectively
+        for (tag, key) in [
+            (
+                6,
+                "04\
+                363995efa294aff6feef4b9a980a52eae055dc286439791ea25e9c87434a31b3\
+                39ec35a27c9590a84d4a1e48d3e56e6f3760c156e3b798c39b33f77b713ce4bc",
+            ),
+            (
+                7,
+                "04\
+                363995efa294aff6feef4b9a980a52eae055dc286439791ea25e9c87434a31b3\
+                c613ca5d836a6f57b2b5e1b72c1a9190c89f3ea91c48673c64cc08838ec31773",
+            ),
+        ] {
+            let pk = PublicKey::from_str(key).unwrap();
+            let mut ser = pk.serialize_uncompressed();
+            ser[0] = tag;
+            assert_eq!(PublicKey::from_slice(&ser), Ok(pk));
+            ser[0] = tag ^ 1;
+            assert_eq!(PublicKey::from_slice(&ser), Err(InvalidPublicKey));
+        }
+    }
+
+    #[test]
     #[cfg(not(secp256k1_fuzz))]
     fn erased_keypair_is_valid() {
         let kp = Keypair::from_secret_bytes([1u8; constants::SECRET_KEY_SIZE])
