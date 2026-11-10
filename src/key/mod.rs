@@ -278,6 +278,7 @@ impl PublicKey {
     ///
     /// Returns an error if the resulting key would be invalid.
     #[inline]
+    #[must_use = "you forgot to use the tweaked public key"]
     pub fn add_exp_tweak(mut self, tweak: &Scalar) -> Result<PublicKey, Error> {
         if crate::with_raw_global_context(
             |ctx| unsafe {
@@ -298,6 +299,7 @@ impl PublicKey {
     ///
     /// Returns an error if the resulting key would be invalid.
     #[inline]
+    #[must_use = "you forgot to use the tweaked public key"]
     pub fn mul_tweak(mut self, tweak: &Scalar) -> Result<PublicKey, Error> {
         unsafe {
             let res = crate::with_global_context(
@@ -752,6 +754,7 @@ impl Keypair {
     /// ```
     // TODO: Add checked implementation
     #[inline]
+    #[must_use = "you forgot to use the tweaked keypair"]
     pub fn add_xonly_tweak(mut self, tweak: &Scalar) -> Result<Keypair, Error> {
         unsafe {
             let err = crate::with_global_context(
@@ -1066,6 +1069,7 @@ impl XOnlyPublicKey {
     /// let tweaked = xonly.add_tweak(&tweak).expect("Improbable to fail with a randomly generated tweak");
     /// # }
     /// ```
+    #[must_use = "you forgot to use the tweaked key and its parity"]
     pub fn add_tweak(self, tweak: &Scalar) -> Result<(XOnlyPublicKey, Parity), Error> {
         unsafe {
             let mut pubkey = ffi::PublicKey::new();
