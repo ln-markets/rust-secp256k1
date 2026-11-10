@@ -1394,6 +1394,9 @@ impl<'de> serde::Deserialize<'de> for XOnlyPublicKey {
 /// # }
 /// ```
 pub fn sort_pubkeys(pubkeys: &mut [&PublicKey]) {
+    if pubkeys.len() < 2 {
+        return;
+    }
     unsafe {
         // SAFETY: `PublicKey` has repr(transparent) so we can convert to `ffi::PublicKey`
         let pubkeys_ptr = pubkeys.as_mut_c_ptr() as *mut *const ffi::PublicKey;
@@ -2426,6 +2429,13 @@ mod test {
             .chain(std::iter::once(Token::TupleEnd))
             .collect::<Vec<_>>();
         serde_test::assert_tokens(&keypair.compact(), &tokens);
+    }
+
+    #[test]
+    fn sort_pubkeys_empty_slice() {
+        let mut pubkeys: [&PublicKey; 0] = [];
+        sort_pubkeys(&mut pubkeys);
+        assert!(pubkeys.is_empty());
     }
 }
 
