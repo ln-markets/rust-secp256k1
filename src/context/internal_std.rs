@@ -15,16 +15,16 @@ thread_local! {
 
 /// Borrows the global context and does some operation on it.
 ///
-/// If `rerandomize_seed` is provided, then [`rerandomize_global_context`] is called on the context
-/// before the operation. This argument should be provided alongside any operation that uses secret
-/// data (e.g. signing, but not verification). If you have random data available, it should be
-/// provided here; it will be mixed with the current random state as well as the system RNG if it is
-/// available. If you do not have any random data, it is fine to provide all zeros, or a counter, or
-/// a weak source of entropy. This is a defense-in-depth measure to protect against side-channel
+/// [`rerandomize_global_context`] is called on the context before the operation. The
+/// `rerandomize_seed` argument must be provided alongside any operation that uses secret data
+/// (e.g. signing, but not verification). If you have random data available, it should be provided
+/// here; it will be mixed with the current random state as well as the system RNG if it is
+/// available. If you do not have any random data, it is fine to provide all zeros, or a counter,
+/// or a weak source of entropy. This is a defense-in-depth measure to protect against side-channel
 /// attacks, and anything helps (and nothing will hurt).
 pub fn with_global_context<T, Ctx: Context, F: FnOnce(&Secp256k1<Ctx>) -> T>(
     f: F,
-    rerandomize_seed: Option<&[u8; 32]>,
+    rerandomize_seed: &[u8; 32],
 ) -> T {
     with_raw_global_context(
         |ctx| {
@@ -37,22 +37,20 @@ pub fn with_global_context<T, Ctx: Context, F: FnOnce(&Secp256k1<Ctx>) -> T>(
 
 /// Borrows the global context as a raw pointer and does some operation on it.
 ///
-/// If `rerandomize_seed` is provided, then [`rerandomize_global_context`] is called on the context
-/// before the operation. This argument should be provided alongside any operation that uses secret
-/// data (e.g. signing, but not verification). If you have random data available, it should be
-/// provided here; it will be mixed with the current random state as well as the system RNG if it is
-/// available. If you do not have any random data, it is fine to provide all zeros, or a counter, or
-/// a weak source of entropy. This is a defense-in-depth measure to protect against side-channel
+/// [`rerandomize_global_context`] is called on the context before the operation. The
+/// `rerandomize_seed` argument must be provided alongside any operation that uses secret data
+/// (e.g. signing, but not verification). If you have random data available, it should be provided
+/// here; it will be mixed with the current random state as well as the system RNG if it is
+/// available. If you do not have any random data, it is fine to provide all zeros, or a counter,
+/// or a weak source of entropy. This is a defense-in-depth measure to protect against side-channel
 /// attacks, and anything helps (and nothing will hurt).
 pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
     f: F,
-    rerandomize_seed: Option<&[u8; 32]>,
+    rerandomize_seed: &[u8; 32],
 ) -> T {
     let mut f = Some(f);
     let ret = SECP256K1.try_with(|secp| {
-        if let Some(seed) = rerandomize_seed {
-            rerandomize_global_context(seed);
-        }
+        rerandomize_global_context(rerandomize_seed);
 
         let f = f.take().expect("closure is called at most once");
         let borrow = secp.borrow();
@@ -66,9 +64,7 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
         Err(_) => {
             let f = f.take().expect("closure was not called");
             let mut secp = Secp256k1::new();
-            if let Some(seed) = rerandomize_seed {
-                secp.seeded_randomize(seed);
-            }
+            secp.seeded_randomize(rerandomize_seed);
             f(secp.ctx)
         }
     }

@@ -180,7 +180,7 @@ impl RecoverableSignature {
                     1
                 );
             },
-            Some(&rerandomize),
+            &rerandomize,
         );
 
         RecoverableSignature::from(ret)

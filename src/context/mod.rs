@@ -395,42 +395,25 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore] // padding in opaque struct is uninitialized and fails MSAN, so we test this manually.
-    fn rerandomizes_before_secret_operation() {
-        fn context_bytes(ctx: NonNull<ffi::Context>) -> Vec<u8> {
-            // SAFETY: `ctx` is non-null and we check the length with libsecp.
-            unsafe {
-                let len = ffi::secp256k1_context_preallocated_clone_size(ctx.as_ptr());
-                core::slice::from_raw_parts(ctx.as_ptr().cast::<u8>(), len).to_vec()
-            }
-        }
-
-        let unseeded = with_raw_global_context(context_bytes, None);
-        let seeded = with_raw_global_context(context_bytes, Some(&[42; 32]));
-        assert_ne!(unseeded, seeded, "secret operation was not rerandomized before running");
-    }
-
-    #[test]
     fn global_context_is_reentrant() {
         use crate::{ecdsa, Keypair, Message, SecretKey};
 
         let sk = SecretKey::from_secret_bytes([1; 32]).unwrap();
         let msg = Message::from_digest([2; 32]);
         let expected = ecdsa::sign_deterministic(msg, &sk);
+        let seed = &[3; 32];
 
         // Secret operations request rerandomization, which must not disturb the outer borrow.
-        for seed in [None, Some(&[3; 32])] {
-            let sig = with_global_context(
-                |_: &Secp256k1<AllPreallocated>| ecdsa::sign_deterministic(msg, &sk),
-                seed,
-            );
-            assert_eq!(sig, expected);
+        let sig = with_global_context(
+            |_: &Secp256k1<AllPreallocated>| ecdsa::sign_deterministic(msg, &sk),
+            seed,
+        );
+        assert_eq!(sig, expected);
 
-            let res = with_raw_global_context(|_| Keypair::from_secret_bytes([0; 32]), seed);
-            assert_eq!(res, Err(Error::InvalidSecretKey));
+        let res = with_raw_global_context(|_| Keypair::from_secret_bytes([0; 32]), seed);
+        assert_eq!(res, Err(Error::InvalidSecretKey));
 
-            with_raw_global_context(|_| rerandomize_global_context(&[4; 32]), seed);
-        }
+        with_raw_global_context(|_| rerandomize_global_context(&[4; 32]), seed);
     }
 
     macro_rules! assert_not_impl {

@@ -103,7 +103,7 @@ impl PublicKey {
                 |secp: &Secp256k1<crate::AllPreallocated>| {
                     ffi::secp256k1_ec_pubkey_create(secp.ctx.as_ptr(), &mut pk, sk.as_c_ptr())
                 },
-                Some(&sk.to_secret_bytes()),
+                &sk.to_secret_bytes(),
             );
             debug_assert_eq!(res, 1);
             PublicKey(pk)
@@ -506,7 +506,7 @@ impl Keypair {
                 |secp: &Secp256k1<crate::AllPreallocated>| {
                     ffi::secp256k1_keypair_create(secp.ctx.as_ptr(), &mut kp, sk.as_c_ptr())
                 },
-                Some(&sk.to_secret_bytes()),
+                &sk.to_secret_bytes(),
             );
 
             if res == 1 {
@@ -616,7 +616,7 @@ impl Keypair {
             let mut kp = ffi::Keypair::new();
             if crate::with_raw_global_context(
                 |ctx| ffi::secp256k1_keypair_create(ctx.as_ptr(), &mut kp, data.as_c_ptr()),
-                Some(&data),
+                &data,
             ) == 1
             {
                 Ok(Keypair(kp))
@@ -688,7 +688,7 @@ impl Keypair {
                             data.as_c_ptr(),
                         )
                     },
-                    Some(&data),
+                    &data,
                 );
 
                 if ret != 0 {

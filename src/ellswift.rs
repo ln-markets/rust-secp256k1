@@ -128,7 +128,7 @@ impl ElligatorSwift {
                         aux_rand_ptr,
                     )
                 },
-                Some(&sk.to_secret_bytes()),
+                &sk.to_secret_bytes(),
             );
             debug_assert_eq!(ret, 1);
         }

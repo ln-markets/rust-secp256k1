@@ -322,7 +322,7 @@ pub fn new_nonce_pair(
                     extra_ptr,
                 )
             },
-            Some(&seed),
+            &seed,
         );
 
         if ret == 0 {
@@ -429,7 +429,7 @@ pub fn new_nonce_pair_counter(
                     extra_ptr,
                 )
             },
-            Some(&seed),
+            &seed,
         );
 
         if ret == 0 {
@@ -1449,7 +1449,7 @@ impl Session {
                         self.as_ptr(),
                     )
                 },
-                Some(&keypair.to_secret_bytes()),
+                &keypair.to_secret_bytes(),
             );
 
             assert_eq!(res, 1);

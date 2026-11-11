@@ -128,7 +128,7 @@ fn sign_helper(msg: &[u8], keypair: &Keypair, nonce_data: *const ffi::types::c_u
                     &extra,
                 )
             },
-            Some(&keypair.to_secret_bytes()),
+            &keypair.to_secret_bytes(),
         );
         assert_eq!(res, 1);
 

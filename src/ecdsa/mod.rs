@@ -288,7 +288,7 @@ fn sign_ecdsa_with_noncedata_pointer(
                     noncedata_ptr,
                 )
             },
-            Some(&sk.to_secret_bytes()),
+            &sk.to_secret_bytes(),
         );
 
         assert_eq!(res, 1);
@@ -347,7 +347,7 @@ fn sign_grind_with_check(
                         entropy_p,
                     )
                 },
-                Some(&sk.to_secret_bytes()),
+                &sk.to_secret_bytes(),
             );
             assert_eq!(res, 1);
 

@@ -21,6 +21,9 @@
   that accept a caller-supplied RNG.
 * Change `Scalar::random` to return `Result<Scalar, getrandom::Error>` and require
   the `getrandom` feature instead of `rand` and `std`.
+* Change the `rerandomize_seed` parameter of `with_global_context` and
+  `with_raw_global_context` to a `&[u8; 32]` instead of an `Option`. Where `None` was
+  previously used, consider using `secp256k1_context_static` instead.
 
 # 0.33.1 - 2026-08-28
 
