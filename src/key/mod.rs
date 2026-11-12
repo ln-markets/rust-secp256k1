@@ -714,7 +714,7 @@ impl Keypair {
         note = "use Keypair::random instead (requires the getrandom feature)"
     )]
     #[allow(deprecated)] // Preserve the caller-supplied RNG compatibility API.
-    pub fn new_global<R: ::rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Keypair {
+    pub fn new_global<R: rand::Rng + rand::CryptoRng + ?Sized>(rng: &mut R) -> Keypair {
         Keypair::new(rng)
     }
 
@@ -821,7 +821,7 @@ impl Keypair {
 }
 
 impl fmt::Debug for Keypair {
-    fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
         f.debug_struct("Keypair")
             .field("pubkey", &self.public_key())
             .field("secret", &"<hidden>")
