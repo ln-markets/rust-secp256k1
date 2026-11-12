@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC0-1.0
+
 //! This module implements high-level Rust bindings for a Schnorr-based
 //! multi-signature scheme called MuSig2 [paper](https://eprint.iacr.org/2020/1261).
 //! It is compatible with bip-schnorr.
