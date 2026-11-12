@@ -2,26 +2,9 @@
 
 #![allow(non_camel_case_types)]
 
-// This is the same list that `core::ffi::c_int` uses. Once the MSRV passes
-// 1.64, `c_int` and `c_uint` should become re-exports of `core::ffi`.
-#[cfg(not(any(target_arch = "avr", target_arch = "msp430")))]
-pub type c_int = i32;
-#[cfg(any(target_arch = "avr", target_arch = "msp430"))]
-pub type c_int = i16;
-
-#[cfg(not(any(target_arch = "avr", target_arch = "msp430")))]
-pub type c_uint = u32;
-#[cfg(any(target_arch = "avr", target_arch = "msp430"))]
-pub type c_uint = u16;
-
-pub type c_uchar = u8;
 pub type size_t = usize;
 
-/// This might not match C's `c_char` exactly.
-/// The way we use it makes it fine either way but this type shouldn't be used outside of the library.
-pub type c_char = i8;
-
-pub use core::ffi::c_void;
+pub use core::ffi::{c_char, c_int, c_uchar, c_uint, c_void};
 use core::mem::MaybeUninit;
 
 /// A type that is as aligned as the biggest alignment for fundamental types in C
