@@ -2,27 +2,22 @@
 
 //! Rust Secp256k1 Library.
 //!
-//! Rust bindings for Pieter Wuille's secp256k1 library, which is used for
-//! fast and accurate manipulation of ECDSA and Schnorr signatures on the secp256k1
-//! curve. Such signatures are used extensively by the Bitcoin network
-//! and its derivatives.
+//! Rust bindings for Pieter Wuille's secp256k1 library, which is used for fast and accurate
+//! manipulation of ECDSA and Schnorr signatures on the secp256k1 curve. Such signatures are used
+//! extensively by the Bitcoin network and its derivatives.
 //!
-//! To minimize dependencies, some functions are feature-gated. The `rand` feature
-//! enables random key generation using a caller-supplied random number generator.
-//! Contexts are automatically re-randomized using available entropy for additional
-//! defense-in-depth sidechannel protection. The `getrandom` feature, enabled by `std`, provides
-//! system randomness; with `std` outside Wasm and zkVM, CPU timing jitter is mixed in afterwards.
-//! To de/serialize objects with serde, compile with "serde".
-//! **Important**: `serde` encoding is **not** the same as consensus
-//! encoding!
+//! To minimize dependencies, some functions are feature-gated. The `rand` feature enables random
+//! key generation using a caller-supplied random number generator. Contexts are automatically
+//! re-randomized using available entropy for additional defense-in-depth sidechannel protection.
+//! The `getrandom` feature, enabled by `std`, provides system randomness; with `std` outside Wasm
+//! and zkVM, CPU timing jitter is mixed in afterwards. To de/serialize objects with serde, compile
+//! with "serde". **Important**: `serde` encoding is **not** the same as consensus encoding!
 //!
-//! The library handles the underlying `libsecp256k1` context object for
-//! you, with signing, verification and key generation as plain functions
-//! (or methods on the key and signature types). These use a
-//! lazily-initialized global context internally. That context holds
-//! precomputation tables which are built at most once per program run, since
-//! building them is a slow operation (10+ milliseconds, vs ~50 microseconds
-//! for typical crypto operations, on a 2.70 Ghz i7-6820HQ).
+//! The library handles the underlying `libsecp256k1` context object for you, with signing,
+//! verification and key generation as plain functions (or methods on the key and signature types).
+//! These use a lazily-initialized global context internally. That context holds precomputation
+//! tables which are built at most once per program run, since building them is a slow operation
+//! (10+ milliseconds, vs ~50 microseconds for typical crypto operations, on a 2.70 Ghz i7-6820HQ).
 //!
 //! ```rust
 //! # #[cfg(feature = "getrandom")] {
@@ -46,8 +41,7 @@
 //! # }
 //! ```
 //!
-//! The same operations are also available as methods on the key and signature
-//! types.
+//! The same operations are also available as methods on the key and signature types.
 //!
 //! ```rust
 //! # #[cfg(feature = "getrandom")] {
@@ -136,30 +130,27 @@
 //! ## Randomness
 //!
 //! The `std` feature enables `getrandom` automatically. For `no_std` builds, enable `getrandom`
-//! explicitly to use a platform's randomness source. Its built-in backends work on
-//! [supported targets] without Rust's standard library; `no_std` does not prevent access to
-//! an operating system's RNG.
-//! Targets without a default backend (such as `wasm32-unknown-unknown`) require the application
-//! to configure a [backend].
+//! explicitly to use a platform's randomness source. Its built-in backends work on [supported
+//! targets] without Rust's standard library; `no_std` does not prevent access to an operating
+//! system's RNG. Targets without a default backend (such as `wasm32-unknown-unknown`) require the
+//! application to configure a [backend].
 //!
 //! Random secret constructors, such as `SecretKey::random` and `Keypair::random`, require
 //! `getrandom` and return an error if obtaining randomness fails. They never fall back to CPU
-//! timing jitter or zeroes. These constructors are unavailable when `getrandom` is disabled.
-//! With `std` outside Wasm and zkVM, CPU timing jitter is mixed into the system randomness.
+//! timing jitter or zeroes. These constructors are unavailable when `getrandom` is disabled. With
+//! `std` outside Wasm and zkVM, CPU timing jitter is mixed into the system randomness.
 //!
 //! Default signing through [`ecdsa::sign`], `ecdsa::RecoverableSignature::sign`, and
 //! [`schnorr::sign`], and context randomization use best-effort randomness for additional
-//! protection. They start with `getrandom` bytes, or zeroes if it is disabled or fails.
-//! With `std` outside Wasm and zkVM, CPU timing jitter is then mixed in. The jitter mixer
-//! requires a working `std::time::Instant` implementation and can panic on targets without clock
-//! support.
-//! Without `std`, disabling `getrandom` also results in zero auxiliary bytes. These fallbacks
-//! are never used to generate secret keys or other random secret values.
-//! For reproducible signatures, use [`ecdsa::sign_deterministic`],
-//! `ecdsa::RecoverableSignature::sign_deterministic`, or [`schnorr::sign_deterministic`].
-//! To supply auxiliary data for ECDSA nonce generation, use [`ecdsa::sign_with_noncedata`].
-//! For recoverable ECDSA signatures, enable the `recovery` feature and use
-//! `ecdsa::RecoverableSignature::sign_ecdsa_recoverable_with_noncedata`.
+//! protection. They start with `getrandom` bytes, or zeroes if it is disabled or fails. With `std`
+//! outside Wasm and zkVM, CPU timing jitter is then mixed in. The jitter mixer requires a working
+//! `std::time::Instant` implementation and can panic on targets without clock support. Without
+//! `std`, disabling `getrandom` also results in zero auxiliary bytes. These fallbacks are never
+//! used to generate secret keys or other random secret values. For reproducible signatures, use
+//! [`ecdsa::sign_deterministic`], `ecdsa::RecoverableSignature::sign_deterministic`, or
+//! [`schnorr::sign_deterministic`]. To supply auxiliary data for ECDSA nonce generation, use
+//! [`ecdsa::sign_with_noncedata`]. For recoverable ECDSA signatures, enable the `recovery` feature
+//! and use `ecdsa::RecoverableSignature::sign_ecdsa_recoverable_with_noncedata`.
 //!
 //! [supported targets]: https://docs.rs/getrandom/0.3/#supported-targets
 //! [backend]: https://docs.rs/getrandom/0.3/#opt-in-backends
