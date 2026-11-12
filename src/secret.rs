@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 
-//! Helpers for displaying secret values
+//! Helpers for displaying secret values.
 
 use core::fmt;
 
