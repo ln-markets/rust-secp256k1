@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 
 //! Structs and functionality related to the ECDSA signature algorithm.
-//!
 
 #[cfg(feature = "recovery")]
 mod recovery;

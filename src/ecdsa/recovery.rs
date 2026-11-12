@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 
-//! Provides a signing function that allows recovering the public key from the
-//! signature.
-//!
+//! Provides a signing function that allows recovering the public key from the signature.
 
 use core::ptr;
 

@@ -154,7 +154,6 @@
 //!
 //! [supported targets]: https://docs.rs/getrandom/0.3/#supported-targets
 //! [backend]: https://docs.rs/getrandom/0.3/#opt-in-backends
-//!
 
 // Coding conventions
 #![deny(non_upper_case_globals, non_camel_case_types, non_snake_case)]
