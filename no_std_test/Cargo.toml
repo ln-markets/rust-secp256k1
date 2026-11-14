@@ -15,7 +15,7 @@ alloc = ["secp256k1/alloc", "wee_alloc"]
 wee_alloc = { version = "0.4.5", optional = true }
 secp256k1 = { path = "../", default-features = false, features = ["serde", "rand", "recovery"] }
 libc = { version = "0.2", default-features = false }
-serde_cbor = { version = "0.10", default-features = false } # A random serializer that supports no-std.
+postcard = { version = "1.1", default-features = false } # A serializer that supports no-std.
 
 
 [profile.release]

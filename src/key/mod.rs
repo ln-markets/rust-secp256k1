@@ -1307,6 +1307,30 @@ impl<'de> serde::Deserialize<'de> for Parity {
                 Parity::from_u8(v)
                     .map_err(|_| E::invalid_value(Unexpected::Unsigned(v.into()), &"0 or 1"))
             }
+
+            // Human-readable formats parse integers as `i64`/`u64` before the
+            // visitor sees them.
+            fn visit_u64<E>(self, v: u64) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                use serde::de::Unexpected;
+
+                let byte = u8::try_from(v)
+                    .map_err(|_| E::invalid_value(Unexpected::Unsigned(v), &"0 or 1"))?;
+                self.visit_u8(byte)
+            }
+
+            fn visit_i64<E>(self, v: i64) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                use serde::de::Unexpected;
+
+                let byte = u8::try_from(v)
+                    .map_err(|_| E::invalid_value(Unexpected::Signed(v), &"0 or 1"))?;
+                self.visit_u8(byte)
+            }
         }
 
         d.deserialize_u8(Visitor)
