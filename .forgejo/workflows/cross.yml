@@ -111,6 +111,10 @@ jobs:
           CC_avr_none: avr-gcc
           CFLAGS_avr_none: "-mmcu=atmega328p"
           RUSTFLAGS: "-C target-cpu=atmega328p"
+          # From nightly-2026-11-07 (LLVM 23.1.5), building `core` and
+          # `compiler_builtins` for AVR at opt-level 0 fails with "ran out of
+          # registers during register allocation".
+          CARGO_PROFILE_DEV_OPT_LEVEL: "s"
         run: |
           cargo rbmt run --toolchain=nightly -- build \
             -Z build-std=core --target avr-none \
