@@ -73,7 +73,7 @@ rbmt.version = "0.5.3"
 
 [workspace.metadata.rbmt.toolchains]
 nightly = "nightly-2026-11-14"
-stable = "1.99.1"
+stable = "1.100.0"
 
 [lints.clippy]
 # Exclude lints we don't think are valuable.
