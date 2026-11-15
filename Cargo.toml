@@ -72,7 +72,7 @@ exclude = ["no_std_test", "avr_test"]
 rbmt.version = "0.5.3"
 
 [workspace.metadata.rbmt.toolchains]
-nightly = "nightly-2026-11-07"
+nightly = "nightly-2026-11-14"
 stable = "1.99.1"
 
 [lints.clippy]
