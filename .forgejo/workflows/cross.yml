@@ -42,6 +42,23 @@ jobs:
           fi
           cargo rbmt run -- test --target ${{ matrix.arch.rust }} --tests
 
+  WASM:
+    name: wasm32-unknown-unknown
+    runs-on: debian-trixie
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.forgejo/actions/setup-rbmt
+      - name: "Install wasm-pack"
+        run: cargo install --locked wasm-pack --version 0.15.1
+      - name: "Run WASM tests in Node.js"
+        env:
+          CC: clang
+        run: |
+          RUSTUP_TOOLCHAIN="$(cargo rbmt toolchains --stable)" \
+            wasm-pack test --node --release --lib --features rand,recovery
+
   AVR:
     name: avr
     runs-on: debian-trixie
