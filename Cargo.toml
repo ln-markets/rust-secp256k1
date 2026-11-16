@@ -69,7 +69,8 @@ members = ["secp256k1-sys"]
 exclude = ["no_std_test", "avr_test"]
 
 [workspace.metadata]
-rbmt.version = "0.5.3"
+rbmt.version = "0.5.4"
+rbmt.lock.lockfiles = ["minimal", "recent"]
 
 [workspace.metadata.rbmt.toolchains]
 nightly = "nightly-2026-11-07"
