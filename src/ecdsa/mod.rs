@@ -48,10 +48,21 @@ impl Signature {
     #[inline]
     /// Converts a DER-encoded byte slice to a signature
     ///
+    /// This function will accept any valid DER encoded signature, even if the encoded numbers are
+    /// out of range.
+    ///
+    /// If you want to parse the entire Bitcoin chain, you should use [`from_der_lax`] until
+    /// BIP-0066 is active (block height 363725), and then [`from_der`]. Out of range numbers on
+    /// the chain pre-BIP-0066 may parse successfully with [`from_der`] but never verify for any
+    /// message or pubkey, and a [`from_der_lax`] fallback only on error will not catch these.
+    ///
     /// # Errors
     ///
     /// Returns [`Error::InvalidSignature`] if `data` is empty or is not a valid DER encoding of a
     /// signature.
+    ///
+    /// [`from_der`]: Self::from_der
+    /// [`from_der_lax`]: Self::from_der_lax
     pub fn from_der(data: &[u8]) -> Result<Signature, Error> {
         if data.is_empty() {
             return Err(Error::InvalidSignature);
