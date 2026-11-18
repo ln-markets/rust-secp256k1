@@ -156,6 +156,19 @@ pub fn sign_no_aux_rand(msg: &[u8], keypair: &Keypair) -> Signature {
 }
 
 /// Creates a schnorr signature using the given auxiliary random data.
+///
+/// `aux_rand` is used to derive the signing nonce, following [BIP 340]. Providing
+/// cryptographically secure randomness for each signature is recommended for additional protection
+/// against side-channel and fault injection attacks. If randomness is not available, any
+/// non-repeating counter value provides improved defense against fault injection attacks.
+///
+/// Changing `aux_rand` produces a different signature for the same message and keypair. Each
+/// such signature is valid, and verification does not require the auxiliary data.
+///
+/// Use [`sign`] for library-provided auxiliary randomness, or [`sign_deterministic`] when
+/// reproducible signatures are required, for example when generating test vectors.
+///
+/// [BIP 340]: https://bips.dev/340/#default-signing
 pub fn sign_with_aux_rand(msg: &[u8], keypair: &Keypair, aux_rand: &[u8; 32]) -> Signature {
     sign_helper(msg, keypair, aux_rand.as_c_ptr().cast::<ffi::types::c_uchar>())
 }
