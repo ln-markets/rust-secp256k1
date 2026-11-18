@@ -223,6 +223,15 @@ pub use crate::{
 };
 
 /// A (hashed) message input to an ECDSA signature.
+///
+/// This type does not perform any hashing itself. It must only be given a cryptographically secure
+/// hash of the actual message that's going to be signed. Otherwise the result of signing isn't
+/// a [secure signature].
+///
+/// All 32-byte values are accepted, including all zeroes. Construction does not check whether
+/// the bytes were produced by a hash function.
+///
+/// [secure signature]: <https://en.wikipedia.org/wiki/Digital_signature_forgery#Existential_forgery>
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Message([u8; constants::MESSAGE_SIZE]);
 impl_array_newtype!(Message, u8, constants::MESSAGE_SIZE);
@@ -230,19 +239,10 @@ impl_pretty_debug!(Message);
 
 impl Message {
     /// Creates a [`Message`] from a `digest`.
-    ///
-    /// The `digest` array has to be a cryptographically secure hash of the actual message that's
-    /// going to be signed. Otherwise the result of signing isn't a [secure signature].
-    ///
-    /// [secure signature]: <https://en.wikipedia.org/wiki/Digital_signature_forgery#Existential_forgery>
     #[inline]
     pub fn from_digest(digest: [u8; 32]) -> Message { Message(digest) }
 
     /// Creates a [`Message`] from a 32 byte slice `digest`.
-    ///
-    /// The slice has to be 32 bytes long and be a cryptographically secure hash of the actual
-    /// message that's going to be signed. Otherwise the result of signing isn't a [secure
-    /// signature].
     ///
     /// This method is deprecated. It's best to use [`Message::from_digest`] directly with an
     /// array. If your hash engine doesn't return an array for some reason use `.try_into()` on its
@@ -251,8 +251,6 @@ impl Message {
     /// # Errors
     ///
     /// If `digest` is not exactly 32 bytes long.
-    ///
-    /// [secure signature]: <https://en.wikipedia.org/wiki/Digital_signature_forgery#Existential_forgery>
     #[inline]
     #[deprecated(since = "0.31.0", note = "use from_digest instead")]
     pub fn from_digest_slice(digest: &[u8]) -> Result<Message, Error> {
