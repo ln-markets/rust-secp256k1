@@ -234,7 +234,7 @@ impl Message {
     /// The `digest` array has to be a cryptographically secure hash of the actual message that's
     /// going to be signed. Otherwise the result of signing isn't a [secure signature].
     ///
-    /// [secure signature]: https://twitter.com/pwuille/status/1063582706288586752
+    /// [secure signature]: <https://en.wikipedia.org/wiki/Digital_signature_forgery#Existential_forgery>
     #[inline]
     pub fn from_digest(digest: [u8; 32]) -> Message { Message(digest) }
 
@@ -252,7 +252,7 @@ impl Message {
     ///
     /// If `digest` is not exactly 32 bytes long.
     ///
-    /// [secure signature]: https://twitter.com/pwuille/status/1063582706288586752
+    /// [secure signature]: <https://en.wikipedia.org/wiki/Digital_signature_forgery#Existential_forgery>
     #[inline]
     #[deprecated(since = "0.31.0", note = "use from_digest instead")]
     pub fn from_digest_slice(digest: &[u8]) -> Result<Message, Error> {
