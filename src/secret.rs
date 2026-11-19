@@ -4,11 +4,13 @@
 
 use core::fmt;
 
+use hex::buf_encoder::BufEncoder;
+
 use crate::constants::SECRET_KEY_SIZE;
 use crate::ecdh::SharedSecret;
+use crate::ellswift;
 use crate::key::{Keypair, SecretKey};
 use crate::musig::SessionSecretRand;
-use crate::{ellswift, to_hex};
 
 /// Compares two byte arrays in constant time to help prevent side channel attacks.
 pub(crate) fn compare_array_eq_const<const N: usize>(a: &[u8; N], b: &[u8; N]) -> bool {
@@ -45,10 +47,7 @@ macro_rules! impl_display_secret {
 
                 impl fmt::Debug for Hex16Writer {
                     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                        for byte in self.0.iter().copied().take(8) {
-                            write!(f, "{:02x}", byte)?;
-                        }
-                        Ok(())
+                        write!(f, "{}", hex::DisplayHex::as_hex(&self.0[..8]))
                     }
                 }
 
@@ -79,18 +78,15 @@ impl_non_secure_erase!(DisplaySecret, secret, [0u8; SECRET_KEY_SIZE]);
 impl fmt::Debug for DisplaySecret {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut slice = [0u8; SECRET_KEY_SIZE * 2];
-        let hex = to_hex(&self.secret, &mut slice).expect("fixed-size hex serializer failed");
-        f.debug_tuple("DisplaySecret").field(&hex).finish()
+        let mut encoder = BufEncoder::<{ SECRET_KEY_SIZE * 2 }>::new(hex::Case::Lower);
+        encoder.put_bytes(self.secret.iter());
+        f.debug_tuple("DisplaySecret").field(&encoder.as_str()).finish()
     }
 }
 
 impl fmt::Display for DisplaySecret {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for byte in &self.secret {
-            write!(f, "{:02x}", byte)?;
-        }
-        Ok(())
+        hex::fmt_hex_exact!(f, SECRET_KEY_SIZE, &self.secret, hex::Case::Lower)
     }
 }
 

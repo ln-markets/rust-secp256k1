@@ -12,9 +12,7 @@ use core::{fmt, ptr, str};
 pub use self::recovery::{RecoverableSignature, RecoveryId};
 pub use self::serialized_signature::SerializedSignature;
 use crate::ffi::CPtr;
-use crate::{
-    ecdsa, ffi, from_hex, Error, Message, PublicKey, Secp256k1, SecretKey, Signing, Verification,
-};
+use crate::{ecdsa, ffi, Error, Message, PublicKey, Secp256k1, SecretKey, Signing, Verification};
 
 /// An ECDSA signature
 #[derive(Copy, Clone, PartialOrd, Ord, PartialEq, Eq, Hash)]
@@ -35,11 +33,17 @@ impl fmt::Display for Signature {
 impl str::FromStr for Signature {
     type Err = Error;
     fn from_str(s: &str) -> Result<Signature, Error> {
-        let mut res = [0u8; 72];
-        match from_hex(s, &mut res) {
-            Ok(x) => Signature::from_der(&res[0..x]),
-            _ => Err(Error::InvalidSignature),
+        let bytes = hex::HexSliceToBytesIter::new(s).map_err(|_| Error::InvalidSignature)?;
+        let len = bytes.len();
+        if len > serialized_signature::MAX_LEN {
+            return Err(Error::InvalidSignature);
         }
+
+        let mut buf = [0u8; serialized_signature::MAX_LEN];
+        for (dst, byte) in buf.iter_mut().zip(bytes) {
+            *dst = byte.map_err(|_| Error::InvalidSignature)?;
+        }
+        Signature::from_der(&buf[..len])
     }
 }
 

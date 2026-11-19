@@ -16,9 +16,7 @@ use std;
 use crate::ffi::{self, CPtr};
 #[cfg(doc)]
 use crate::key;
-use crate::{
-    from_hex, schnorr, Error, Keypair, PublicKey, Scalar, Secp256k1, SecretKey, XOnlyPublicKey,
-};
+use crate::{schnorr, Error, Keypair, PublicKey, Scalar, Secp256k1, SecretKey, XOnlyPublicKey};
 
 /// Serialized size (in bytes) of an [`AggregatedNonce`].
 /// The serialized form is used for transmitting or storing the aggregated nonce.
@@ -465,10 +463,8 @@ impl CPtr for PartialSignature {
 
 impl fmt::LowerHex for PartialSignature {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for b in self.serialize() {
-            write!(f, "{:02x}", b)?;
-        }
-        Ok(())
+        let ser = self.serialize();
+        hex::fmt_hex_exact!(f, PART_SIG_SERIALIZED_SIZE, &ser, hex::Case::Lower)
     }
 }
 
@@ -479,11 +475,8 @@ impl fmt::Display for PartialSignature {
 impl core::str::FromStr for PartialSignature {
     type Err = ParseError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut res = [0u8; PART_SIG_SERIALIZED_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(PART_SIG_SERIALIZED_SIZE) => PartialSignature::from_byte_array(&res),
-            _ => Err(ParseError::MalformedArg),
-        }
+        let bytes = hex::decode_to_array(s).map_err(|_| ParseError::MalformedArg)?;
+        PartialSignature::from_byte_array(&bytes)
     }
 }
 
@@ -1016,10 +1009,8 @@ impl CPtr for PublicNonce {
 
 impl fmt::LowerHex for PublicNonce {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for b in self.serialize() {
-            write!(f, "{:02x}", b)?;
-        }
-        Ok(())
+        let ser = self.serialize();
+        hex::fmt_hex_exact!(f, PUBNONCE_SERIALIZED_SIZE, &ser, hex::Case::Lower)
     }
 }
 
@@ -1030,11 +1021,8 @@ impl fmt::Display for PublicNonce {
 impl core::str::FromStr for PublicNonce {
     type Err = ParseError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut res = [0u8; PUBNONCE_SERIALIZED_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(PUBNONCE_SERIALIZED_SIZE) => PublicNonce::from_byte_array(&res),
-            _ => Err(ParseError::MalformedArg),
-        }
+        let bytes = hex::decode_to_array(s).map_err(|_| ParseError::MalformedArg)?;
+        PublicNonce::from_byte_array(&bytes)
     }
 }
 
@@ -1131,10 +1119,8 @@ impl CPtr for AggregatedNonce {
 
 impl fmt::LowerHex for AggregatedNonce {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for b in self.serialize() {
-            write!(f, "{:02x}", b)?;
-        }
-        Ok(())
+        let ser = self.serialize();
+        hex::fmt_hex_exact!(f, AGGNONCE_SERIALIZED_SIZE, &ser, hex::Case::Lower)
     }
 }
 
@@ -1145,11 +1131,8 @@ impl fmt::Display for AggregatedNonce {
 impl core::str::FromStr for AggregatedNonce {
     type Err = ParseError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut res = [0u8; AGGNONCE_SERIALIZED_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(AGGNONCE_SERIALIZED_SIZE) => AggregatedNonce::from_byte_array(&res),
-            _ => Err(ParseError::MalformedArg),
-        }
+        let bytes = hex::decode_to_array(s).map_err(|_| ParseError::MalformedArg)?;
+        AggregatedNonce::from_byte_array(&bytes)
     }
 }
 

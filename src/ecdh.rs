@@ -105,11 +105,9 @@ impl SharedSecret {
 impl str::FromStr for SharedSecret {
     type Err = Error;
     fn from_str(s: &str) -> Result<SharedSecret, Error> {
-        let mut res = [0u8; SHARED_SECRET_SIZE];
-        match crate::from_hex(s, &mut res) {
-            Ok(SHARED_SECRET_SIZE) => Ok(SharedSecret::from_secret_bytes(res)),
-            _ => Err(Error::InvalidSharedSecret),
-        }
+        hex::decode_to_array(s)
+            .map_err(|_| Error::InvalidSharedSecret)
+            .map(SharedSecret::from_secret_bytes)
     }
 }
 
@@ -175,8 +173,7 @@ unsafe extern "C" fn c_callback(
 impl serde::Serialize for SharedSecret {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if s.is_human_readable() {
-            let mut buf = [0u8; SHARED_SECRET_SIZE * 2];
-            s.serialize_str(crate::to_hex(&self.0, &mut buf).expect("fixed-size hex serialization"))
+            crate::serde_util::serialize_hex_32(&self.0, s)
         } else {
             s.serialize_bytes(&self.0)
         }

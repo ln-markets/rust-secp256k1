@@ -9,8 +9,7 @@ use serde::ser::SerializeTuple;
 
 use crate::ffi::CPtr as _;
 use crate::{
-    constants, ecdsa, ffi, from_hex, Error, Keypair, Message, Parity, PublicKey, Scalar,
-    XOnlyPublicKey,
+    constants, ecdsa, ffi, Error, Keypair, Message, Parity, PublicKey, Scalar, XOnlyPublicKey,
 };
 
 mod encapsulate {
@@ -131,11 +130,9 @@ impl Eq for SecretKey {}
 impl str::FromStr for SecretKey {
     type Err = Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut res = [0u8; constants::SECRET_KEY_SIZE];
-        match from_hex(s, &mut res) {
-            Ok(constants::SECRET_KEY_SIZE) => SecretKey::from_secret_bytes(res),
-            _ => Err(Error::InvalidSecretKey),
-        }
+        hex::decode_to_array(s)
+            .map_err(|_| Error::InvalidSecretKey)
+            .and_then(SecretKey::from_secret_bytes)
     }
 }
 
@@ -325,11 +322,7 @@ impl SecretKey {
 impl serde::Serialize for SecretKey {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if s.is_human_readable() {
-            let mut buf = [0u8; constants::SECRET_KEY_SIZE * 2];
-            s.serialize_str(
-                crate::to_hex(self.as_secret_bytes(), &mut buf)
-                    .expect("fixed-size hex serialization"),
-            )
+            crate::serde_util::serialize_hex_32(self.as_secret_bytes(), s)
         } else {
             let mut tuple = s.serialize_tuple(constants::SECRET_KEY_SIZE)?;
             for byte in self.as_secret_bytes().iter() {

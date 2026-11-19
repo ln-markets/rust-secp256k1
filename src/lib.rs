@@ -196,7 +196,7 @@ pub mod schnorr;
 
 use core::marker::PhantomData;
 use core::ptr::NonNull;
-use core::{fmt, mem, str};
+use core::{fmt, mem};
 
 #[cfg(feature = "rand")]
 use rand::TryRngCore as _;
@@ -262,10 +262,7 @@ impl Message {
 
 impl fmt::LowerHex for Message {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        for byte in self.0.iter() {
-            write!(f, "{:02x}", byte)?;
-        }
-        Ok(())
+        hex::fmt_hex_exact!(f, constants::MESSAGE_SIZE, &self.0, hex::Case::Lower)
     }
 }
 
@@ -474,55 +471,6 @@ fn test_random_keypair() -> (key::SecretKey, key::PublicKey) {
     let sk = SecretKey::test_random();
     let pk = key::PublicKey::from_secret_key(&sk);
     (sk, pk)
-}
-
-/// Utility function used to parse hex into a target u8 buffer. Returns
-/// the number of bytes converted or an error if it encounters an invalid
-/// character or unexpected end of string.
-fn from_hex(hex: &str, target: &mut [u8]) -> Result<usize, ()> {
-    if hex.len() % 2 == 1 || hex.len() > target.len() * 2 {
-        return Err(());
-    }
-
-    let mut b = 0;
-    let mut idx = 0;
-    for c in hex.bytes() {
-        b <<= 4;
-        match c {
-            b'A'..=b'F' => b |= c - b'A' + 10,
-            b'a'..=b'f' => b |= c - b'a' + 10,
-            b'0'..=b'9' => b |= c - b'0',
-            _ => return Err(()),
-        }
-        if (idx & 1) == 1 {
-            target[idx / 2] = b;
-            b = 0;
-        }
-        idx += 1;
-    }
-    Ok(idx / 2)
-}
-
-/// Utility function used to encode hex into a target u8 buffer. Returns
-/// a reference to the target buffer as an str. Returns an error if the target
-/// buffer isn't big enough.
-#[inline]
-fn to_hex<'a>(src: &[u8], target: &'a mut [u8]) -> Result<&'a str, ()> {
-    let hex_len = src.len() * 2;
-    if target.len() < hex_len {
-        return Err(());
-    }
-    const HEX_TABLE: [u8; 16] = *b"0123456789abcdef";
-
-    let mut i = 0;
-    for &b in src {
-        target[i] = HEX_TABLE[usize::from(b >> 4)];
-        target[i + 1] = HEX_TABLE[usize::from(b & 0b00001111)];
-        i += 2;
-    }
-    let result = &target[..hex_len];
-    debug_assert!(str::from_utf8(result).is_ok());
-    unsafe { Ok(str::from_utf8_unchecked(result)) }
 }
 
 #[cfg(feature = "rand")]
@@ -916,36 +864,6 @@ mod tests {
         );
         assert!(Message::from_digest_slice(&[0; constants::MESSAGE_SIZE]).is_ok());
         assert!(Message::from_digest_slice(&[1; constants::MESSAGE_SIZE]).is_ok());
-    }
-
-    #[test]
-    #[cfg(all(feature = "rand", feature = "std"))]
-    fn test_hex() {
-        use rand::RngCore;
-
-        use super::to_hex;
-
-        let mut rng = rand::rng();
-        const AMOUNT: usize = 1024;
-        for i in 0..AMOUNT {
-            // 255 isn't a valid utf8 character.
-            let mut hex_buf = [255u8; AMOUNT * 2];
-            let mut src_buf = [0u8; AMOUNT];
-            let mut result_buf = [0u8; AMOUNT];
-            let src = &mut src_buf[0..i];
-            rng.fill_bytes(src);
-
-            let hex = to_hex(src, &mut hex_buf).unwrap();
-            assert_eq!(from_hex(hex, &mut result_buf).unwrap(), i);
-            assert_eq!(src, &result_buf[..i]);
-        }
-
-        assert!(to_hex(&[1; 2], &mut [0u8; 3]).is_err());
-        assert!(to_hex(&[1; 2], &mut [0u8; 4]).is_ok());
-        assert!(from_hex("deadbeaf", &mut [0u8; 3]).is_err());
-        assert!(from_hex("deadbeaf", &mut [0u8; 4]).is_ok());
-        assert!(from_hex("a", &mut [0u8; 4]).is_err());
-        assert!(from_hex("ag", &mut [0u8; 4]).is_err());
     }
 
     #[test]
