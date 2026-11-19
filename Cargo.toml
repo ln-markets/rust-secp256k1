@@ -73,8 +73,8 @@ rbmt.version = "0.5.4"
 rbmt.lock.lockfiles = ["minimal", "recent"]
 
 [workspace.metadata.rbmt.toolchains]
-nightly = "nightly-2026-11-07"
-stable = "1.99.1"
+nightly = "nightly-2026-11-14"
+stable = "1.100.0"
 
 [lints.clippy]
 # Exclude lints we don't think are valuable.
