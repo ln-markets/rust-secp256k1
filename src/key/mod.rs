@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 
 //! Public and secret keys.
-//!
 
 mod secret;
 

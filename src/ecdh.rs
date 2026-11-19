@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 
 //! Support for shared secret computations.
-//!
 
 use core::{ptr, str};
 

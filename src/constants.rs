@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 
 //! Constants related to the API and the underlying curve.
-//!
 
 /// The size (in bytes) of a message.
 pub const MESSAGE_SIZE: usize = 32;

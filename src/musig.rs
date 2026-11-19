@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC0-1.0
+
 //! This module implements high-level Rust bindings for a Schnorr-based
 //! multi-signature scheme called MuSig2 [paper](https://eprint.iacr.org/2020/1261).
 //! It is compatible with bip-schnorr.
@@ -5,6 +7,7 @@
 //! The documentation in this module is for reference and may not be sufficient
 //! for advanced use-cases. A full description of the C API usage along with security considerations
 //! can be found in [C-musig.md](secp256k1-sys/depend/secp256k1/src/modules/musig/musig.md).
+
 use core::mem::MaybeUninit;
 use core::{self, fmt};
 #[cfg(feature = "std")]
