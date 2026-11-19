@@ -122,19 +122,16 @@ impl SessionSecretRand {
         // so hashing `inner` before the XOR keeps the construction identical to upstream.
         const MUSIG_AUX_TAG: &[u8] = b"MuSig/aux";
         let mut mixed = [0u8; 32];
-        let ret = crate::with_global_context(
-            |secp: &Secp256k1<crate::AllPreallocated>| unsafe {
-                ffi::secp256k1_tagged_sha256(
-                    secp.ctx.as_ptr(),
-                    mixed.as_mut_ptr(),
-                    MUSIG_AUX_TAG.as_ptr(),
-                    MUSIG_AUX_TAG.len(),
-                    inner.as_ptr(),
-                    inner.len(),
-                )
-            },
-            None,
-        );
+        let ret = unsafe {
+            ffi::secp256k1_tagged_sha256(
+                ffi::secp256k1_context_static,
+                mixed.as_mut_ptr(),
+                MUSIG_AUX_TAG.as_ptr(),
+                MUSIG_AUX_TAG.len(),
+                inner.as_ptr(),
+                inner.len(),
+            )
+        };
         // The upstream function only fails on null arguments.
         debug_assert_eq!(ret, 1);
 
@@ -325,7 +322,7 @@ pub fn new_nonce_pair(
                     extra_ptr,
                 )
             },
-            Some(&seed),
+            &seed,
         );
 
         if ret == 0 {
@@ -432,7 +429,7 @@ pub fn new_nonce_pair_counter(
                     extra_ptr,
                 )
             },
-            Some(&seed),
+            &seed,
         );
 
         if ret == 0 {
@@ -620,17 +617,12 @@ impl KeyAggCache {
                 pubkeys.len(),
             );
 
-            let ret = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_musig_pubkey_agg(
-                        secp.ctx.as_ptr(),
-                        agg_pk.as_mut_ptr(),
-                        key_agg_cache.as_mut_ptr(),
-                        pubkeys_ref.as_ptr(),
-                        pubkeys_ref.len(),
-                    )
-                },
-                None,
+            let ret = ffi::secp256k1_musig_pubkey_agg(
+                ffi::secp256k1_context_static,
+                agg_pk.as_mut_ptr(),
+                key_agg_cache.as_mut_ptr(),
+                pubkeys_ref.as_ptr(),
+                pubkeys_ref.len(),
             );
             if ret == 0 {
                 // Returns 0 only if the keys are malformed that never happens in safe rust type system.
@@ -707,16 +699,11 @@ impl KeyAggCache {
         unsafe {
             let mut out = PublicKey::from(ffi::PublicKey::new());
 
-            let ret = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_musig_pubkey_ec_tweak_add(
-                        secp.ctx.as_ptr(),
-                        out.as_mut_c_ptr(),
-                        self.as_mut_ptr(),
-                        tweak.as_c_ptr(),
-                    )
-                },
-                None,
+            let ret = ffi::secp256k1_musig_pubkey_ec_tweak_add(
+                ffi::secp256k1_context_static,
+                out.as_mut_c_ptr(),
+                self.as_mut_ptr(),
+                tweak.as_c_ptr(),
             );
             if ret == 0 {
                 Err(InvalidTweakErr)
@@ -766,16 +753,11 @@ impl KeyAggCache {
         unsafe {
             let mut out = PublicKey::from(ffi::PublicKey::new());
 
-            let ret = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_musig_pubkey_xonly_tweak_add(
-                        secp.ctx.as_ptr(),
-                        out.as_mut_c_ptr(),
-                        self.as_mut_ptr(),
-                        tweak.as_c_ptr(),
-                    )
-                },
-                None,
+            let ret = ffi::secp256k1_musig_pubkey_xonly_tweak_add(
+                ffi::secp256k1_context_static,
+                out.as_mut_c_ptr(),
+                self.as_mut_ptr(),
+                tweak.as_c_ptr(),
             );
             if ret == 0 {
                 Err(InvalidTweakErr)
@@ -1251,16 +1233,11 @@ impl AggregatedNonce {
                 nonces.len(),
             );
 
-            let ret = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_musig_nonce_agg(
-                        secp.ctx().as_ptr(),
-                        aggnonce.as_mut_ptr(),
-                        pubnonces.as_ptr(),
-                        pubnonces.len(),
-                    )
-                },
-                None,
+            let ret = ffi::secp256k1_musig_nonce_agg(
+                ffi::secp256k1_context_static,
+                aggnonce.as_mut_ptr(),
+                pubnonces.as_ptr(),
+                pubnonces.len(),
             );
             if ret == 0 {
                 // This can only crash if the individual nonces are invalid which is not possible is rust.
@@ -1414,17 +1391,12 @@ impl Session {
         let mut session = MaybeUninit::<ffi::MusigSession>::uninit();
 
         unsafe {
-            let ret = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_musig_nonce_process(
-                        secp.ctx().as_ptr(),
-                        session.as_mut_ptr(),
-                        agg_nonce.as_ptr(),
-                        msg.as_c_ptr(),
-                        key_agg_cache.as_ptr(),
-                    )
-                },
-                None,
+            let ret = ffi::secp256k1_musig_nonce_process(
+                ffi::secp256k1_context_static,
+                session.as_mut_ptr(),
+                agg_nonce.as_ptr(),
+                msg.as_c_ptr(),
+                key_agg_cache.as_ptr(),
             );
             if ret == 0 {
                 // Only fails on cryptographically unreachable codes or if the args are invalid.
@@ -1477,7 +1449,7 @@ impl Session {
                         self.as_ptr(),
                     )
                 },
-                Some(&keypair.to_secret_bytes()),
+                &keypair.to_secret_bytes(),
             );
 
             assert_eq!(res, 1);
@@ -1563,18 +1535,13 @@ impl Session {
         pub_key: PublicKey,
     ) -> bool {
         unsafe {
-            let ret = crate::with_global_context(
-                |secp: &Secp256k1<crate::AllPreallocated>| {
-                    ffi::secp256k1_musig_partial_sig_verify(
-                        secp.ctx.as_ptr(),
-                        partial_sig.as_ptr(),
-                        pub_nonce.as_ptr(),
-                        pub_key.as_c_ptr(),
-                        key_agg_cache.as_ptr(),
-                        self.as_ptr(),
-                    )
-                },
-                None,
+            let ret = ffi::secp256k1_musig_partial_sig_verify(
+                ffi::secp256k1_context_static,
+                partial_sig.as_ptr(),
+                pub_nonce.as_ptr(),
+                pub_key.as_c_ptr(),
+                key_agg_cache.as_ptr(),
+                self.as_ptr(),
             );
             ret == 1
         }

@@ -81,14 +81,13 @@ static SECP256K1: SpinLock<SelfContainedContext> = SpinLock::<SelfContainedConte
 
 /// Borrows the global context and does some operation on it.
 ///
-/// If `randomize_seed` is provided, it is used to rerandomize the context before the
-/// operation. If it is not provided, randomization is skipped.
+/// `rerandomize_seed` is used to rerandomize the context before the operation.
 ///
 /// Only a bit or two per signing operation is needed; if you have any entropy at all,
 /// you should provide it, even if you can't provide 32 random bytes.
 pub fn with_global_context<T, Ctx: Context, F: FnOnce(&Secp256k1<Ctx>) -> T>(
     f: F,
-    rerandomize_seed: Option<&[u8; 32]>,
+    rerandomize_seed: &[u8; 32],
 ) -> T {
     with_raw_global_context(
         |ctx| {
@@ -101,14 +100,13 @@ pub fn with_global_context<T, Ctx: Context, F: FnOnce(&Secp256k1<Ctx>) -> T>(
 
 /// Borrows the global context as a raw pointer and does some operation on it.
 ///
-/// If `randomize_seed` is provided, it is used to rerandomize the context before the
-/// operation. If it is not provided, randomization is skipped.
+/// `rerandomize_seed` is used to rerandomize the context before the operation.
 ///
 /// Only a bit or two per signing operation is needed; if you have any entropy at all,
 /// you should provide it, even if you can't provide 32 random bytes.
 pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
     f: F,
-    rerandomize_seed: Option<&[u8; 32]>,
+    rerandomize_seed: &[u8; 32],
 ) -> T {
     // Our function may be expensive, so before calling it, we copy the global
     // context into this local buffer on the stack. Then we can release it,
@@ -141,18 +139,16 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
     // means that the context they use won't be rerandomized at all. So there
     // isn't even any benefit.
     if have_global_ctx {
-        if let Some(seed) = rerandomize_seed {
-            let mut new_seed = crate::random::weak_random32();
-            for (new, byte) in new_seed.iter_mut().zip(seed.iter()) {
-                *new ^= *byte;
-            }
-            // SAFETY: just a FFI call
-            unsafe {
-                assert_eq!(ffi::secp256k1_context_randomize(ctx_ptr, new_seed.as_ptr()), 1);
-            }
-            if let Some(ref mut guard) = SECP256K1.try_lock() {
-                guard.clone_from(&mut ctx);
-            }
+        let mut new_seed = crate::random::weak_random32();
+        for (new, byte) in new_seed.iter_mut().zip(rerandomize_seed.iter()) {
+            *new ^= *byte;
+        }
+        // SAFETY: just a FFI call
+        unsafe {
+            assert_eq!(ffi::secp256k1_context_randomize(ctx_ptr, new_seed.as_ptr()), 1);
+        }
+        if let Some(ref mut guard) = SECP256K1.try_lock() {
+            guard.clone_from(&mut ctx);
         }
     }
 
@@ -164,4 +160,4 @@ pub fn with_raw_global_context<T, F: FnOnce(NonNull<ffi::Context>) -> T>(
 ///
 /// The provided data will be mixed with the entropy from previous calls in a timing
 /// analysis resistant way. It is safe to directly pass secret data to this function.
-pub fn rerandomize_global_context(seed: &[u8; 32]) { with_raw_global_context(|_| {}, Some(seed)) }
+pub fn rerandomize_global_context(seed: &[u8; 32]) { with_raw_global_context(|_| {}, seed) }

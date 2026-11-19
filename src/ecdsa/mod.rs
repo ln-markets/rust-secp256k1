@@ -288,7 +288,7 @@ fn sign_ecdsa_with_noncedata_pointer(
                     noncedata_ptr,
                 )
             },
-            Some(&sk.to_secret_bytes()),
+            &sk.to_secret_bytes(),
         );
 
         assert_eq!(res, 1);
@@ -347,7 +347,7 @@ fn sign_grind_with_check(
                         entropy_p,
                     )
                 },
-                Some(&sk.to_secret_bytes()),
+                &sk.to_secret_bytes(),
             );
             assert_eq!(res, 1);
 
@@ -512,16 +512,11 @@ impl<C: Verification> Secp256k1<C> {
 pub fn verify(sig: &Signature, msg: impl Into<Message>, pk: &PublicKey) -> Result<(), Error> {
     let msg = msg.into();
     unsafe {
-        let res = crate::with_global_context(
-            |secp: &Secp256k1<crate::AllPreallocated>| {
-                ffi::secp256k1_ecdsa_verify(
-                    secp.ctx.as_ptr(),
-                    sig.as_c_ptr(),
-                    msg.as_c_ptr(),
-                    pk.as_c_ptr(),
-                )
-            },
-            None,
+        let res = ffi::secp256k1_ecdsa_verify(
+            ffi::secp256k1_context_static,
+            sig.as_c_ptr(),
+            msg.as_c_ptr(),
+            pk.as_c_ptr(),
         );
         if res == 0 {
             Err(Error::IncorrectSignature)
