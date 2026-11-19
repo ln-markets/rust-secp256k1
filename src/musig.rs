@@ -976,7 +976,7 @@ impl SecretNonce {
         self.0.dangerous_into_bytes()
     }
 
-    /// Creates a new [`SecretNonce`] from a 32 byte array.
+    /// Creates a new [`SecretNonce`] from a 132 byte array.
     ///
     /// Refer to the warnings on [`SecretNonce::dangerous_into_bytes`] for more details.
     ///
