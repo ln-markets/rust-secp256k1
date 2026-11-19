@@ -187,7 +187,7 @@ impl PublicKey {
         }
     }
 
-    /// Creates a new compressed public key using data from BIP-340 [`Keypair`].
+    /// Creates a new compressed public key using data from BIP-0340 [`Keypair`].
     ///
     /// # Examples
     ///
@@ -738,7 +738,7 @@ impl Keypair {
     /// Returns an error if the resulting key would be invalid.
     ///
     /// NB: Will not error if the tweaked public key has an odd value and can't be used for
-    ///     BIP 340-342 purposes.
+    ///     BIP-0340 - BIP-0342 purposes.
     ///
     /// # Examples
     ///
@@ -907,7 +907,7 @@ impl CPtr for Keypair {
     fn as_mut_c_ptr(&mut self) -> *mut Self::Target { &mut self.0 }
 }
 
-/// An x-only public key, used for verification of Taproot signatures and serialized according to BIP-340.
+/// An x-only public key, used for verification of Taproot signatures and serialized according to BIP-0340.
 ///
 /// # Serde support
 ///

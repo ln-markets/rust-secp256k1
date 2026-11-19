@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 
 //! This module provides an implementation of ElligatorSwift as well as a
-//! version of x-only ECDH using it (including compatibility with BIP324).
+//! version of x-only ECDH using it (including compatibility with BIP-0324).
 //!
 //! `ElligatorSwift` is described in `https://eprint.iacr.org/2022/759` by
 //! Chavez-Saab, Rodriguez-Henriquez, and Tibouchi. It permits encoding
@@ -210,7 +210,7 @@ impl ElligatorSwift {
 
     /// Computes a shared secret, just like [`Self::shared_secret`], but with a custom hash function
     /// for computing the shared secret. For compatibility with other libraries, you should
-    /// use [`Self::shared_secret`] instead, which is already compatible with BIP324.
+    /// use [`Self::shared_secret`] instead, which is already compatible with BIP-0324.
     /// The hash function takes three arguments: the shared point, and the [`ElligatorSwift`]
     /// encodings of the two parties and returns a 32-byte shared secret.
     ///

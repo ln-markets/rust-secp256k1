@@ -75,7 +75,7 @@ pub type EcdhHashFn = Option<
 ///
 /// The pubkey argument will protect signature schemes with tweaked keys from
 /// reusing the nonce when signing with a different precomputed pubkey, which
-/// for BIP 340 signatures is just as bad as reusing a nonce across different
+/// for BIP-0340 signatures is just as bad as reusing a nonce across different
 /// messages.
 ///
 /// As with [`NonceFn`] ordinary users should never need to touch this type.
@@ -121,7 +121,7 @@ impl SchnorrSigExtraParams {
     /// (can be NULL). If it is non-NULL and
     /// rustsecp256k1_v0_14_nonce_function_bip340 is used,
     /// then ndata must be a pointer to 32-byte auxiliary randomness as per
-    /// BIP-340.
+    /// BIP-0340.
     pub fn new(nonce_fp: SchnorrNonceFn, ndata: *const c_void) -> Self {
         SchnorrSigExtraParams { magic: [0xda, 0x6f, 0xb3, 0x8c], nonce_fp, ndata }
     }
@@ -548,7 +548,7 @@ extern "C" {
     )]
     pub static secp256k1_ecdh_hash_function_default: EcdhHashFn;
 
-    /// Default ECDH hash function for BIP324 key establishment
+    /// Default ECDH hash function for BIP-0324 key establishment
     #[cfg_attr(
         not(rust_secp_no_symbol_renaming),
         link_name = "rustsecp256k1_v0_14_ellswift_xdh_hash_function_bip324"
