@@ -107,7 +107,7 @@ impl SessionSecretRand {
     /// uniformly random bytes, then see [`SessionSecretRand::assume_uniformly_random`].
     ///
     /// The mixing is the same as the one done by libsecp256k1's nonce function when it is
-    /// given a secret key, as specified in BIP-327's NonceGen: the returned value is
+    /// given a secret key, as specified in BIP-0327's NonceGen: the returned value is
     /// `SHA256_tagged("MuSig/aux", inner) XOR sk`.
     ///
     /// If the `getrandom` feature is enabled, `SessionSecretRand::random` can be used to generate a
@@ -120,7 +120,7 @@ impl SessionSecretRand {
     /// by the upstream library. This cannot occur in practice unless the input was
     /// deliberately constructed from the secret key.
     pub fn assume_unique_per_nonce_gen(inner: [u8; 32], sk: &SecretKey) -> Self {
-        // Mix as in BIP-327 NonceGen: rand = SHA256_tagged("MuSig/aux", inner) XOR sk. This
+        // Mix as in BIP-0327 NonceGen: rand = SHA256_tagged("MuSig/aux", inner) XOR sk. This
         // matches libsecp256k1's `secp256k1_nonce_function_musig` when a seckey is provided,
         // so hashing `inner` before the XOR keeps the construction identical to upstream.
         const MUSIG_AUX_TAG: &[u8] = b"MuSig/aux";
@@ -667,7 +667,7 @@ impl KeyAggCache {
     ///
     /// This is done by adding the generator multiplied with `tweak32` to it. Returns the tweaked
     /// [`PublicKey`]. This is useful for deriving child keys from an aggregate public key via
-    /// BIP32. This function is required if you want to _sign_ for a tweaked aggregate key.
+    /// BIP-0032. This function is required if you want to _sign_ for a tweaked aggregate key.
     ///
     /// # Arguments
     ///
@@ -676,7 +676,7 @@ impl KeyAggCache {
     /// # Errors
     ///
     /// If resulting public key would be invalid (only when the tweak is the negation of the
-    /// corresponding secret key). For uniformly random 32-byte arrays (for example, in BIP 32
+    /// corresponding secret key). For uniformly random 32-byte arrays (for example, in BIP-0032
     /// derivation) the chance of being invalid is negligible (around 1 in 2^128).
     ///
     /// # Examples
@@ -730,7 +730,7 @@ impl KeyAggCache {
     /// # Errors
     ///
     /// If resulting public key would be invalid (only when the tweak is the negation of the
-    /// corresponding secret key). For uniformly random 32-byte arrays (for example, in BIP341
+    /// corresponding secret key). For uniformly random 32-byte arrays (for example, in BIP-0341
     /// taproot tweaks) the chance of being invalid is negligible (around 1 in 2^128)
     ///
     /// # Examples
@@ -1682,7 +1682,7 @@ mod tests {
         let sk = SecretKey::from_secret_bytes([0x11u8; 32]).unwrap();
         let session_secrand = SessionSecretRand::assume_unique_per_nonce_gen(custom_bytes, &sk);
 
-        // The stored value is SHA256_tagged("MuSig/aux", inner) XOR sk, per BIP-327 NonceGen.
+        // The stored value is SHA256_tagged("MuSig/aux", inner) XOR sk, per BIP-0327 NonceGen.
         // The hash of [42u8; 32] was computed with an independent SHA256 implementation.
         let mut expected = AUX_TAGGED_HASH_OF_42S;
         for (this, that) in expected.iter_mut().zip(sk.to_secret_bytes().iter()) {

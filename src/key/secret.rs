@@ -185,7 +185,7 @@ impl SecretKey {
         Self::from_secret_bytes(data)
     }
 
-    /// Creates a new secret key using data from BIP-340 [`Keypair`].
+    /// Creates a new secret key using data from BIP-0340 [`Keypair`].
     ///
     /// # Examples
     ///
