@@ -173,8 +173,8 @@ unsafe extern "C" fn c_callback(
 }
 
 #[cfg(feature = "serde")]
-impl ::serde::Serialize for SharedSecret {
-    fn serialize<S: ::serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+impl serde::Serialize for SharedSecret {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         if s.is_human_readable() {
             let mut buf = [0u8; SHARED_SECRET_SIZE * 2];
             s.serialize_str(crate::to_hex(&self.0, &mut buf).expect("fixed-size hex serialization"))
@@ -185,8 +185,8 @@ impl ::serde::Serialize for SharedSecret {
 }
 
 #[cfg(feature = "serde")]
-impl<'de> ::serde::Deserialize<'de> for SharedSecret {
-    fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+impl<'de> serde::Deserialize<'de> for SharedSecret {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         if d.is_human_readable() {
             d.deserialize_str(super::serde_util::FromStrVisitor::new(
                 "a hex string representing 32 byte SharedSecret",
