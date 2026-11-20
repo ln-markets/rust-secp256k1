@@ -6,7 +6,7 @@
 //!
 //! The documentation in this module is for reference and may not be sufficient
 //! for advanced use-cases. A full description of the C API usage along with security considerations
-//! can be found in [C-musig.md](secp256k1-sys/depend/secp256k1/src/modules/musig/musig.md).
+//! can be found in [C-musig.md](https://github.com/bitcoin-core/secp256k1/blob/master/doc/musig.md).
 
 use core::mem::MaybeUninit;
 use core::{self, fmt};
@@ -969,7 +969,7 @@ impl SecretNonce {
         self.0.dangerous_into_bytes()
     }
 
-    /// Creates a new [`SecretNonce`] from a 32 byte array.
+    /// Creates a new [`SecretNonce`] from a 132 byte array.
     ///
     /// Refer to the warnings on [`SecretNonce::dangerous_into_bytes`] for more details.
     ///
