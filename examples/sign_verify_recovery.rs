@@ -1,10 +1,12 @@
 extern crate secp256k1;
 
-use secp256k1::{ecdsa, Error, Message, PublicKey, SecretKey};
+use secp256k1::{ecdsa, Error, InvalidSecretKeyError, Message, PublicKey, SecretKey};
 
 fn recover(msg_digest: [u8; 32], sig: [u8; 64], recovery_id: u8) -> Result<PublicKey, Error> {
-    let id = ecdsa::RecoveryId::try_from(i32::from(recovery_id))?;
-    let sig = ecdsa::RecoverableSignature::from_compact(sig, id)?;
+    let id = ecdsa::RecoveryId::try_from(i32::from(recovery_id))
+        .map_err(|_| Error::InvalidRecoveryId)?;
+    let sig =
+        ecdsa::RecoverableSignature::from_compact(sig, id).map_err(|_| Error::InvalidSignature)?;
     let msg = Message::from_digest(msg_digest);
 
     sig.recover_ecdsa(msg)
@@ -13,7 +15,7 @@ fn recover(msg_digest: [u8; 32], sig: [u8; 64], recovery_id: u8) -> Result<Publi
 fn sign_recovery(
     msg_digest: [u8; 32],
     seckey: [u8; 32],
-) -> Result<ecdsa::RecoverableSignature, Error> {
+) -> Result<ecdsa::RecoverableSignature, InvalidSecretKeyError> {
     let msg = Message::from_digest(msg_digest);
     let seckey = SecretKey::from_secret_bytes(seckey)?;
     Ok(ecdsa::RecoverableSignature::sign(msg, &seckey))
@@ -35,5 +37,5 @@ fn main() {
 
     let (recovery_id, serialize_sig) = signature.serialize_compact();
 
-    assert_eq!(recover(msg_digest, serialize_sig, recovery_id.to_u8()), Ok(pubkey));
+    assert_eq!(recover(msg_digest, serialize_sig, recovery_id.to_u8()).unwrap(), pubkey);
 }

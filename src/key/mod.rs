@@ -2,6 +2,7 @@
 
 //! Public and secret keys.
 
+mod error;
 mod secret;
 
 use core::ops::BitXor;
@@ -12,12 +13,14 @@ use arbitrary::{Arbitrary, Unstructured};
 #[cfg(feature = "serde")]
 use serde::ser::SerializeTuple;
 
+use self::error::InvalidPublicKeyErrorInner;
+pub use self::error::{InvalidPublicKeyError, InvalidSecretKeyError, InvalidXOnlyPublicKeyError};
 pub use self::secret::SecretKey;
 use crate::ellswift::ElligatorSwift;
 use crate::ffi::types::{c_int, c_uint};
 use crate::ffi::{self, CPtr};
 use crate::Error::{self, InvalidPublicKey, InvalidPublicKeySum};
-use crate::{constants, ecdsa, schnorr, Message, Scalar, Secp256k1};
+use crate::{constants, ecdsa, schnorr, FromHexError, Message, Scalar, Secp256k1};
 
 /// Public key - used to verify ECDSA signatures and to do Taproot tweaks.
 ///
@@ -60,18 +63,18 @@ impl fmt::Debug for PublicKey {
 }
 
 impl str::FromStr for PublicKey {
-    type Err = Error;
-    fn from_str(s: &str) -> Result<PublicKey, Error> {
+    type Err = FromHexError<InvalidPublicKeyError>;
+    fn from_str(s: &str) -> Result<PublicKey, Self::Err> {
         match s.len() / 2 {
             constants::PUBLIC_KEY_SIZE => {
-                let bytes = hex::decode_to_array(s).map_err(|_| Error::InvalidPublicKey)?;
-                PublicKey::from_byte_array_compressed(bytes)
+                let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+                PublicKey::from_byte_array_compressed(bytes).map_err(FromHexError::invalid)
             }
             constants::UNCOMPRESSED_PUBLIC_KEY_SIZE => {
-                let bytes = hex::decode_to_array(s).map_err(|_| Error::InvalidPublicKey)?;
-                PublicKey::from_byte_array_uncompressed(bytes)
+                let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+                PublicKey::from_byte_array_uncompressed(bytes).map_err(FromHexError::invalid)
             }
-            _ => Err(Error::InvalidPublicKey),
+            _ => Err(FromHexError::invalid_length()),
         }
     }
 }
@@ -118,10 +121,10 @@ impl PublicKey {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidPublicKey`] if `data` is neither 33 bytes (compressed) nor 65 bytes
+    /// Returns [`InvalidPublicKeyError`] if `data` is neither 33 bytes (compressed) nor 65 bytes
     /// (uncompressed) long, or if it does not represent a valid secp256k1 point.
     #[inline]
-    pub fn from_slice(data: &[u8]) -> Result<PublicKey, Error> {
+    pub fn from_slice(data: &[u8]) -> Result<PublicKey, InvalidPublicKeyError> {
         match data.len() {
             constants::PUBLIC_KEY_SIZE => PublicKey::from_byte_array_compressed(
                 <[u8; constants::PUBLIC_KEY_SIZE]>::try_from(data).unwrap(),
@@ -129,7 +132,7 @@ impl PublicKey {
             constants::UNCOMPRESSED_PUBLIC_KEY_SIZE => PublicKey::from_byte_array_uncompressed(
                 <[u8; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE]>::try_from(data).unwrap(),
             ),
-            _ => Err(InvalidPublicKey),
+            len => Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidLength { len })),
         }
     }
 
@@ -137,11 +140,11 @@ impl PublicKey {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidPublicKey`] if the array does not represent a valid secp256k1 point.
+    /// Returns [`InvalidPublicKeyError`] if the array does not represent a valid secp256k1 point.
     #[inline]
     pub fn from_byte_array_compressed(
         data: [u8; constants::PUBLIC_KEY_SIZE],
-    ) -> Result<PublicKey, Error> {
+    ) -> Result<PublicKey, InvalidPublicKeyError> {
         unsafe {
             let mut pk = ffi::PublicKey::new();
             if ffi::secp256k1_ec_pubkey_parse(
@@ -153,7 +156,7 @@ impl PublicKey {
             {
                 Ok(PublicKey(pk))
             } else {
-                Err(InvalidPublicKey)
+                Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidEncoding))
             }
         }
     }
@@ -162,11 +165,11 @@ impl PublicKey {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidPublicKey`] if the array does not represent a valid secp256k1 point.
+    /// Returns [`InvalidPublicKeyError`] if the array does not represent a valid secp256k1 point.
     #[inline]
     pub fn from_byte_array_uncompressed(
         data: [u8; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE],
-    ) -> Result<PublicKey, Error> {
+    ) -> Result<PublicKey, InvalidPublicKeyError> {
         unsafe {
             let mut pk = ffi::PublicKey::new();
             if ffi::secp256k1_ec_pubkey_parse(
@@ -178,7 +181,7 @@ impl PublicKey {
             {
                 Ok(PublicKey(pk))
             } else {
-                Err(InvalidPublicKey)
+                Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidEncoding))
             }
         }
     }
@@ -578,7 +581,7 @@ impl Keypair {
     #[inline]
     pub fn from_seckey_slice(data: &[u8]) -> Result<Keypair, Error> {
         match <[u8; constants::SECRET_KEY_SIZE]>::try_from(data) {
-            Ok(data) => Self::from_secret_bytes(data),
+            Ok(data) => Self::from_secret_bytes(data).map_err(|_| Error::InvalidSecretKey),
             Err(_) => Err(Error::InvalidSecretKey),
         }
     }
@@ -593,7 +596,7 @@ impl Keypair {
     pub fn from_seckey_byte_array(
         data: [u8; constants::SECRET_KEY_SIZE],
     ) -> Result<Keypair, Error> {
-        Self::from_secret_bytes(data)
+        Self::from_secret_bytes(data).map_err(|_| Error::InvalidSecretKey)
     }
 
     /// Creates a [`Keypair`] directly from a secret key byte array.
@@ -605,9 +608,11 @@ impl Keypair {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidSecretKey`] if the encoded number is an invalid scalar.
+    /// [`InvalidSecretKeyError`] if the encoded number is an invalid scalar.
     #[inline]
-    pub fn from_secret_bytes(data: [u8; constants::SECRET_KEY_SIZE]) -> Result<Keypair, Error> {
+    pub fn from_secret_bytes(
+        data: [u8; constants::SECRET_KEY_SIZE],
+    ) -> Result<Keypair, InvalidSecretKeyError> {
         unsafe {
             let mut kp = ffi::Keypair::new();
             if crate::with_raw_global_context(
@@ -617,7 +622,7 @@ impl Keypair {
             {
                 Ok(Keypair(kp))
             } else {
-                Err(Error::InvalidSecretKey)
+                Err(InvalidSecretKeyError)
             }
         }
     }
@@ -630,7 +635,9 @@ impl Keypair {
     /// or if the encoded number is an invalid scalar.
     #[inline]
     #[deprecated(note = "use FromStr or parse instead")]
-    pub fn from_seckey_str(s: &str) -> Result<Self, Error> { s.parse() }
+    pub fn from_seckey_str(s: &str) -> Result<Self, Error> {
+        s.parse().map_err(|_| Error::InvalidSecretKey)
+    }
 
     /// Creates a [`Keypair`] directly from a secret key string.
     ///
@@ -640,7 +647,9 @@ impl Keypair {
     /// or if the encoded number is an invalid scalar.
     #[inline]
     #[deprecated(note = "use FromStr or parse instead")]
-    pub fn from_seckey_str_global(s: &str) -> Result<Keypair, Error> { s.parse() }
+    pub fn from_seckey_str_global(s: &str) -> Result<Keypair, Error> {
+        s.parse().map_err(|_| Error::InvalidSecretKey)
+    }
 
     /// Generates a random keypair using the system random number generator.
     ///
@@ -838,12 +847,11 @@ impl<'a> From<&'a Keypair> for PublicKey {
 }
 
 impl str::FromStr for Keypair {
-    type Err = Error;
+    type Err = FromHexError<InvalidSecretKeyError>;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        hex::decode_to_array(s)
-            .map_err(|_| Error::InvalidSecretKey)
-            .and_then(Keypair::from_secret_bytes)
+        let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+        Keypair::from_secret_bytes(bytes).map_err(FromHexError::invalid)
     }
 }
 
@@ -928,11 +936,10 @@ impl fmt::Debug for XOnlyPublicKey {
 }
 
 impl str::FromStr for XOnlyPublicKey {
-    type Err = Error;
-    fn from_str(s: &str) -> Result<XOnlyPublicKey, Error> {
-        hex::decode_to_array(s)
-            .map_err(|_| Error::InvalidPublicKey)
-            .and_then(XOnlyPublicKey::from_byte_array)
+    type Err = FromHexError<InvalidXOnlyPublicKeyError>;
+    fn from_str(s: &str) -> Result<XOnlyPublicKey, Self::Err> {
+        let bytes = hex::decode_to_array(s).map_err(FromHexError::from_decode_err)?;
+        XOnlyPublicKey::from_byte_array(bytes).map_err(FromHexError::invalid)
     }
 }
 
@@ -967,7 +974,7 @@ impl XOnlyPublicKey {
     #[inline]
     pub fn from_slice(data: &[u8]) -> Result<XOnlyPublicKey, Error> {
         match <[u8; constants::SCHNORR_PUBLIC_KEY_SIZE]>::try_from(data) {
-            Ok(data) => Self::from_byte_array(data),
+            Ok(data) => Self::from_byte_array(data).map_err(|_| InvalidPublicKey),
             Err(_) => Err(InvalidPublicKey),
         }
     }
@@ -976,12 +983,12 @@ impl XOnlyPublicKey {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidPublicKey`] if the array does not represent a valid Secp256k1 point
-    /// x coordinate.
+    /// Returns [`InvalidXOnlyPublicKeyError`] if the array does not represent a valid Secp256k1
+    /// point x coordinate.
     #[inline]
     pub fn from_byte_array(
         data: [u8; constants::SCHNORR_PUBLIC_KEY_SIZE],
-    ) -> Result<XOnlyPublicKey, Error> {
+    ) -> Result<XOnlyPublicKey, InvalidXOnlyPublicKeyError> {
         unsafe {
             let mut pk = ffi::XOnlyPublicKey::new();
             if ffi::secp256k1_xonly_pubkey_parse(
@@ -992,7 +999,7 @@ impl XOnlyPublicKey {
             {
                 Ok(XOnlyPublicKey(pk))
             } else {
-                Err(Error::InvalidPublicKey)
+                Err(InvalidXOnlyPublicKeyError)
             }
         }
     }
@@ -1480,8 +1487,14 @@ mod test {
 
     #[test]
     fn pubkey_from_slice() {
-        assert_eq!(PublicKey::from_slice(&[]), Err(InvalidPublicKey));
-        assert_eq!(PublicKey::from_slice(&[1, 2, 3]), Err(InvalidPublicKey));
+        assert_eq!(
+            PublicKey::from_slice(&[]),
+            Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidLength { len: 0 }))
+        );
+        assert_eq!(
+            PublicKey::from_slice(&[1, 2, 3]),
+            Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidLength { len: 3 }))
+        );
 
         let uncompressed = PublicKey::from_slice(&[
             4, 54, 57, 149, 239, 162, 148, 175, 246, 254, 239, 75, 154, 152, 10, 82, 234, 224, 85,
@@ -1536,7 +1549,10 @@ mod test {
         ser[0] = 7;
         assert_eq!(PublicKey::from_slice(&ser), Ok(pk));
         ser[0] = 6;
-        assert_eq!(PublicKey::from_slice(&ser), Err(InvalidPublicKey));
+        assert_eq!(
+            PublicKey::from_slice(&ser),
+            Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidEncoding)),
+        );
     }
 
     #[test]
@@ -1561,7 +1577,10 @@ mod test {
             ser[0] = tag;
             assert_eq!(PublicKey::from_slice(&ser), Ok(pk));
             ser[0] = tag ^ 1;
-            assert_eq!(PublicKey::from_slice(&ser), Err(InvalidPublicKey));
+            assert_eq!(
+                PublicKey::from_slice(&ser),
+                Err(InvalidPublicKeyError(InvalidPublicKeyErrorInner::InvalidEncoding)),
+            );
         }
     }
 
@@ -1579,13 +1598,13 @@ mod test {
     #[rustfmt::skip]
     fn invalid_secret_key() {
         // Zero
-        assert_eq!(SecretKey::from_secret_bytes([0; 32]), Err(InvalidSecretKey));
+        assert_eq!(SecretKey::from_secret_bytes([0; 32]), Err(InvalidSecretKeyError));
         assert_eq!(
             SecretKey::from_str("0000000000000000000000000000000000000000000000000000000000000000"),
-            Err(InvalidSecretKey)
+            Err(FromHexError::invalid(InvalidSecretKeyError))
         );
         // -1
-        assert_eq!(SecretKey::from_secret_bytes([0xff; 32]), Err(InvalidSecretKey));
+        assert_eq!(SecretKey::from_secret_bytes([0xff; 32]), Err(InvalidSecretKeyError));
         // Top of range
         assert!(SecretKey::from_secret_bytes([
             0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
@@ -1633,34 +1652,43 @@ mod test {
 
     #[test]
     fn test_pubkey_from_bad_slice() {
+        use InvalidPublicKeyErrorInner as E;
+
         // Bad sizes
         assert_eq!(
             PublicKey::from_slice(&[0; constants::PUBLIC_KEY_SIZE - 1]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidLength { len: constants::PUBLIC_KEY_SIZE - 1 }))
         );
         assert_eq!(
             PublicKey::from_slice(&[0; constants::PUBLIC_KEY_SIZE + 1]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidLength { len: constants::PUBLIC_KEY_SIZE + 1 }))
         );
         assert_eq!(
             PublicKey::from_slice(&[0; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE - 1]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidLength {
+                len: constants::UNCOMPRESSED_PUBLIC_KEY_SIZE - 1
+            }))
         );
         assert_eq!(
             PublicKey::from_slice(&[0; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE + 1]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidLength {
+                len: constants::UNCOMPRESSED_PUBLIC_KEY_SIZE + 1
+            }))
         );
 
         // Bad parse
         assert_eq!(
             PublicKey::from_slice(&[0xff; constants::UNCOMPRESSED_PUBLIC_KEY_SIZE]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidEncoding))
         );
         assert_eq!(
             PublicKey::from_slice(&[0x55; constants::PUBLIC_KEY_SIZE]),
-            Err(InvalidPublicKey)
+            Err(InvalidPublicKeyError(E::InvalidEncoding))
         );
-        assert_eq!(PublicKey::from_slice(&[]), Err(InvalidPublicKey));
+        assert_eq!(
+            PublicKey::from_slice(&[]),
+            Err(InvalidPublicKeyError(E::InvalidLength { len: 0 }))
+        );
     }
 
     #[test]

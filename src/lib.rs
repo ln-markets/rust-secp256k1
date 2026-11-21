@@ -217,7 +217,8 @@ pub use crate::{
         VerifyOnlyPreallocated,
     },
     key::{
-        sort_pubkeys, InvalidParityValue, Keypair, Parity, PublicKey, SecretKey, XOnlyPublicKey,
+        sort_pubkeys, InvalidParityValue, InvalidPublicKeyError, InvalidSecretKeyError,
+        InvalidXOnlyPublicKeyError, Keypair, Parity, PublicKey, SecretKey, XOnlyPublicKey,
     },
     scalar::Scalar,
 };
@@ -338,6 +339,70 @@ impl std::error::Error for Error {
             Error::InvalidPublicKeySum => None,
             Error::InvalidParityValue(error) => Some(error),
             Error::InvalidEllSwift => None,
+        }
+    }
+}
+
+/// Error returned when parsing a type from a hex string fails.
+///
+/// `E` is the error returned when the decoded bytes are not valid for the type being parsed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FromHexError<E>(FromHexErrorInner<E>);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum FromHexErrorInner<E> {
+    /// The string contains a non-hex character.
+    InvalidHex,
+    /// The string has an odd length or the wrong number of hex digits for the type.
+    InvalidLength,
+    /// The decoded bytes are not valid for the type.
+    Invalid(E),
+}
+
+impl<E> FromHexError<E> {
+    /// Constructs an error for a string that contains a non-hex character.
+    pub(crate) fn invalid_hex() -> Self { Self(FromHexErrorInner::InvalidHex) }
+
+    /// Constructs an error for a string with the wrong length.
+    pub(crate) fn invalid_length() -> Self { Self(FromHexErrorInner::InvalidLength) }
+
+    /// Constructs an error for decoded bytes that are not valid for the type.
+    pub(crate) fn invalid(error: E) -> Self { Self(FromHexErrorInner::Invalid(error)) }
+
+    /// Constructs an error from a corresponding hex-conservative decode error.
+    pub(crate) fn from_decode_err(err: hex::DecodeFixedLengthBytesError) -> Self {
+        use hex::DecodeFixedLengthBytesError as DecodeError;
+        match err {
+            DecodeError::InvalidChar(_) => FromHexError::invalid_hex(),
+            DecodeError::InvalidLength(_) => FromHexError::invalid_length(),
+        }
+    }
+}
+
+impl<E> From<core::convert::Infallible> for FromHexError<E> {
+    fn from(never: core::convert::Infallible) -> Self { match never {} }
+}
+
+impl<E: fmt::Display> fmt::Display for FromHexError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        use FromHexErrorInner as E;
+
+        match self.0 {
+            E::InvalidHex => f.write_str("string contains a non-hex character"),
+            E::InvalidLength => f.write_str("hex string has the wrong length"),
+            E::Invalid(ref e) => write_err!(f, "decoded bytes are invalid"; e),
+        }
+    }
+}
+
+#[cfg(feature = "std")]
+impl<E: std::error::Error + 'static> std::error::Error for FromHexError<E> {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        use FromHexErrorInner as E;
+
+        match self.0 {
+            E::InvalidHex | E::InvalidLength => None,
+            E::Invalid(ref e) => Some(e),
         }
     }
 }
@@ -845,14 +910,17 @@ mod tests {
     #[test]
     #[allow(deprecated)]
     fn test_bad_slice() {
+        use crate::ecdsa::InvalidDerSignatureErrorInner as E;
+
         assert_eq!(
             ecdsa::Signature::from_der(&[0; constants::MAX_SIGNATURE_SIZE + 1]),
-            Err(Error::InvalidSignature)
+            Err(ecdsa::InvalidDerSignatureError(E::InvalidEncoding))
         );
         assert_eq!(
             ecdsa::Signature::from_der(&[0; constants::MAX_SIGNATURE_SIZE]),
-            Err(Error::InvalidSignature)
+            Err(ecdsa::InvalidDerSignatureError(E::InvalidEncoding))
         );
+        assert_eq!(ecdsa::Signature::from_der(&[]), Err(ecdsa::InvalidDerSignatureError(E::Empty)));
 
         assert_eq!(
             Message::from_digest_slice(&[0; constants::MESSAGE_SIZE - 1]),

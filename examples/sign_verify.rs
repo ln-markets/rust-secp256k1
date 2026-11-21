@@ -15,17 +15,17 @@
 
 extern crate secp256k1;
 
-use secp256k1::{ecdsa, Error, Message, PublicKey, SecretKey};
+use secp256k1::{ecdsa, Error, InvalidSecretKeyError, Message, PublicKey, SecretKey};
 
 fn verify(sig: [u8; 64], msg_digest: [u8; 32], pubkey: [u8; 33]) -> Result<bool, Error> {
     let msg = Message::from_digest(msg_digest);
-    let sig = ecdsa::Signature::from_compact(sig)?;
-    let pubkey = PublicKey::from_slice(&pubkey)?;
+    let sig = ecdsa::Signature::from_compact(sig).map_err(|_| Error::InvalidSignature)?;
+    let pubkey = PublicKey::from_slice(&pubkey).map_err(|_| Error::InvalidPublicKey)?;
 
     Ok(ecdsa::verify(&sig, msg, &pubkey).is_ok())
 }
 
-fn sign(msg_digest: [u8; 32], seckey: [u8; 32]) -> Result<ecdsa::Signature, Error> {
+fn sign(msg_digest: [u8; 32], seckey: [u8; 32]) -> Result<ecdsa::Signature, InvalidSecretKeyError> {
     let msg = Message::from_digest(msg_digest);
     let seckey = SecretKey::from_secret_bytes(seckey)?;
     Ok(ecdsa::sign(msg, &seckey))

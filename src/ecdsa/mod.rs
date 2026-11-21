@@ -2,17 +2,25 @@
 
 //! Structs and functionality related to the ECDSA signature algorithm.
 
+mod error;
 #[cfg(feature = "recovery")]
 mod recovery;
 pub mod serialized_signature;
 
 use core::{fmt, ptr, str};
 
+pub(crate) use self::error::InvalidDerSignatureErrorInner;
+#[cfg(feature = "recovery")]
+pub use self::error::InvalidRecoveryIdError;
+pub use self::error::{InvalidCompactSignatureError, InvalidDerSignatureError};
 #[cfg(feature = "recovery")]
 pub use self::recovery::{RecoverableSignature, RecoveryId};
 pub use self::serialized_signature::SerializedSignature;
 use crate::ffi::CPtr;
-use crate::{ecdsa, ffi, Error, Message, PublicKey, Secp256k1, SecretKey, Signing, Verification};
+use crate::{
+    ecdsa, ffi, Error, FromHexError, Message, PublicKey, Secp256k1, SecretKey, Signing,
+    Verification,
+};
 
 /// An ECDSA signature
 #[derive(Copy, Clone, PartialOrd, Ord, PartialEq, Eq, Hash)]
@@ -31,19 +39,19 @@ impl fmt::Display for Signature {
 }
 
 impl str::FromStr for Signature {
-    type Err = Error;
-    fn from_str(s: &str) -> Result<Signature, Error> {
-        let bytes = hex::HexSliceToBytesIter::new(s).map_err(|_| Error::InvalidSignature)?;
+    type Err = FromHexError<InvalidDerSignatureError>;
+    fn from_str(s: &str) -> Result<Signature, Self::Err> {
+        let bytes = hex::HexSliceToBytesIter::new(s).map_err(|_| FromHexError::invalid_length())?;
         let len = bytes.len();
         if len > serialized_signature::MAX_LEN {
-            return Err(Error::InvalidSignature);
+            return Err(FromHexError::invalid_length());
         }
 
         let mut buf = [0u8; serialized_signature::MAX_LEN];
         for (dst, byte) in buf.iter_mut().zip(bytes) {
-            *dst = byte.map_err(|_| Error::InvalidSignature)?;
+            *dst = byte.map_err(|_| FromHexError::invalid_hex())?;
         }
-        Signature::from_der(&buf[..len])
+        Signature::from_der(&buf[..len]).map_err(FromHexError::invalid)
     }
 }
 
@@ -61,14 +69,14 @@ impl Signature {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` is empty or is not a valid DER encoding of a
+    /// Returns [`InvalidDerSignatureError`] if `data` is empty or is not a valid DER encoding of a
     /// signature.
     ///
     /// [`from_der`]: Self::from_der
     /// [`from_der_lax`]: Self::from_der_lax
-    pub fn from_der(data: &[u8]) -> Result<Signature, Error> {
+    pub fn from_der(data: &[u8]) -> Result<Signature, InvalidDerSignatureError> {
         if data.is_empty() {
-            return Err(Error::InvalidSignature);
+            return Err(InvalidDerSignatureError(InvalidDerSignatureErrorInner::Empty));
         }
 
         unsafe {
@@ -82,7 +90,7 @@ impl Signature {
             {
                 Ok(Signature(ret))
             } else {
-                Err(Error::InvalidSignature)
+                Err(InvalidDerSignatureError(InvalidDerSignatureErrorInner::InvalidEncoding))
             }
         }
     }
@@ -115,8 +123,8 @@ impl Signature {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` does not represent a valid signature.
-    pub fn from_compact(data: [u8; 64]) -> Result<Signature, Error> {
+    /// Returns [`InvalidCompactSignatureError`] if `data` does not represent a valid signature.
+    pub fn from_compact(data: [u8; 64]) -> Result<Signature, InvalidCompactSignatureError> {
         unsafe {
             let mut ret = ffi::Signature::new();
             if ffi::secp256k1_ecdsa_signature_parse_compact(
@@ -127,7 +135,7 @@ impl Signature {
             {
                 Ok(Signature(ret))
             } else {
-                Err(Error::InvalidSignature)
+                Err(InvalidCompactSignatureError)
             }
         }
     }
@@ -139,11 +147,11 @@ impl Signature {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` is empty or is not a valid "lax DER" encoding
+    /// Returns [`InvalidDerSignatureError`] if `data` is empty or is not a valid "lax DER" encoding
     /// of a signature.
-    pub fn from_der_lax(data: &[u8]) -> Result<Signature, Error> {
+    pub fn from_der_lax(data: &[u8]) -> Result<Signature, InvalidDerSignatureError> {
         if data.is_empty() {
-            return Err(Error::InvalidSignature);
+            return Err(InvalidDerSignatureError(InvalidDerSignatureErrorInner::Empty));
         }
 
         unsafe {
@@ -157,7 +165,7 @@ impl Signature {
             {
                 Ok(Signature(ret))
             } else {
-                Err(Error::InvalidSignature)
+                Err(InvalidDerSignatureError(InvalidDerSignatureErrorInner::InvalidEncoding))
             }
         }
     }
@@ -570,7 +578,7 @@ pub(crate) fn der_length_check(sig: &ffi::Signature, max_len: usize) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::ecdsa::Signature;
+    use crate::ecdsa::{InvalidCompactSignatureError, Signature};
     use crate::Scalar;
 
     #[test]
@@ -607,7 +615,7 @@ mod tests {
         bytes[32..].copy_from_slice(&s.to_be_bytes());
         bytes[31] += 1;
 
-        assert!(Signature::from_compact(bytes).is_err())
+        assert_eq!(Signature::from_compact(bytes), Err(InvalidCompactSignatureError))
     }
 
     #[test]
@@ -619,6 +627,6 @@ mod tests {
         bytes[32..].copy_from_slice(&s.to_be_bytes());
         bytes[63] += 1;
 
-        assert!(Signature::from_compact(bytes).is_err())
+        assert_eq!(Signature::from_compact(bytes), Err(InvalidCompactSignatureError))
     }
 }

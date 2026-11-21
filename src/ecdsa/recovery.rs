@@ -6,7 +6,7 @@ use core::ptr;
 
 use self::super_ffi::CPtr;
 use super::ffi as super_ffi;
-use crate::ecdsa::Signature;
+use crate::ecdsa::{InvalidCompactSignatureError, InvalidRecoveryIdError, Signature};
 use crate::ffi::recovery as ffi;
 use crate::ffi::types::c_int;
 use crate::{key, Error, Message, Secp256k1, Signing, Verification};
@@ -41,15 +41,15 @@ impl RecoveryId {
 }
 
 impl TryFrom<i32> for RecoveryId {
-    type Error = Error;
+    type Error = InvalidRecoveryIdError;
     #[inline]
-    fn try_from(id: i32) -> Result<RecoveryId, Error> {
+    fn try_from(id: i32) -> Result<RecoveryId, InvalidRecoveryIdError> {
         match id {
             0 => Ok(RecoveryId::Zero),
             1 => Ok(RecoveryId::One),
             2 => Ok(RecoveryId::Two),
             3 => Ok(RecoveryId::Three),
-            _ => Err(Error::InvalidRecoveryId),
+            _ => Err(InvalidRecoveryIdError(id)),
         }
     }
 }
@@ -70,8 +70,11 @@ impl RecoverableSignature {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::InvalidSignature`] if `data` does not represent a valid signature.
-    pub fn from_compact(data: [u8; 64], recid: RecoveryId) -> Result<RecoverableSignature, Error> {
+    /// Returns [`InvalidCompactSignatureError`] if `data` does not represent a valid signature.
+    pub fn from_compact(
+        data: [u8; 64],
+        recid: RecoveryId,
+    ) -> Result<RecoverableSignature, InvalidCompactSignatureError> {
         let mut ret = ffi::RecoverableSignature::new();
 
         unsafe {
@@ -84,7 +87,7 @@ impl RecoverableSignature {
             {
                 Ok(RecoverableSignature(ret))
             } else {
-                Err(Error::InvalidSignature)
+                Err(InvalidCompactSignatureError)
             }
         }
     }
@@ -503,12 +506,12 @@ mod tests {
 
     #[test]
     fn test_recov_id_conversion_between_i32() {
-        assert!(RecoveryId::try_from(-1i32).is_err());
+        assert_eq!(RecoveryId::try_from(-1i32), Err(InvalidRecoveryIdError(-1)));
         assert!(RecoveryId::try_from(0i32).is_ok());
         assert!(RecoveryId::try_from(1i32).is_ok());
         assert!(RecoveryId::try_from(2i32).is_ok());
         assert!(RecoveryId::try_from(3i32).is_ok());
-        assert!(RecoveryId::try_from(4i32).is_err());
+        assert_eq!(RecoveryId::try_from(4i32), Err(InvalidRecoveryIdError(4)));
         let id0 = RecoveryId::Zero;
         assert_eq!(Into::<u8>::into(id0), 0u8);
         let id1 = RecoveryId::One;
