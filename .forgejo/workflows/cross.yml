@@ -42,6 +42,58 @@ jobs:
           fi
           cargo rbmt run -- test --target ${{ matrix.arch.rust }} --tests
 
+  macOS:
+    name: aarch64-apple-darwin
+    runs-on: debian-trixie
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.forgejo/actions/setup-rbmt
+      - name: Install Rust target and LLVM tools
+        run: |
+          stable=$(cargo rbmt toolchains --stable)
+          rustup target add --toolchain "$stable" aarch64-apple-darwin
+          rustup component add --toolchain "$stable" llvm-tools
+          echo "$(rustc +"$stable" --print target-libdir)/../bin" >> "$GITHUB_PATH"
+      - name: Install macOS SDK
+        working-directory: ${{ runner.temp }}
+        env:
+          # The Bitcoin Forge runners retain this directory between jobs.
+          SDK_CACHE: /home/ci/dl-cache
+        run: |
+          sdk=Xcode-15.0-15A240d-extracted-SDK-with-libcxx-headers
+          archive="$sdk.tar.gz"
+          # Bitcoin Core v29.0 publishes this checksum in contrib/macdeploy/README.md.
+          checksum="c0c2e7bb92c1fee0c4e9f3a485e4530786732d6c6dd9e9f418c282aa6892f55d  $archive"
+          (
+            if [ -w "$SDK_CACHE" ]; then
+              # Only one job sharing a cold cache needs to fetch the archive.
+              exec 9>>"$SDK_CACHE/$archive.lock"
+              flock 9
+            fi
+            if cp "$SDK_CACHE/$archive" . 2>/dev/null && echo "$checksum" | sha256sum --check; then
+              exit 0
+            fi
+            curl --fail --location --retry 3 --output "$archive" \
+              "https://bitcoincore.org/depends-sources/sdks/$archive"
+            echo "$checksum" | sha256sum --check
+            if [ -w "$SDK_CACHE" ]; then
+              cp --remove-destination -T "$archive" "$SDK_CACHE/$archive.tmp"
+              mv -fT "$SDK_CACHE/$archive.tmp" "$SDK_CACHE/$archive"
+            fi
+          )
+          tar -xzf "$archive"
+          echo "SDKROOT=$PWD/$sdk" >> "$GITHUB_ENV"
+      # Executing the linked tests requires a macOS runtime.
+      - name: Cross-compile and link macOS tests
+        env:
+          CC_aarch64_apple_darwin: clang
+          AR_aarch64_apple_darwin: llvm-ar
+          CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER: rust-lld
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: cargo rbmt run -- test --target aarch64-apple-darwin --release --all-features --tests --no-run
+
   WASM:
     name: wasm32-unknown-unknown
     runs-on: debian-trixie
