@@ -20,7 +20,7 @@ use crate::ellswift::ElligatorSwift;
 use crate::ffi::types::{c_int, c_uint};
 use crate::ffi::{self, CPtr};
 use crate::Error::{self, InvalidPublicKey, InvalidPublicKeySum};
-use crate::{constants, ecdsa, schnorr, FromHexError, Message, Scalar, Secp256k1};
+use crate::{constants, ecdsa, schnorr, FromHexError, Message, NonZeroScalar, Scalar, Secp256k1};
 
 /// Public key - used to verify ECDSA signatures and to do Taproot tweaks.
 ///
@@ -292,24 +292,17 @@ impl PublicKey {
     }
 
     /// Tweaks a [`PublicKey`] by multiplying by `tweak` modulo the curve order.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the resulting key would be invalid.
     #[inline]
     #[must_use = "you forgot to use the tweaked public key"]
-    pub fn mul_tweak(mut self, tweak: &Scalar) -> Result<PublicKey, Error> {
+    pub fn mul_tweak(mut self, tweak: &NonZeroScalar) -> PublicKey {
         unsafe {
             let res = ffi::secp256k1_ec_pubkey_tweak_mul(
                 ffi::secp256k1_context_static,
                 &mut self.0,
                 tweak.as_c_ptr(),
             );
-            if res == 1 {
-                Ok(self)
-            } else {
-                Err(Error::InvalidTweak)
-            }
+            debug_assert_eq!(res, 1);
+            self
         }
     }
 
@@ -1483,7 +1476,7 @@ mod test {
     use crate::Error::{InvalidPublicKey, InvalidSecretKey};
     #[cfg(feature = "rand")]
     use crate::TestRng as SmallRng;
-    use crate::{constants, Scalar};
+    use crate::{constants, NonZeroScalar, Scalar};
 
     #[test]
     fn pubkey_from_slice() {
@@ -1864,22 +1857,33 @@ mod test {
         assert_eq!(PublicKey::from_secret_key(&sk), pk); // Sanity check.
 
         for _ in 0..10 {
-            let tweak = Scalar::test_random();
+            let tweak = NonZeroScalar::test_random();
 
-            let tweaked_sk = sk.mul_tweak(&tweak).unwrap();
+            let tweaked_sk = sk.mul_tweak(&tweak);
             assert_ne!(sk, tweaked_sk); // Make sure we did something.
-            let tweaked_pk = pk.mul_tweak(&tweak).unwrap();
+            let tweaked_pk = pk.mul_tweak(&tweak);
             assert_ne!(pk, tweaked_pk);
             assert_eq!(PublicKey::from_secret_key(&tweaked_sk), tweaked_pk);
         }
     }
 
     #[test]
-    fn tweak_mul_zero() {
-        let (sk, _) = crate::test_random_keypair();
+    fn tweak_mul_one() {
+        let (sk, pk) = crate::test_random_keypair();
 
-        let tweak = Scalar::ZERO;
-        assert!(sk.mul_tweak(&tweak).is_err())
+        let tweak = NonZeroScalar::ONE;
+        assert_eq!(sk.mul_tweak(&tweak), sk); // Tweak by one does nothing.
+        assert_eq!(pk.mul_tweak(&tweak), pk);
+    }
+
+    #[test]
+    fn tweak_mul_max() {
+        let (sk, pk) = crate::test_random_keypair();
+
+        // `MAX` is `-1` modulo the curve order.
+        let tweak = NonZeroScalar::MAX;
+        assert_eq!(sk.mul_tweak(&tweak), sk.negate());
+        assert_eq!(pk.mul_tweak(&tweak), pk.negate());
     }
 
     #[test]

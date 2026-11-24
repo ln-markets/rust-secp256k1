@@ -4,8 +4,8 @@
 #![allow(unused_imports)]
 
 use secp256k1::{
-    ecdh, ecdsa, ellswift, schnorr, Keypair, Message, Parity, PublicKey, Scalar, SecretKey,
-    XOnlyPublicKey,
+    ecdh, ecdsa, ellswift, schnorr, Keypair, Message, NonZeroScalar, Parity, PublicKey, Scalar,
+    SecretKey, XOnlyPublicKey,
 };
 
 /// A struct that includes all public non-error enums.
@@ -30,6 +30,7 @@ struct PublicStructs {
     g: ellswift::ElligatorSwift,
     h: Scalar,
     i: schnorr::Signature,
+    j: NonZeroScalar,
 }
 
 /// A struct that includes all "secret" structures.
@@ -101,6 +102,9 @@ fn random_secret_constructors() -> Result<(), getrandom::Error> {
 
     let scalar = Scalar::random()?;
     assert!(scalar <= Scalar::MAX);
+
+    let scalar = NonZeroScalar::random()?;
+    assert!(scalar <= NonZeroScalar::MAX);
 
     let session = secp256k1::musig::SessionSecretRand::random()?;
     assert_ne!(session.to_secret_bytes(), [0; 32]);
